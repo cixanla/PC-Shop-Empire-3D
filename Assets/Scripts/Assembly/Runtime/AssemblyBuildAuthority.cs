@@ -1464,6 +1464,39 @@ namespace PCShopEmpire3D.Assembly
             return OperationResult.Success();
         }
 
+        public const int MotherboardSnapshotVersion = 1;
+
+        /// <summary>
+        /// Current motherboard only. Empty IDs mark absent parts or operations.
+        /// Restoring replay semantics also requires the validated receipt history.
+        /// </summary>
+        public OperationResult<byte[]> CaptureMotherboardSnapshot()
+        {
+            OperationResult validation = ValidateInvariants();
+            if (validation.IsFailure)
+                return OperationResult<byte[]>.Fail(validation.Error);
+
+            AssemblyBuildSnapshot state = GetSnapshot();
+            using (var writer = new SnapshotSectionWriter())
+            {
+                writer.Int(MotherboardSnapshotVersion);
+                writer.Long(state.Revision);
+                writer.Id(state.BuildId);
+                writer.Id(state.ChassisId);
+                writer.Id(state.WorkbenchContainerId);
+                writer.Id(state.HandsContainerId);
+                writer.Id(state.MotherboardSlotId);
+                writer.Id(state.MotherboardFastenerId);
+                writer.Int((int)state.SupportedMotherboardFormFactor);
+                writer.Int((int)state.MotherboardSeatState);
+                writer.Id(state.MotherboardItemId);
+                writer.Id(state.MotherboardProductId);
+                writer.Id(state.InstalledByOperationId);
+                writer.Id(state.SecuredByOperationId);
+                return OperationResult<byte[]>.Success(writer.Finish());
+            }
+        }
+
         public AssemblyBuildSnapshot GetSnapshot()
         {
             return new AssemblyBuildSnapshot(

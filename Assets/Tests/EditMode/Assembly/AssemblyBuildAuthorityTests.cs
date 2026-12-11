@@ -1,4 +1,6 @@
+using System.IO;
 using System.Reflection;
+using System.Text;
 using NUnit.Framework;
 using PCShopEmpire3D.Assembly;
 using PCShopEmpire3D.Catalog;
@@ -35,6 +37,61 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                 Is.EqualTo(AssemblyFailures.MotherboardFormFactorMismatch));
             Assert.That(missing.Reason,
                 Is.EqualTo(AssemblyFailures.UnknownComponentSpecification));
+        }
+
+        [Test]
+        public void MotherboardSnapshotTracksOnlyCurrentOperationsWithoutMutatingEitherAuthority()
+        {
+            var fixture = Fixture.Create();
+            var build = fixture.Authority;
+            var attach = OperationId("operation.snapshot-attach");
+            var secure = OperationId("operation.snapshot-secure");
+
+            Check(AssemblySeatState.Empty, "", "");
+            Assert.That(build.AttachMotherboard(attach, fixture.ItemId, fixture.SlotId).IsSuccess, Is.True);
+            Check(AssemblySeatState.SeatedUnsecured, attach.Value, "");
+            Assert.That(build.SecureMotherboardFastener(secure, fixture.ItemId, fixture.SlotId,
+                fixture.FastenerId, attach, build.Revision).IsSuccess, Is.True);
+            Check(AssemblySeatState.SeatedSecured, attach.Value, secure.Value);
+            Assert.That(build.UnsecureMotherboardFastener(OperationId("operation.snapshot-loosen"),
+                fixture.ItemId, fixture.SlotId, fixture.FastenerId, attach, secure, build.Revision).IsSuccess, Is.True);
+            Check(AssemblySeatState.SeatedUnsecured, attach.Value, "");
+            Assert.That(build.DetachMotherboard(OperationId("operation.snapshot-detach"),
+                fixture.ItemId, fixture.SlotId).IsSuccess, Is.True);
+            Check(AssemblySeatState.Empty, "", "");
+
+            void Check(AssemblySeatState seat, string installedBy, string securedBy)
+            {
+                long revision = build.Revision;
+                long inventoryRevision = fixture.Inventory.Revision;
+                int receipts = build.ReceiptCount;
+                byte[] bytes = build.CaptureMotherboardSnapshot().Value;
+                Assert.That(build.CaptureMotherboardSnapshot().Value, Is.EqualTo(bytes));
+                Assert.That(build.Revision, Is.EqualTo(revision));
+                Assert.That(build.ReceiptCount, Is.EqualTo(receipts));
+                Assert.That(fixture.Inventory.Revision, Is.EqualTo(inventoryRevision));
+
+                using (var reader = new BinaryReader(new MemoryStream(bytes)))
+                {
+                    string Id() => Encoding.ASCII.GetString(reader.ReadBytes(reader.ReadInt32()));
+                    Assert.That(reader.ReadInt32(), Is.EqualTo(1));
+                    Assert.That(reader.ReadInt64(), Is.EqualTo(revision));
+                    Assert.That(Id(), Is.EqualTo(fixture.BuildId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.ChassisId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.WorkbenchId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.HandsId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.SlotId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.FastenerId.Value));
+                    Assert.That(reader.ReadInt32(), Is.EqualTo((int)MotherboardFormFactor.MicroAtx));
+                    Assert.That(reader.ReadInt32(), Is.EqualTo((int)seat));
+                    bool empty = seat == AssemblySeatState.Empty;
+                    Assert.That(Id(), Is.EqualTo(empty ? "" : fixture.ItemId.Value));
+                    Assert.That(Id(), Is.EqualTo(empty ? "" : fixture.ItemProductId.Value));
+                    Assert.That(Id(), Is.EqualTo(installedBy));
+                    Assert.That(Id(), Is.EqualTo(securedBy));
+                    Assert.That(reader.BaseStream.Position, Is.EqualTo(bytes.Length));
+                }
+            }
         }
 
         [Test]

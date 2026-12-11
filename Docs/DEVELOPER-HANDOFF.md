@@ -4,6 +4,8 @@ Bu belge, projeyi hiç bilmeyen bir geliştiricinin mevcut sağlam checkpoint'te
 
 Issue #155 ile gerçek dosyadan iş fişine bağlı montaj kiti geri getiriliyor. Elde, kitte ve montaja teslim aşamaları ile tahsilattan sonraki tezgâh kullanımı sınandı. [Montaj kiti kaydı](ADR-0082-CUSTOM-PC-BUILD-KIT-SNAPSHOT.md). Mac’in henüz Git’e göndermediği oyun kodunu sınayan bulut hattı ve sonucun dönüşü de kesinti tatbikatında doğrulandı. [Bulutta devam](CLOUD-CONTINUITY.md).
 
+#157 için anakartın boş, oturmuş ve vidalı durumları artık kayda yazılıyor. Buluttan dönen yama Mac’te 101 Unity testi ve 560 taşınabilir testle doğrulandı. Sıradaki iş, yükleyicide durum ve işlem geçmişini envanterin teslim makbuzuyla eşleştirmek. [Anakart kaydı](https://github.com/cixanla/PC-Shop-Empire-3D/issues/157).
+
 ## 1. Önce okuyun
 
 Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [bulutta devam sözleşmesini](CLOUD-CONTINUITY.md) de okuyun. Bulut CI, özerk bulut kodlama görevi veya Unity/Windows kabulü ile aynı şey değildir.
