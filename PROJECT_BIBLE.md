@@ -9,6 +9,8 @@ Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağım
 
 ## Güncel geliştirme — Issue #149 müşteri ziyareti ve danışmanlık kaydı
 
+Güncel sürümde 950/950 EditMode, 198/198 PlayMode ve iki bulut işçisinde ayrı ayrı 544/544 test geçti. Mac uygulamasında teslim, on parçanın stoktan düşmesi ve tek tahsilat doğrulandı. [Doğrulama kaydı](Docs/Evidence/CUSTOMER-VISIT-SNAPSHOT-2026-12-11.md).
+
 Kapanmış ziyaret ve teklifin dayandığı önceki görüşme gerçek dosyadan birlikte yükleniyor. Yeni oturum görüşmeyi kullanarak özel PC talebi açabiliyor. Eski oturumun görüşme nesnesi reddediliyor. 19 yeni Unity testi ve 544 taşınabilir test geçti. [Kayıt sözleşmesi](Docs/ADR-0079-CUSTOMER-VISIT-SNAPSHOT.md).
 
 ## Önceki checkpoint — Issue #147 gerçek Inventory kayıt/yükleme

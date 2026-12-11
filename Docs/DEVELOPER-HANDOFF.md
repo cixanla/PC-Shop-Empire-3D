@@ -18,6 +18,8 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 ### Güncel uygulama — Issue #149 müşteri ve görüşme geçmişi
 
+Güncel sürümde 950/950 EditMode, 198/198 PlayMode ve iki bulut işçisinde ayrı ayrı 544/544 test geçti. Mac uygulamasında teslim, on parçanın stoktan düşmesi ve tek tahsilat doğrulandı. [Doğrulama kaydı](Evidence/CUSTOMER-VISIT-SNAPSHOT-2026-12-11.md).
+
 `codex/issue149-customer-visit-snapshot`, #148 üzerine kuruludur. Actors v1 bölümü, ayrı ziyaret otoritesi ve ona bağlı danışmanlığı kurar. Gerçek dosya yüklemesi, kapanmış müşteri, eski görüşmeyle talep açma girişimi, henüz görüşmekte olan müşteri, zaman aşımı ve rota tekrarları sınandı. 19/19 hedefli Unity ve 544/544 taşınabilir test geçti. Sonraki tüketici `CustomPcQuoteAuthority` kayıtlı talepleri bu danışmanlıklara, teklif satırlarını #147 Inventory kayıtlarına bağlayacak. [ADR-0079](ADR-0079-CUSTOMER-VISIT-SNAPSHOT.md).
 
 ### Önceki uygulama — Issue #147 Inventory snapshot/restore

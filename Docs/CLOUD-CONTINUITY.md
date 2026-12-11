@@ -38,3 +38,13 @@ Tam özel arşiv aktarımı ancak erişim sınırı ve byte/SHA readback'i doğr
 ## Resmî çalışma modeli
 
 [Codex Cloud](https://learn.chatgpt.com/docs/cloud) ayrı bir bulut görevinde bilgisayar uyurken çalışabilir. [Ortamların kalıcılık kuralları](https://learn.chatgpt.com/docs/environments/cloud-environments#reuse-and-update-saved-state), önemli çıktıları commit etmeyi önerir; kayıtlı ortam sürüm kontrolünün yerine geçmez. Bu ürün imkânı, yukarıda kurulamadığı belirtilen otomatik yerel→bulut devrinin bu projede gerçekleştiği anlamına gelmez.
+
+## Mac üzerindeki değişikliklerin özel yedeği
+
+11 Aralık 2026'da açılan özel `cixanla/PC-Shop-Empire-3D-Backup` deposunun erişim listesi yalnız depo sahibini içeriyordu. Kanonik oyun kodu aynı geliştirme deposunda kalır. Kurtarma deposu zaman damgalı paketler saklar. İlk kaynak paketinde 1.407 dosya ve 47 yerel dal/etiket indirildi, açıldı ve yeniden oluşturulan Git geçmişi `fsck` kontrolünü geçti. Pakette commit edilmemiş teklif taslağı da var.
+
+`Tools/backup-game-source.py` sürümlenmiş dosyaları, kaynak klasörlerindeki henüz eklenmemiş dosyaları, değişiklikleri ve dal/etiket geçmişini yakalar. Her değişen dosya grubunu bir defa paketler. Geçici Unity test sahneleri hariçtir. Yedekleme önce hedefin özel olduğunu ve erişim listesini kontrol eder. Paketi age ile şifreler, yükler, yeniden indirir, çözer ve dosya özetlerini ve Git geçmişini kontrol eder. Başarılı sürümü ancak bu adımların ardından kaydeder. Bağlantı hatasında sonraki çalışmada yeniden denenir. Bağlantı kaybından önce henüz gönderilmemiş değişiklikler Mac'te bekler.
+
+Yerel kurtarma araçları, özel anahtar ve son başarılı aktarım kaydı kullanıcının `~/Library/Application Support/PCShopEmpire3D/Recovery/` klasöründedir. Şifreli paketleri açmak için `keys/recovery.agekey` gerekir. Bu anahtarı Git'e veya aynı bulut deposuna koymayın. Mac yeniden bağlandığında paketi ayrı geçici dizinde açıp manifesti kontrol edin ve çalışma ağacıyla karşılaştırın. Kaynak aracı içerik karşılaştırması yapar ve birleştirme kararını ana göreve bırakır.
+
+Mac oturumu açıkken kullanıcıya ait `com.cixanla.pcshop.source-backup` hizmeti değişiklikleri beş dakikada bir kontrol eder. İlk zamanlanmış işlem başarıyla bitti. Kaynak değişmediyse yeni paket oluşturmaz. Geçmiş arşivleri ayrıca alınır. Game projesine bağlı 91 sohbetin 92 yerel dosyası, daha eski kayıt ara noktalarındaki 26.247 dosya ve eski doğrulama çıktıları özel depodan indirilerek kontrol edildi. [Güncel teknik doğrulama](Evidence/CUSTOMER-VISIT-SNAPSHOT-2026-12-11.md).

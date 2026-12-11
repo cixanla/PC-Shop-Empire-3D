@@ -11,3 +11,5 @@ Ziyaret sırasında `AdvanceTime` birden fazla müşterinin durumunu tek revizyo
 Bir ziyarette `Browsing` durumuna tek giriş vardır. Görüşmenin kaynağı ilk raf varışına kadarki komutları, o noktadaki giriş rotası hatalarını ve aynı niyeti taşır. Müşteri hâlâ raftaysa görüşme güncel ziyaret nesnesine bağlanır. İlerlemişse o anın ayrı, değişmez ziyaret nesnesi kurulur. Görüşmenin kendi saati ziyaret otoritesinin saatini ilerletmediğinden sonraki bir ziyaret komutunun zamanı, görüşmenin kayıt saatinden küçük olabilir.
 
 Sıradaki bağlantı kayıtlı talep ve teklifleri bu görüşmelere, teklif satırlarını da Inventory'nin koruduğu seri parça rezervasyonlarına bağlamaktır. Oyuncu arayüzünden tüm oturumu yüklemek için kalan sistemlerin aynı aday oturumu paylaşması gerekir.
+
+Güncel sürümde 950/950 EditMode, 198/198 PlayMode ve iki bulut işçisinde ayrı ayrı 544/544 test geçti. Mac uygulamasında teslim, on parçanın stoktan düşmesi ve tek tahsilat doğrulandı. [Tam doğrulama](Evidence/CUSTOMER-VISIT-SNAPSHOT-2026-12-11.md).
