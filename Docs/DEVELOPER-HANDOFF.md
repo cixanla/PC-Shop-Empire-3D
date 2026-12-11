@@ -4,6 +4,8 @@ Bu belge, projeyi hiç bilmeyen bir geliştiricinin mevcut sağlam checkpoint'te
 
 ## 1. Önce okuyun
 
+Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [bulutta devam sözleşmesini](CLOUD-CONTINUITY.md) de okuyun. Bulut CI, özerk bulut kodlama görevi veya Unity/Windows kabulü ile aynı şey değildir.
+
 1. Root `PROJECT_BIBLE.md`.
 2. `Docs/ProjectBible/00_OKU_BENI.md`.
 3. `Docs/ProjectBible/10_DEVAM_CHECKPOINT.md`.
