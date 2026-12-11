@@ -13,7 +13,7 @@ namespace PCShopEmpire3D.Actors
     /// Owns deterministic customer intent and visit lifecycle state. Navigation only reports
     /// arrival/failure; this authority never mutates stock, checkout, money, or Unity objects.
     /// </summary>
-    public sealed class CustomerVisitAuthority
+    public sealed partial class CustomerVisitAuthority
     {
         public const int RequiredRouteAttemptLimit = 2;
 

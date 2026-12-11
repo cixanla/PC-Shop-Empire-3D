@@ -25,7 +25,7 @@ namespace PCShopEmpire3D.Inventory
                 return OperationResult<InventorySnapshot>.Fail(InventorySnapshotFailures.Invalid);
             try
             {
-                using (var w = new InventorySnapshotWriter())
+                using (var w = new SnapshotSectionWriter())
                 {
                     w.Int(InventorySnapshot.SchemaVersion); w.Long(Revision);
                     w.Flag(SettlementOwner != null || _restoredSettlementOwnerRequired);
@@ -71,7 +71,7 @@ namespace PCShopEmpire3D.Inventory
                     return OperationResult<InventorySnapshot>.Success(new InventorySnapshot(w.Finish()));
                 }
             }
-            catch (InventorySnapshotLimitException) { return OperationResult<InventorySnapshot>.Fail(InventorySnapshotFailures.LimitExceeded); }
+            catch (SnapshotSectionLimitException) { return OperationResult<InventorySnapshot>.Fail(InventorySnapshotFailures.LimitExceeded); }
         }
 
         /// <summary>Builds a detached candidate. Does not replay stock commands or mutate the source/live session.</summary>
@@ -80,7 +80,7 @@ namespace PCShopEmpire3D.Inventory
             if (catalog == null || snapshot == null) return SnapshotFailure();
             try
             {
-                using (var r = new InventorySnapshotReader(snapshot))
+                using (var r = new SnapshotSectionReader(snapshot.CopyBytes()))
                 {
                     if (r.Int() != InventorySnapshot.SchemaVersion)
                         return OperationResult<InventoryAuthority>.Fail(InventorySnapshotFailures.UnsupportedSchema);
@@ -131,7 +131,7 @@ namespace PCShopEmpire3D.Inventory
             catch (KeyNotFoundException) { return SnapshotFailure(); }
         }
 
-        private void RestoreManagedSet(InventorySnapshotReader r)
+        private void RestoreManagedSet(SnapshotSectionReader r)
         {
             var operation = r.Id<InventorySerializedReservationSetOperationIdScope>();
             var claim = r.Id<InventoryClaimIdScope>();
@@ -150,7 +150,7 @@ namespace PCShopEmpire3D.Inventory
             _managedSerializedReservationSetOperations.Add(operation, registration);
         }
 
-        private void RestoreAllocation(InventorySnapshotReader r)
+        private void RestoreAllocation(SnapshotSectionReader r)
         {
             var claim = r.Id<InventoryClaimIdScope>();
             var allocation = new Allocation(this, _managedSerializedReservationSets[claim].Access,
@@ -162,7 +162,7 @@ namespace PCShopEmpire3D.Inventory
             _serializedReservationWorkOrderAllocationsByTicket.Add(allocation.WorkTicketId, allocation);
         }
 
-        private void RestoreKit(InventorySnapshotReader r)
+        private void RestoreKit(SnapshotSectionReader r)
         {
             var pickup = ReadKitReceipt(r);
             var registration = new KitRegistration(pickup);
@@ -186,7 +186,7 @@ namespace PCShopEmpire3D.Inventory
             _serializedReservationWorkOrderBuildKitsByItem.Add(pickup.ItemId, registration);
         }
 
-        private void RestoreConsumption(InventorySnapshotReader r)
+        private void RestoreConsumption(SnapshotSectionReader r)
         {
             var operation = r.Id<InventoryWorkOrderConsumptionIdScope>();
             var allocation = _serializedReservationWorkOrderAllocationsByClaim[r.Id<InventoryClaimIdScope>()];
@@ -212,26 +212,26 @@ namespace PCShopEmpire3D.Inventory
             }
         }
 
-        private static void WriteRows<T>(InventorySnapshotWriter w, IEnumerable<T> rows, Action<T> write)
+        private static void WriteRows<T>(SnapshotSectionWriter w, IEnumerable<T> rows, Action<T> write)
         {
             T[] values = rows.ToArray();
-            if (values.Length > 50000) throw new InventorySnapshotLimitException();
+            if (values.Length > 50000) throw new SnapshotSectionLimitException();
             w.Int(values.Length);
             foreach (T value in values) write(value);
         }
-        private static void ReadRows(InventorySnapshotReader r, Action read)
+        private static void ReadRows(SnapshotSectionReader r, Action read)
         { int count = r.Count(); for (int i = 0; i < count; i++) read(); }
         private static OperationResult<InventoryAuthority> SnapshotFailure() => OperationResult<InventoryAuthority>.Fail(InventorySnapshotFailures.Invalid);
-        private static void WriteCost(InventorySnapshotWriter w, InventoryUnitCost cost) { w.Text(cost.CurrencyCode); w.Long(cost.MinorUnits); }
-        private static InventoryUnitCost ReadCost(InventorySnapshotReader r)
+        private static void WriteCost(SnapshotSectionWriter w, InventoryUnitCost cost) { w.Text(cost.CurrencyCode); w.Long(cost.MinorUnits); }
+        private static InventoryUnitCost ReadCost(SnapshotSectionReader r)
         {
             var result = InventoryUnitCost.Create(r.Text(), r.Long());
             if (result.IsFailure) throw new InvalidDataException();
             return result.Value;
         }
-        private static void WriteItem(InventorySnapshotWriter w, InventoryItemRecord item)
+        private static void WriteItem(SnapshotSectionWriter w, InventoryItemRecord item)
         { w.Id(item.Id); w.Id(item.ProductId); w.Id(item.ContainerId); w.Int((int)item.Condition); WriteCost(w, item.UnitCost); w.Int((int)item.StateFlags); }
-        private InventoryItemRecord ReadSnapshotItem(InventorySnapshotReader r)
+        private InventoryItemRecord ReadSnapshotItem(SnapshotSectionReader r)
         {
             var item = new InventoryItemRecord(r.Id<ItemInstanceIdScope>(), r.Id<ProductDefinitionIdScope>(), r.Id<ContainerIdScope>(),
                 (InventoryCondition)r.Int(), ReadCost(r), (InventorySerializedItemStateFlags)r.Int());
@@ -241,12 +241,12 @@ namespace PCShopEmpire3D.Inventory
                 throw new InvalidDataException();
             return item;
         }
-        private static void WriteReservation(InventorySnapshotWriter w, InventoryReservation reservation)
+        private static void WriteReservation(SnapshotSectionWriter w, InventoryReservation reservation)
         {
             w.Id(reservation.Id); w.Id(reservation.ClaimId); w.Int((int)reservation.TargetKind); w.Id(reservation.ItemId);
             w.Id(reservation.BatchId); w.Id(reservation.ContainerId); w.Int(reservation.Quantity); w.Int((int)reservation.ReleasePolicy);
         }
-        private static InventoryReservation ReadReservation(InventorySnapshotReader r)
+        private static InventoryReservation ReadReservation(SnapshotSectionReader r)
         {
             var value = new InventoryReservation(r.Id<ReservationIdScope>(), r.Id<InventoryClaimIdScope>(),
                 (InventoryReservationTargetKind)r.Int(), r.Id<ItemInstanceIdScope>(), r.Id<BatchIdScope>(),
@@ -261,14 +261,14 @@ namespace PCShopEmpire3D.Inventory
                 throw new InvalidDataException();
             return value;
         }
-        private static void WriteKitReceipt(InventorySnapshotWriter w, KitReceipt receipt)
+        private static void WriteKitReceipt(SnapshotSectionWriter w, KitReceipt receipt)
         {
             w.Id(receipt.Allocation.ClaimId); w.Id(receipt.BuildKitAccess.ManagedContainerId);
             w.Id(receipt.OperationId); w.Id(receipt.LineId); w.Id(receipt.ProductId); w.Id(receipt.ItemId);
             w.Id(receipt.ReservationId); w.Int((int)receipt.ComponentKind); w.Id(receipt.SourceContainerId);
             w.Id(receipt.HandsContainerId); w.Id(receipt.BuildKitContainerId); w.Int((int)receipt.Stage); w.Long(receipt.AppliedRevision);
         }
-        private KitReceipt ReadKitReceipt(InventorySnapshotReader r) => new KitReceipt(this,
+        private KitReceipt ReadKitReceipt(SnapshotSectionReader r) => new KitReceipt(this,
             _serializedReservationWorkOrderAllocationsByClaim[r.Id<InventoryClaimIdScope>()],
             _managedSerializedTransferContainers[r.Id<ContainerIdScope>()],
             r.Id<InventorySerializedReservationWorkOrderBuildKitOperationIdScope>(), r.Id<InventorySerializedReservationWorkOrderLineIdScope>(),

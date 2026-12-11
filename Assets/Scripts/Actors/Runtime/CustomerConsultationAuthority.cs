@@ -159,7 +159,7 @@ namespace PCShopEmpire3D.Actors
     /// Owns one immutable consultation receipt per customer visit. It has no Unity, world,
     /// inventory, checkout, or economy dependency; consumers use the receipt as provenance.
     /// </summary>
-    public sealed class CustomerConsultationAuthority
+    public sealed partial class CustomerConsultationAuthority
     {
         private readonly CustomerVisitAuthority _visits;
         private readonly Dictionary<StableId<CustomerConsultationIdScope>,

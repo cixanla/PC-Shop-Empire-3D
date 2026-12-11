@@ -15,6 +15,7 @@
   "test_files": [
     "Assets/Tests/EditMode/Actors/CustomerConsultationAuthorityTests.cs",
     "Assets/Tests/EditMode/Actors/CustomerVisitAuthorityTests.cs",
+    "Assets/Tests/EditMode/Actors/CustomerVisitSnapshotTests.cs",
     "Assets/Tests/EditMode/Assembly/AssemblyBuildAuthorityTests.cs",
     "Assets/Tests/EditMode/Assembly/DimmAssemblyBuildAuthorityTests.cs",
     "Assets/Tests/EditMode/Assembly/Eps12vPowerCableModelsTests.cs",
@@ -52,5 +53,5 @@
     "Assets/Tests/EditMode/Save/SaveSnapshotCodecTests.cs",
     "Assets/Tests/EditMode/Save/SaveTestData.cs"
   ],
-  "minimum_test_count": 525
+  "minimum_test_count": 544
 }
