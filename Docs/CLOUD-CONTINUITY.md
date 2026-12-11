@@ -4,12 +4,12 @@
 
 [Tam Steam 1.0 hedefi](GOAL-OBJECTIVE.md), kullanıcının 11 Aralık 2026'da güncellediği Goal dosyasının tam kopyasıdır. Bu kopya bulut ortamında yerel attachment yoluna erişim gerektirmeden okunabilir. Yeni kullanıcı kararı veya Goal değişirse ana görev bu kopyayı da günceller. Eski Issue numarası veya kısa checkpoint, ürün hedefinin yerine geçmez.
 
-Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue151-quote-snapshot` (parent draft PR #150). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
+Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue153-work-order-restore` (parent draft PR #152). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
 
 ## Şu anda kurulmuş olan
 
 - Kaynak, asset, sahne, paket kilidi, proje ayarları ve sürümlenmiş tasarım/kanıt belgeleri Git'te bulunur. Gönderilmiş commit'ler bilgisayardan bağımsız erişilebilir. Commit edilmemiş dosyalar, dışarıdaki build/kanıt arşivleri ve ham sohbet geçmişi bunun kapsamına kendiliğinden girmez.
-- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; mevcut 40 test/destek dosyasındaki en az 549 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
+- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; mevcut 40 test/destek dosyasındaki en az 550 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
 - Koşu beş dakikayla; CI işi sekiz dakikayla sınırlıdır. Yeni koşu eski aynı-dal CI işini iptal eder. Kaynak SHA dökümü ve TRX çıktısı 30 gün CI artifact olarak saklanır. Kalıcı kabul kanıtı ayrıca sürümlenmiş belge ve yerel arşivde tutulmalıdır.
 - `Repository Guard` kaynak/legacy bütünlüğünü ayrıca denetler. Her iki kontrol de Mac kapandıktan sonra sunucuda tamamlanabilir.
 
@@ -57,3 +57,9 @@ Kurtarma anahtarının ikinci yerel kopyası kullanıcının paylaşılmayan iCl
 ## Bağımsız bulut çalışmasının ilk sonucu
 
 11 Aralık'ta `6b1c4342-e1ac-83ed-89d4-ca43f2c7406a` görevinden sonuç alındı. Bulut görevi `089e0a65a44fb80e1768b6a66de884e2e16211c9` sürümünü doğruladı ve kendi çalışma alanında 549/549 taşınabilir testin ve depo denetiminin geçtiğini raporladı. #153 için ikinci iş emri bozukken tezgâhın ilk kayıt tarafından sahiplenilmesini önleyecek bir tekrar deneme testi tasarladı. Bu bulgu Mac'teki ana göreve aktarıldı. Aynı sunucu görevi `codex exec resume --cloud` ile sürdürülebilir. GitHub'ın iki CI işçisinden alınan TRX dosyaları ayrı kanıtlardır.
+
+## Mac'e geri alınan ilk bulut yaması
+
+Aynı bulut görevi #153 için çalışan bir NUnit regresyonu yazdı. Mac ana görevi yamayı inceleyip uyguladı. Bulut görevi ve Mac ayrı ayrı 550/550 taşınabilir testi geçti. Güncel dal `codex/issue153-work-order-restore`, teknik sürüm `e21ba840e5b6aa335e29c1acf69459cd9aede172`. [Buluttan dönen test](https://github.com/cixanla/PC-Shop-Empire-3D/pull/154). İş emri yükleyicisinin kendisi açık.
+
+Otomatik devir denemesinde Mac deneme sinyalini özel depoya yazdı. Bulut oturumu bu depoyu ve sinyali okuyamadı. Oturumda çalışan zamanlama aracı belirli bir bulut ortamında gelecekte yürütmeyi doğrulayamadı. Deneme sinyali kaldırıldı. Ayrı sunucuda kod yazımı, test ve Mac'e yama dönüşü doğrulandı. Fiziksel bağlantıyı kesme deneyi yapılmadı. Otomatik çevrimdışı devir etkin değil.
