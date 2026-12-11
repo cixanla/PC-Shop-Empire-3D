@@ -6,6 +6,8 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- Issue #151 kapsamında özel PC talebi ve teklif geçmişi yeniden yükleniyor. Canlı ve tüketilmiş rezervasyonlar gerçek dosyayla doğrulandı. [Kayıt sözleşmesi](Docs/ADR-0080-CUSTOM-PC-QUOTE-SNAPSHOT.md).
+
 - Issue #149 ile müşteri ziyaretleri ve danışmanlık geçmişi dosyadan geri yükleniyor. Teslim edilmiş, vazgeçilmiş ve süresi dolmuş ziyaretler kapanmış kalıyor. Yeni talep, yüklenen oturuma ait görüşmeyi kullanabiliyor. [Kayıt biçimi ve doğrulama](Docs/ADR-0079-CUSTOMER-VISIT-SNAPSHOT.md). [Tam doğrulama](Docs/Evidence/CUSTOMER-VISIT-SNAPSHOT-2026-12-11.md).
 
 - Issue #147: canlı stok ve terminal geçmişi yakalayan sürümlü Inventory snapshot ve ayrı candidate restore eklendi. Canonical owner/capability/receipt grafiği, frozen maliyet, exact revision/replay ve tüketilmiş kimlik koruması geri kuruluyor. İki bağımsız inceleme bulgusu regresyonla kapatıldı. Yeni Unity hedefli 20/20 ve yerel portable 525/525 geçti; tam EditMode 931/931, hedefli PlayMode 2/2 ve Linux/Windows portable ayrı ayrı 525/525 geçti. [ADR-0078](Docs/ADR-0078-INVENTORY-SNAPSHOT-RESTORE.md). Bütün oyun oturumu yükleme ve UI sonraki katmandır.

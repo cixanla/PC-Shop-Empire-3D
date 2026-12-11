@@ -17,6 +17,7 @@ namespace PCShopEmpire3D.Inventory
     {
         private bool _restoredSettlementOwnerRequired;
         private bool _restoredFromSnapshot;
+        internal bool IsSnapshotCandidate => _restoredFromSnapshot;
         public bool RequiresSettlementOwnerRebind => _restoredSettlementOwnerRequired && SettlementOwner == null;
 
         public OperationResult<InventorySnapshot> CaptureSnapshot()

@@ -16,7 +16,11 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 Önceki Codex görevlerindeki tam kullanıcı/Codex yazışmaları veya tarihsel dosya değişiklikleri gerektiğinde `Docs/CodexHistory/README.md` indeksinden bulunur. Normal geliştirme yalnız `PC Shop Empire 3D — ANA GÖREV` adlı tek Codex görevi üzerinden sürdürülür.
 
-### Güncel uygulama — Issue #149 müşteri ve görüşme geçmişi
+### Güncel uygulama — Issue #151 özel PC teklif kaydı
+
+Ödeme öncesinde ve sonrasında on parçalı teklif dosyadan doğru stok ve görüşmeye bağlanır. Kaynağın nesneleri ve yanlış ziyaret, revizyon veya maliyet reddedilir. İş emri bağının geri yüklenmesi sıradadır. [Karar kaydı](ADR-0080-CUSTOM-PC-QUOTE-SNAPSHOT.md).
+
+### Önceki uygulama — Issue #149 müşteri ve görüşme geçmişi
 
 Güncel sürümde 950/950 EditMode, 198/198 PlayMode ve iki bulut işçisinde ayrı ayrı 544/544 test geçti. Mac uygulamasında teslim, on parçanın stoktan düşmesi ve tek tahsilat doğrulandı. [Doğrulama kaydı](Evidence/CUSTOMER-VISIT-SNAPSHOT-2026-12-11.md).
 

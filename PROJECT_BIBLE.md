@@ -7,7 +7,11 @@
 
 Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığı/kayıt katmanının 544 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
-## Güncel geliştirme — Issue #149 müşteri ziyareti ve danışmanlık kaydı
+## Güncel geliştirme — Issue #151 özel PC teklif kaydı
+
+Ödeme öncesinde ve sonrasında on parçalı teklif dosyadan doğru stok ve görüşmeye bağlanır. Kaynağın nesneleri ve yanlış ziyaret, revizyon veya maliyet reddedilir. İş emri bağının geri yüklenmesi sıradadır. [Karar kaydı](Docs/ADR-0080-CUSTOM-PC-QUOTE-SNAPSHOT.md).
+
+## Önceki geliştirme — Issue #149 müşteri ziyareti ve danışmanlık kaydı
 
 Güncel sürümde 950/950 EditMode, 198/198 PlayMode ve iki bulut işçisinde ayrı ayrı 544/544 test geçti. Mac uygulamasında teslim, on parçanın stoktan düşmesi ve tek tahsilat doğrulandı. [Doğrulama kaydı](Docs/Evidence/CUSTOMER-VISIT-SNAPSHOT-2026-12-11.md).
 
