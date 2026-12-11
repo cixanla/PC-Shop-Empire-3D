@@ -242,7 +242,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Inventory
             field.SetValue(target, value);
         }
 
-        private sealed class Fixture
+        internal sealed class Fixture
         {
             internal readonly StableId<ProductDefinitionIdScope> Product = Id<ProductDefinitionIdScope>("product.board");
             internal readonly StableId<ContainerIdScope> Floor = Id<ContainerIdScope>("container.floor");
@@ -251,6 +251,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Inventory
             internal readonly StableId<InventoryWorkOrderConsumptionIdScope> CloseId = Id<InventoryWorkOrderConsumptionIdScope>("close.first");
             internal readonly InventoryUnitCost Cost = InventoryUnitCost.Create("EUR", 12500).Value;
             internal readonly InventoryAuthority Inventory;
+            internal readonly ProductCatalog Catalog;
             internal readonly InventorySerializedTransferAccess[] KitAccess;
             internal readonly InventorySerializedTransferAccess[] AssemblyAccess;
             internal readonly int Count;
@@ -262,7 +263,8 @@ namespace PCShopEmpire3D.Tests.EditMode.Inventory
                 Count = count;
                 var product = ProductDefinition.Create(Product, Id<ProductCategoryIdScope>("pc-components"),
                     "Board", ProductTrackingPolicy.SerializedInstance, 730).Value;
-                Inventory = InventoryAuthority.Create(ProductCatalog.Create(new[] { product }).Value).Value;
+                Catalog = ProductCatalog.Create(new[] { product }).Value;
+                Inventory = InventoryAuthority.Create(Catalog).Value;
                 Register(Floor.Value, InventoryContainerKind.WorldFloor, 100);
                 Register(Hands.Value, InventoryContainerKind.ActorHands, 1);
                 Register(TicketBench.Value, InventoryContainerKind.Workbench, 1);
