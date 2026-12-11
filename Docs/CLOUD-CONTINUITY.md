@@ -4,12 +4,12 @@
 
 [Tam Steam 1.0 hedefi](GOAL-OBJECTIVE.md), kullanıcının 11 Aralık 2026'da güncellediği Goal dosyasının tam kopyasıdır. Bu kopya bulut ortamında yerel attachment yoluna erişim gerektirmeden okunabilir. Yeni kullanıcı kararı veya Goal değişirse ana görev bu kopyayı da günceller. Eski Issue numarası veya kısa checkpoint, ürün hedefinin yerine geçmez.
 
-Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue143-custom-pc-settlement`dır. `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
+Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue145-save-snapshot-store`dır (draft PR #146, parent PR #144). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
 
 ## Şu anda kurulmuş olan
 
 - Kaynak, asset, sahne, paket kilidi, proje ayarları ve sürümlenmiş tasarım/kanıt belgeleri Git'te bulunur. Gönderilmiş commit'ler bilgisayardan bağımsız erişilebilir. Commit edilmemiş dosyalar, dışarıdaki build/kanıt arşivleri ve ham sohbet geçmişi bunun kapsamına kendiliğinden girmez.
-- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; mevcut 34 test dosyasındaki en az 456 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır.
+- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; mevcut 37 test/destek dosyasındaki en az 505 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #145 teknik source `72ba9cf...` iki platformda 505/505 ve 179/179 source SHA eşliğiyle doğrulandı.
 - Koşu beş dakikayla; CI işi sekiz dakikayla sınırlıdır. Yeni koşu eski aynı-dal CI işini iptal eder. Kaynak SHA dökümü ve TRX çıktısı 30 gün CI artifact olarak saklanır. Kalıcı kabul kanıtı ayrıca sürümlenmiş belge ve yerel arşivde tutulmalıdır.
 - `Repository Guard` kaynak/legacy bütünlüğünü ayrıca denetler. Her iki kontrol de Mac kapandıktan sonra sunucuda tamamlanabilir.
 
@@ -23,7 +23,7 @@ Destekli bir Codex Cloud görevi başlatıldığında şu sözleşmeyle ilerler:
 
 1. Aynı `Game` proje bağını kullan; tam hedefi, `DEVELOPER-HANDOFF.md`, güncel Issue/ADR ve bu belgeyi oku. Uzak geliştirme dalını ve son CI sonuçlarını doğrula.
 2. Mac'in bağlantısının kesilmesini mevcut çalışma ağacının temiz olduğu şeklinde yorumlama. Ana dala veya Mac çalışma ağacına doğrudan yazma; bağımsız, kapsamı sınırlı bulgular ya da uygulanabilir patch/ayrı taslak PR üret. Kaynak SHA'yı ve değiştirilen dosyaları belirt. Uzak ana dalı force-push etme.
-3. Mevcut kritik sıra: başlangıç smoke düzeltmesini doğrulama → özel PC tahsilatı ve tarihçeyi koruyan exact stok/rezervasyon kapanışı → gerçek oyun kayıt/yükleme. Aynı alan üzerinde iki ajanı yazara dönüştürme.
+3. Başlangıç smoke düzeltmesi ve özel PC tahsilat/stok kapanışı Mac teknik kabulünü geçti; fiziksel Windows/insan/USB açık kalır. Issue #145 sürümlü kayıt dosyası katmanı da Unity/portable kabulünü geçti. Mevcut kritik iş, açık domain DTO/capture ve tüm para/stok/operation geçmişini ayrı candidate session'a doğrulanmış restore'dur. Save UI/journal/migration bundan sonra tamamlanacaktır. Aynı alan üzerinde iki ajanı yazara dönüştürme.
 4. Kaynak ortamında `python3 Tools/run-portable-domain-tests.py` ve `bash Tools/verify-repository.sh` çalıştır. Unity yoksa bunu açıkça belirt. Çalışmamış bir testi, insan/Windows senaryosunu veya eski commit sonucunu geçerli kabul kanıtı sayma.
 5. Sonucu kalıcı commit/PR veya indirilebilir patch olarak koru; yalnız konuşma belleğine ya da geçici ortamın kalıcılığına güvenme. Mac tekrar bağlandığında ana görev yerel değişiklikleri koruyarak farkı inceler, entegre eder ve yerel tam kapıları çalıştırır. Kör `pull`, `reset --hard` veya son-yazan-kazan eşitlemesi yoktur.
 

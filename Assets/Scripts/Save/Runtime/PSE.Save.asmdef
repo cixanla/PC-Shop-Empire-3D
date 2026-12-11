@@ -1,0 +1,14 @@
+{
+  "name": "PSE.Save",
+  "rootNamespace": "PCShopEmpire3D.Save",
+  "references": ["PSE.Core"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}
