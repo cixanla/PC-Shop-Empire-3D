@@ -20,7 +20,7 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 - Branch `codex/issue147-inventory-snapshot`, parent `20e56d271e0424969ba5b20d3bec4f373b028e00` / draft PR #146. [ADR-0078](ADR-0078-INVENTORY-SNAPSHOT-RESTORE.md).
 - Inventory tam canlı/tarihsel kayıt, detached candidate restore, canonical yeni owner/access/receipt bağlantıları ve consumed ID koruması içerir. Muhasebe owner'ı ters yönde de aynı Inventory'ye bağlı olmalıdır. Enum açısından geçerli fakat managed sözleşmesine aykırı terminal reservation policy reddedilir.
-- Hedefli Unity **20/20**, yerel portable **525/525** geçti; tam EditMode ve exact-source Linux/Windows CI doğrulaması sürüyor. Yanlış geçmiş/owner bağlarının iki başarısız regresyonu korunmuştur. ProBuilder ve TestResults kullanıcı içeriğine dokunulmadı.
+- Hedefli Unity **20/20**, yerel portable **525/525** geçti; tam EditMode **931/931**, hedefli PlayMode **2/2** ve Linux/Windows portable ayrı ayrı **525/525** geçti. [Kanıt ve sınırlar](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md). Yanlış geçmiş/owner bağlarının iki başarısız regresyonu korunmuştur. ProBuilder ve TestResults kullanıcı içeriğine dokunulmadı.
 - Sonraki dilimde Orders/BuildKit/Assembly restore, Inventory'nin restore-only resolver'larından canonical nesneleri almalı. Pickup ile placement aynı operation ID taşıyan ayrı nesnelerdir; yalnız canlı/son receipt getter'ı kullanmak terminal geçmişi kaybettirir. Normal intake/payment/claim komutlarıyla kayıt yeniden oynatılmamalıdır.
 - Inventory owner-rebind bayrağı ledger geçmişinin yüklendiğini kanıtlamaz. Tam candidate session ve çapraz domain doğrulaması olmadan oyun save/load veya UI başarısı iddia edilmez.
 
