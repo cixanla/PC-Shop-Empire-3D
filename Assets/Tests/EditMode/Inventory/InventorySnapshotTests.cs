@@ -86,6 +86,36 @@ namespace PCShopEmpire3D.Tests.EditMode.Inventory
         }
 
         [Test]
+        public void RestoredLiveAllocationRejectsReplayWithDifferentOrderOrWorkbench()
+        {
+            var f = new Fixture(1);
+            const string otherBenchId = "container.ticket-bench.second";
+            f.Register(otherBenchId, InventoryContainerKind.Workbench, 1);
+            var snapshot = f.Inventory.CaptureSnapshot().Value;
+            var result = InventoryAuthority.RestoreSnapshot(f.Catalog, snapshot);
+            Assert.That(result.IsSuccess, Is.True, result.Error.Code);
+            var restored = result.Value;
+            Assert.That(restored.TryResolveSnapshotAllocation(f.Allocation.WorkOrderId, out var allocation), Is.True);
+            Assert.That(restored.TryResolveSnapshotReservationSet(allocation.ClaimId, out var access), Is.True);
+            var otherOrder = StableId<InventorySerializedReservationWorkOrderIdScope>.Parse("order.second");
+            var otherBench = StableId<ContainerIdScope>.Parse(otherBenchId);
+
+            var wrongOrder = restored.AllocateManagedSerializedReservationSetToWorkOrder(
+                access, allocation.OperationId, otherOrder, allocation.WorkTicketId, allocation.WorkbenchContainerId);
+            var wrongBench = restored.AllocateManagedSerializedReservationSetToWorkOrder(
+                access, allocation.OperationId, allocation.WorkOrderId, allocation.WorkTicketId, otherBench);
+
+            Assert.That(wrongOrder.Error, Is.EqualTo(InventoryFailures.SerializedReservationWorkOrderConflict));
+            Assert.That(wrongBench.Error, Is.EqualTo(InventoryFailures.SerializedReservationWorkOrderConflict));
+            Assert.That(restored.TryResolveSnapshotAllocation(otherOrder, out _), Is.False);
+            var exact = restored.AllocateManagedSerializedReservationSetToWorkOrder(
+                access, allocation.OperationId, allocation.WorkOrderId, allocation.WorkTicketId, allocation.WorkbenchContainerId);
+            Assert.That(exact.IsSuccess, Is.True, exact.Error.Code);
+            Assert.That(exact.Value, Is.SameAs(allocation));
+            Assert.That(restored.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(snapshot.CopyBytes()));
+        }
+
+        [Test]
         public void EveryTruncationRejectsWithoutChangingSourceAndSnapshotOwnsBytes()
         {
             var f = new Fixture(1);
