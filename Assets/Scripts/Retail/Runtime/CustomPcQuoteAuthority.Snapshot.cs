@@ -19,6 +19,24 @@ namespace PCShopEmpire3D.Retail
         private readonly HashSet<StableId<ContainerIdScope>> _pendingPublisherRebind = new HashSet<StableId<ContainerIdScope>>();
         public bool RequiresWorkOrderPublisherRebind => _pendingPublisherRebind.Count != 0;
 
+        // A saved bench can acquire a publisher only after Orders has validated every bench.
+        internal bool TryBindRestoredWorkOrderPublishers(IReadOnlyDictionary<StableId<ContainerIdScope>, object> publishers)
+        {
+            if (publishers.Count == 0 || !_pendingPublisherRebind.SetEquals(publishers.Keys))
+                return false;
+
+            foreach (var entry in publishers)
+            {
+                if (entry.Value == null || _workOrderPublishersByWorkbench.ContainsKey(entry.Key))
+                    return false;
+            }
+
+            foreach (var entry in publishers)
+                _workOrderPublishersByWorkbench.Add(entry.Key, entry.Value);
+            _pendingPublisherRebind.Clear();
+            return true;
+        }
+
         public OperationResult<byte[]> CaptureSnapshot()
         {
             if (ValidateInvariants().IsFailure) return OperationResult<byte[]>.Fail(InvalidSnapshot);

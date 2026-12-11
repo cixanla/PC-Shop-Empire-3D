@@ -47,7 +47,7 @@ namespace PCShopEmpire3D.Orders
     /// customer-job projection and supports operation-keyed recovery after interrupted
     /// publication.
     /// </summary>
-    public sealed class CustomPcWorkOrderAuthority
+    public sealed partial class CustomPcWorkOrderAuthority
     {
         private readonly CustomPcQuoteAuthority _quotes;
         private readonly InventoryAuthority _inventory;
@@ -211,6 +211,18 @@ namespace PCShopEmpire3D.Orders
                 return OperationResult<CustomPcWorkOrderIssueResult>.Fail(allocation.Error);
             }
 
+            var issue = RecordIssue(workOrderId, workTicketId, operationId, quote, issuedAt, allocation.Value);
+            return OperationResult<CustomPcWorkOrderIssueResult>.Success(issue);
+        }
+
+        private CustomPcWorkOrderIssueResult RecordIssue(
+            StableId<CustomPcBuildOrderIdScope> workOrderId,
+            StableId<CustomPcWorkTicketIdScope> workTicketId,
+            StableId<CustomPcWorkOrderOperationIdScope> operationId,
+            CustomPcQuoteRecord quote,
+            SimulationTimestamp issuedAt,
+            InventorySerializedReservationWorkOrderAllocationReceipt allocation)
+        {
             IReadOnlyList<CustomPcBuildOrderLineSnapshot> exactLines =
                 CopyQuoteLines(quote.Lines);
             var buildOrder = new CustomPcBuildOrderRecord(
@@ -221,7 +233,7 @@ namespace PCShopEmpire3D.Orders
                 _workbenchContainerId,
                 issuedAt,
                 exactLines,
-                allocation.Value.AppliedRevision);
+                allocation.AppliedRevision);
             var workTicket = new CustomPcWorkTicketRecord(workTicketId, buildOrder);
             var issue = new CustomPcWorkOrderIssueResult(buildOrder, workTicket);
 
@@ -231,9 +243,9 @@ namespace PCShopEmpire3D.Orders
             _issuesByClaim.Add(quote.InventoryClaimId, issue);
             _issuesByOperation.Add(operationId, issue);
             _latestIssuesByWorkbench[_workbenchContainerId] = issue;
-            _allocationsByOrder.Add(workOrderId, allocation.Value);
+            _allocationsByOrder.Add(workOrderId, allocation);
             Revision++;
-            return OperationResult<CustomPcWorkOrderIssueResult>.Success(issue);
+            return issue;
         }
 
         /// <summary>
@@ -386,7 +398,9 @@ namespace PCShopEmpire3D.Orders
             return Array.AsReadOnly(values.ToArray());
         }
 
-        public OperationResult ValidateInvariants()
+        public OperationResult ValidateInvariants() => ValidateRecords(requireRegisteredPublisher: true);
+
+        private OperationResult ValidateRecords(bool requireRegisteredPublisher)
         {
             int count = _issuesByOrder.Count;
             if (_quotes == null ||
@@ -398,8 +412,8 @@ namespace PCShopEmpire3D.Orders
                     _workbenchContainerId,
                     out InventoryContainerDefinition workbench) ||
                 workbench.Kind != InventoryContainerKind.Workbench ||
-                !_quotes.OwnsWorkOrderPublisher(_workbenchContainerId, this) ||
-                Revision < 0 ||
+                (requireRegisteredPublisher && !_quotes.OwnsWorkOrderPublisher(_workbenchContainerId, this)) ||
+                Revision != count ||
                 _issuesByTicket.Count != count ||
                 _issuesByQuote.Count != count ||
                 _issuesByClaim.Count != count ||
