@@ -30,6 +30,10 @@ namespace PCShopEmpire3D.Orders
                 CustomPcBuildKitAssemblyHandoffReceipt Handoff)>();
             foreach (var registration in _registrationsByOperation.Values)
             {
+                // An Inventory-first handoff must finish publishing before this section can be saved.
+                if (!_inventory.HasMatchingKitPublication(registration.InventoryPickupReceipt,
+                        registration.InventoryPlacementReceipt, registration.InventoryAssemblyHandoffReceipt))
+                    return OperationResult<byte[]>.Fail(InvalidSnapshot);
                 var pickup = registration.PickupReceipt;
                 var placement = registration.PlacementReceipt;
                 var handoff = registration.AssemblyHandoffReceipt;

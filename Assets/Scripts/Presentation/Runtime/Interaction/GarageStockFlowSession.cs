@@ -546,6 +546,51 @@ namespace PCShopEmpire3D.Presentation.Interaction
             }
         }
 
+        internal static OperationResult<CustomPcBuildKitAuthority> RestoreBuildKit(
+            CustomPcWorkOrderAuthority workOrders, byte[] section)
+        {
+            return section == null
+                ? OperationResult<CustomPcBuildKitAuthority>.Fail(Failure.FromCode("orders.custom-pc-build-kit-snapshot-invalid"))
+                : CreateOrRestoreBuildKit(workOrders, section);
+        }
+
+        private static OperationResult<CustomPcBuildKitAuthority> CreateOrRestoreBuildKit(
+            CustomPcWorkOrderAuthority workOrders, byte[] section)
+        {
+            var source = StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue);
+            var hands = StableId<ContainerIdScope>.Parse(HandsContainerIdValue);
+            var bins = new[]
+            {
+                StableId<ContainerIdScope>.Parse(CustomPcBuildKitContainerIdValue),
+                StableId<ContainerIdScope>.Parse(ProcessorBuildKitContainerIdValue),
+                StableId<ContainerIdScope>.Parse(MemoryModuleBuildKitContainerIdValue),
+                StableId<ContainerIdScope>.Parse(StorageBuildKitContainerIdValue),
+                StableId<ContainerIdScope>.Parse(ProcessorCoolerBuildKitContainerIdValue),
+                StableId<ContainerIdScope>.Parse(GraphicsCardBuildKitContainerIdValue),
+                StableId<ContainerIdScope>.Parse(PowerSupplyBuildKitContainerIdValue),
+                StableId<ContainerIdScope>.Parse(Atx24PowerCableBuildKitContainerIdValue),
+                StableId<ContainerIdScope>.Parse(Eps12vPowerCableBuildKitContainerIdValue),
+                StableId<ContainerIdScope>.Parse(PcieGpuPowerCableBuildKitContainerIdValue)
+            };
+            var mounts = new[]
+            {
+                StableId<ContainerIdScope>.Parse(ProcessorSocketContainerIdValue),
+                StableId<ContainerIdScope>.Parse(MemorySlotContainerIdValue),
+                StableId<ContainerIdScope>.Parse(StorageSlotContainerIdValue),
+                StableId<ContainerIdScope>.Parse(ProcessorCoolerSlotContainerIdValue),
+                StableId<ContainerIdScope>.Parse(GraphicsCardSlotContainerIdValue),
+                StableId<ContainerIdScope>.Parse(PowerSupplyBayContainerIdValue),
+                StableId<ContainerIdScope>.Parse(Atx24PowerCableRouteContainerIdValue),
+                StableId<ContainerIdScope>.Parse(Eps12vPowerCableRouteContainerIdValue),
+                StableId<ContainerIdScope>.Parse(PcieGpuPowerCableRouteContainerIdValue)
+            };
+            return section == null
+                ? CustomPcBuildKitAuthority.Create(workOrders, source, hands,
+                    bins[0], bins[1], bins[2], bins[3], bins[4], bins[5], bins[6], bins[7], bins[8], bins[9],
+                    mounts[0], mounts[1], mounts[2], mounts[3], mounts[4], mounts[5], mounts[6], mounts[7], mounts[8])
+                : CustomPcBuildKitAuthority.RestoreSnapshot(workOrders, source, hands, bins, mounts, section);
+        }
+
         public static GarageStockFlowSession CreateArrived(
             bool includeAssemblyPrototype = false)
         {
@@ -1064,48 +1109,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             CustomPcWorkOrderAuthority customPcWorkOrders =
                 customPcWorkOrderCreation.Authority;
             CustomPcBuildKitAuthority customPcBuildKit = includeAssemblyPrototype
-                ? CustomPcBuildKitAuthority.Create(
-                    customPcWorkOrders,
-                    StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(HandsContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            CustomPcBuildKitContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            ProcessorBuildKitContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            MemoryModuleBuildKitContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            StorageBuildKitContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            ProcessorCoolerBuildKitContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            GraphicsCardBuildKitContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            PowerSupplyBuildKitContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            Atx24PowerCableBuildKitContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            Eps12vPowerCableBuildKitContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            PcieGpuPowerCableBuildKitContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            ProcessorSocketContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            MemorySlotContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            StorageSlotContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            ProcessorCoolerSlotContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            GraphicsCardSlotContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            PowerSupplyBayContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            Atx24PowerCableRouteContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            Eps12vPowerCableRouteContainerIdValue),
-                        StableId<ContainerIdScope>.Parse(
-                            PcieGpuPowerCableRouteContainerIdValue)).Value
+                ? CreateOrRestoreBuildKit(customPcWorkOrders, null).Value
                 : null;
             CustomerOfferDecisionActionAuthority customerOfferActions =
                 CustomerOfferDecisionActionAuthority.Create(
