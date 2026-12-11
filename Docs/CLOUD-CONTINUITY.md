@@ -4,12 +4,12 @@
 
 [Tam Steam 1.0 hedefi](GOAL-OBJECTIVE.md), kullanıcının 11 Aralık 2026'da güncellediği Goal dosyasının tam kopyasıdır. Bu kopya bulut ortamında yerel attachment yoluna erişim gerektirmeden okunabilir. Yeni kullanıcı kararı veya Goal değişirse ana görev bu kopyayı da günceller. Eski Issue numarası veya kısa checkpoint, ürün hedefinin yerine geçmez.
 
-Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue149-customer-visit-snapshot` (parent draft PR #148). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
+Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue151-quote-snapshot` (parent draft PR #150). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
 
 ## Şu anda kurulmuş olan
 
 - Kaynak, asset, sahne, paket kilidi, proje ayarları ve sürümlenmiş tasarım/kanıt belgeleri Git'te bulunur. Gönderilmiş commit'ler bilgisayardan bağımsız erişilebilir. Commit edilmemiş dosyalar, dışarıdaki build/kanıt arşivleri ve ham sohbet geçmişi bunun kapsamına kendiliğinden girmez.
-- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; mevcut 39 test/destek dosyasındaki en az 544 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
+- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; mevcut 40 test/destek dosyasındaki en az 549 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
 - Koşu beş dakikayla; CI işi sekiz dakikayla sınırlıdır. Yeni koşu eski aynı-dal CI işini iptal eder. Kaynak SHA dökümü ve TRX çıktısı 30 gün CI artifact olarak saklanır. Kalıcı kabul kanıtı ayrıca sürümlenmiş belge ve yerel arşivde tutulmalıdır.
 - `Repository Guard` kaynak/legacy bütünlüğünü ayrıca denetler. Her iki kontrol de Mac kapandıktan sonra sunucuda tamamlanabilir.
 

@@ -15,7 +15,7 @@ namespace PCShopEmpire3D.Retail
     /// remains the single stock authority; this aggregate only coordinates its atomic exact
     /// serialized reservation-set boundary.
     /// </summary>
-    public sealed class CustomPcQuoteAuthority
+    public sealed partial class CustomPcQuoteAuthority
     {
         public const int GraphicsFirstGamingLineCount = 10;
 
@@ -311,7 +311,7 @@ namespace PCShopEmpire3D.Retail
             StableId<ContainerIdScope> workbenchContainerId,
             object publisher)
         {
-            if (workbenchContainerId.IsEmpty ||
+            if (_pendingPublisherRebind.Contains(workbenchContainerId) || workbenchContainerId.IsEmpty ||
                 publisher == null ||
                 !_inventory.TryGetContainer(
                     workbenchContainerId,

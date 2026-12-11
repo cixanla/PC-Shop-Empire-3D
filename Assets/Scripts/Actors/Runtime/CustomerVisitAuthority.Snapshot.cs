@@ -14,6 +14,9 @@ namespace PCShopEmpire3D.Actors
         private static readonly Failure UnsupportedSnapshot = Failure.FromCode("actors.snapshot-schema-unsupported");
         private static readonly Failure OversizedSnapshot = Failure.FromCode("actors.snapshot-limit-exceeded");
 
+        private bool _restoredFromSnapshot;
+        internal bool IsSnapshotCandidateFor(ProductCatalog catalog) => _restoredFromSnapshot && ReferenceEquals(catalog, _catalog);
+
         public CustomerConsultationAuthority Consultations => _consultationAuthority;
 
         public OperationResult<byte[]> CaptureSnapshot()
@@ -83,6 +86,7 @@ namespace PCShopEmpire3D.Actors
                         candidate.Revision > commandRevisions + maximumTimeoutCalls) throw new InvalidDataException();
                     if (reader.Flag()) CustomerConsultationAuthority.ReadSnapshot(reader, candidate);
                     reader.Finish();
+                    candidate._restoredFromSnapshot = true;
                     return result;
                 }
             }

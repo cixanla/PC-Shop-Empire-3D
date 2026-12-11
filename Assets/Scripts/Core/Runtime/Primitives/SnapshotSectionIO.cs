@@ -4,6 +4,7 @@ using System.Text;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Inventory")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Actors")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Retail")]
 
 namespace PCShopEmpire3D.Core.Primitives
 {
