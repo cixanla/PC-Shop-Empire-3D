@@ -13,7 +13,7 @@ Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağım
 
 Ödeme review'ı odak, duraklatma, dolu eller veya Inventory/Economy revision değişiminde sıfırlanır. Aynı işlem tekrar para/stok oluşturmaz. Aynı Inventory için ikinci ledger açılamaz; karışık perakende/özel-PC geçmişi her iki girişte doğrulanır. [Güncel teknik kanıt ve açık kapılar](Docs/Evidence/CUSTOM-PC-CASH-SETTLEMENT-2026-12-11.md).
 
-Güncel kaynak üzerinde tam Mac kapıları doğrulanıyor. Fiziksel Windows, insan girdisi ve kimliği doğrulanmış USB kabulü bu dilimde hâlâ açıktır; Issue #143 tamamlandı sayılmaz. Sıradaki ürün işi gerçek, sürümlü oyun kayıt/yüklemedir. Bulutta çalışan CI, otomatik bilgisayar-kopması kodlama devri değildir.
+Teknik kaynak `9fa263af1190144c8866c23624b42e0ff3fcdc3e` üzerinde tam EditMode **862/862**, beş süreçte eksiksiz PlayMode **198/198**, universal Mac build **330991245 bayt**, codesign ve native teslim→tahsilat testi geçti. Linux/Windows bulut testleri ayrı ayrı **456/456** geçti. Tek süreç PlayMode denemesi süre sınırına ulaştı; başarılı sonuç beş grubun toplamıdır. Fiziksel Windows, insan girdisi ve kimliği doğrulanmış USB kabulü hâlâ açıktır; Issue #143 tamamlandı sayılmaz. Sıradaki ürün işi gerçek, sürümlü oyun kayıt/yüklemedir. Bulutta çalışan CI, otomatik bilgisayar-kopması kodlama devri değildir.
 
 ## Önceki checkpoint — Issue #143 stok kapanışı temeli
 

@@ -20,7 +20,7 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 - Aynı branch ve draft PR #144: oyuncu handover noktasında teklif tutarı review → exact cash confirm. Domain coordinator mevcut `CheckoutSettlementAuthority`; Inventory başına tek bağlı owner; perakende/özel-PC ortak posting sırası.
 - Stock closure ve Assembly terminal proof birlikte commit edilir; geçmiş canlı item sorgusuna dönmeden frozen owner receipt ile doğrulanır. Yeni mekanik/güç işlemleri kapalıdır; exact tarihsel replay korunur.
-- Yanlış customer/tender/revision, ikinci ödeme, transaction çakışması ve geçmiş bozma testleri mevcut. UI pause/focus/hands/revision drift ile review'ı siler. Güncel tam kapılar doğrulanıyor; [kanıt ve sonuçlar](Evidence/CUSTOM-PC-CASH-SETTLEMENT-2026-12-11.md).
+- Yanlış customer/tender/revision, ikinci ödeme, transaction çakışması ve geçmiş bozma testleri mevcut. UI pause/focus/hands/revision drift ile review'ı siler. Teknik source `9fa263af1190144c8866c23624b42e0ff3fcdc3e`: tam EditMode **862/862**, beş bounded süreçte tam PlayMode **198/198**, universal Mac **330991245 bayt**, codesign ve native cash/stock/history smoke PASS. Tek süreç PlayMode timeout'u saklandı, başarı sayılmadı. Linux/Windows CI ayrı ayrı **456/456**, source readback **169/169**; [kanıt ve sonuçlar](Evidence/CUSTOM-PC-CASH-SETTLEMENT-2026-12-11.md).
 - Sonraki kritik iş gerçek save/load. Test input-binding preference kaydını oyun kaydı sayma. Windows/human/USB kapıları ve Issue #143 açık; ProBuilder diff'i kullanıcıya aittir.
 
 ### Sonraki uygulama — gerçek oyun kaydı

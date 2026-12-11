@@ -1,7 +1,7 @@
 # ADR-0076 — Özel PC tahsilatı ve tarihçeyi koruyan stok kapanışı
 
 Tarih: 11 Aralık 2026<br>
-Durum: Inventory/Assembly terminal kapanışı, üst katman geçmişi, ortak ledger ve oyuncu tahsilatı uygulandı; güncel teknik kapılar doğrulanıyor. Save/load ve fiziksel Windows/insan/USB kabulü açık.
+Durum: Inventory/Assembly terminal kapanışı, üst katman geçmişi, ortak ledger ve oyuncu tahsilatı uygulandı; Mac EditMode 862/862, beş grupta PlayMode 198/198, universal build/native ve Linux/Windows portable 456/456 geçti. Save/load ve fiziksel Windows/insan/USB kabulü açık.
 
 ## Sorun
 
