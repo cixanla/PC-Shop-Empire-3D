@@ -16,7 +16,7 @@ namespace PCShopEmpire3D.Presentation
             "materials=wood+rubber+dark-metal+brushed-steel+concrete+pcb+" +
             "safety-accent+connector-polymer+psu-intake+gpu-hardware " +
             "connector-glare=bounded " +
-            "light=focused total-renderers=479 lights=4 cameras=1 " +
+            "light=focused total-renderers=499 lights=4 cameras=1 " +
             "screenshots=3 glare-pixels<=64 " +
             "ui=lookdev-suppressed human=false";
 
