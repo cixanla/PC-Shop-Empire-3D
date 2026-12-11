@@ -210,6 +210,16 @@ namespace PCShopEmpire3D.Inventory
         internal bool OwnsSerializedReservationWorkOrderAllocation(
             InventorySerializedReservationWorkOrderAllocationReceipt receipt)
         {
+            return OwnsSerializedReservationWorkOrderAllocationRecord(receipt) &&
+                   OwnsManagedSerializedReservationSet(receipt.ReservationSetAccess) &&
+                   _serializedReservationWorkOrderAllocationsByWorkbench.TryGetValue(
+                       receipt.WorkbenchContainerId, out var active) &&
+                   ReferenceEquals(receipt, active);
+        }
+
+        private bool OwnsSerializedReservationWorkOrderAllocationRecord(
+            InventorySerializedReservationWorkOrderAllocationReceipt receipt)
+        {
             if (receipt == null ||
                 !ReferenceEquals(receipt.Owner, this) ||
                 receipt.OperationId.IsEmpty ||
@@ -225,7 +235,7 @@ namespace PCShopEmpire3D.Inventory
                     receipt.WorkbenchContainerId,
                     out InventoryContainerDefinition workbench) ||
                 workbench.Kind != InventoryContainerKind.Workbench ||
-                !OwnsManagedSerializedReservationSet(receipt.ReservationSetAccess) ||
+                !OwnsManagedSerializedReservationSetRecord(receipt.ReservationSetAccess) ||
                 !_serializedReservationWorkOrderAllocationsByClaim.TryGetValue(
                     receipt.ClaimId,
                     out InventorySerializedReservationWorkOrderAllocationReceipt byClaim) ||
@@ -237,10 +247,7 @@ namespace PCShopEmpire3D.Inventory
                     out InventorySerializedReservationWorkOrderAllocationReceipt byOrder) ||
                 !_serializedReservationWorkOrderAllocationsByTicket.TryGetValue(
                     receipt.WorkTicketId,
-                    out InventorySerializedReservationWorkOrderAllocationReceipt byTicket) ||
-                !_serializedReservationWorkOrderAllocationsByWorkbench.TryGetValue(
-                    receipt.WorkbenchContainerId,
-                    out InventorySerializedReservationWorkOrderAllocationReceipt byWorkbench))
+                    out InventorySerializedReservationWorkOrderAllocationReceipt byTicket))
             {
                 return false;
             }
@@ -249,7 +256,6 @@ namespace PCShopEmpire3D.Inventory
                    ReferenceEquals(receipt, byOperation) &&
                    ReferenceEquals(receipt, byOrder) &&
                    ReferenceEquals(receipt, byTicket) &&
-                   ReferenceEquals(receipt, byWorkbench) &&
                    receipt.ClaimId == receipt.ReservationSetAccess.ManagedClaimId &&
                    MatchesManagedSerializedReservationRequests(
                        receipt.ReservationSetAccess.Requests,
@@ -262,7 +268,8 @@ namespace PCShopEmpire3D.Inventory
             if (_serializedReservationWorkOrderAllocationsByOperation.Count != count ||
                 _serializedReservationWorkOrderAllocationsByOrder.Count != count ||
                 _serializedReservationWorkOrderAllocationsByTicket.Count != count ||
-                _serializedReservationWorkOrderAllocationsByWorkbench.Count != count)
+                _serializedReservationWorkOrderAllocationsByWorkbench.Count !=
+                    count - _workOrderConsumptionsByClaim.Count)
             {
                 return false;
             }
@@ -270,7 +277,7 @@ namespace PCShopEmpire3D.Inventory
             foreach (InventorySerializedReservationWorkOrderAllocationReceipt receipt in
                      _serializedReservationWorkOrderAllocationsByClaim.Values)
             {
-                if (!OwnsSerializedReservationWorkOrderAllocation(receipt))
+                if (!OwnsSerializedReservationWorkOrderAllocationHistory(receipt))
                 {
                     return false;
                 }

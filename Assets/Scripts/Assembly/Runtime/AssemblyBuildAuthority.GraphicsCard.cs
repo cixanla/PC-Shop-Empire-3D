@@ -420,7 +420,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesSeatGraphicsCard(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesSeatGraphicsCard(
                         itemId,
                         slotId,
                         orientation,
@@ -548,7 +549,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesRetainGraphicsCard(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesRetainGraphicsCard(
                         itemId,
                         slotId,
                         latchId,
@@ -618,7 +620,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesUnretainGraphicsCard(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesUnretainGraphicsCard(
                         itemId,
                         slotId,
                         latchId,
@@ -699,7 +702,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesRemoveGraphicsCard(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesRemoveGraphicsCard(
                         itemId,
                         slotId,
                         sourceGraphicsCardSeatOperationId,
@@ -1304,7 +1308,7 @@ namespace PCShopEmpire3D.Assembly
                    itemId == _graphicsCardItemId &&
                    !_graphicsCardProductId.IsEmpty &&
                    !_graphicsCardSeatedByOperationId.IsEmpty &&
-                   _inventory.TryGetSerializedItem(
+                   TryGetHistoricalAssemblyItem(
                        itemId,
                        out InventoryItemRecord item) &&
                    item.ProductId == _graphicsCardProductId &&

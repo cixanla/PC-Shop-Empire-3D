@@ -75,7 +75,8 @@ namespace PCShopEmpire3D.Assembly
                     operationId,
                     out Atx24PowerCableOperationReceipt replay))
             {
-                return replay.MatchesRoute(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesRoute(
                         operationId,
                         BuildId,
                         ChassisId,
@@ -187,7 +188,8 @@ namespace PCShopEmpire3D.Assembly
                         AssemblyFailures.OperationConflict);
                 }
 
-                return replay.MatchesUnroute(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesUnroute(
                         operationId,
                         BuildId,
                         ChassisId,
@@ -592,7 +594,7 @@ namespace PCShopEmpire3D.Assembly
         {
             return !itemId.IsEmpty &&
                    itemId == _atx24PowerCableItemId &&
-                   _inventory.TryGetSerializedItem(itemId, out InventoryItemRecord item) &&
+                   TryGetHistoricalAssemblyItem(itemId, out InventoryItemRecord item) &&
                    item.ProductId == _atx24PowerCableDefinition.ProductId &&
                    item.ContainerId ==
                        _atx24PowerCableDefinition.RouteContainerId;

@@ -525,7 +525,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesAttach(itemId, slotId)
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesAttach(itemId, slotId)
                     ? OperationResult<AssemblyOperationReceipt>.Success(replay)
                     : OperationResult<AssemblyOperationReceipt>.Fail(
                         AssemblyFailures.OperationConflict);
@@ -611,7 +612,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesDetach(itemId, slotId)
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesDetach(itemId, slotId)
                     ? OperationResult<AssemblyOperationReceipt>.Success(replay)
                     : OperationResult<AssemblyOperationReceipt>.Fail(
                         AssemblyFailures.OperationConflict);
@@ -716,7 +718,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesSecure(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesSecure(
                         itemId,
                         slotId,
                         fastenerId,
@@ -796,7 +799,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesUnsecure(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesUnsecure(
                         itemId,
                         slotId,
                         fastenerId,
@@ -891,7 +895,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesSeatProcessor(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesSeatProcessor(
                         itemId,
                         slotId,
                         sourceMotherboardAttachOperationId,
@@ -1007,7 +1012,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesCloseProcessorRetention(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesCloseProcessorRetention(
                         itemId,
                         slotId,
                         retentionId,
@@ -1105,7 +1111,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesOpenProcessorRetention(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesOpenProcessorRetention(
                         itemId,
                         slotId,
                         retentionId,
@@ -1215,7 +1222,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesRemoveProcessor(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesRemoveProcessor(
                         itemId,
                         slotId,
                         sourceProcessorSeatOperationId,
@@ -1553,6 +1561,7 @@ namespace PCShopEmpire3D.Assembly
             if (_componentCatalog == null ||
                 _inventory == null ||
                 !ValidateElectricalMaintenanceInterlockInvariant() ||
+                !ValidateTerminalClosureInvariant() ||
                 BuildId.IsEmpty ||
                 ChassisId.IsEmpty ||
                 MotherboardSlotId.IsEmpty ||
@@ -1628,7 +1637,7 @@ namespace PCShopEmpire3D.Assembly
                 if (_motherboardItemId.IsEmpty ||
                     _motherboardProductId.IsEmpty ||
                     _installedByOperationId.IsEmpty ||
-                    !_inventory.TryGetSerializedItem(
+                    !TryGetHistoricalAssemblyItem(
                         _motherboardItemId,
                         out InventoryItemRecord item) ||
                     item.ProductId != _motherboardProductId ||
@@ -1698,7 +1707,7 @@ namespace PCShopEmpire3D.Assembly
                     _processorItemId.IsEmpty ||
                     _processorProductId.IsEmpty ||
                     _processorSeatedByOperationId.IsEmpty ||
-                    !_inventory.TryGetSerializedItem(
+                    !TryGetHistoricalAssemblyItem(
                         _processorItemId,
                         out InventoryItemRecord processorItem) ||
                     processorItem.ProductId != _processorProductId ||

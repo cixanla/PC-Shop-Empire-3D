@@ -6,6 +6,10 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- Issue #143: müşteri tesliminden sonra iki adımlı exact nakit tahsilatı, ortak perakende/özel-PC ledger, on parçanın atomik stok kapanışı ve tarihçeyi koruyan Assembly terminal proof eklendi. Aynı Inventory'de ikinci kasa, bozuk posting sırası, çift ödeme ve eski UI review reddedilir. Tam EditMode 862/862, beş grupta PlayMode 198/198, universal Mac build/native ve Linux/Windows portable 456/456 geçti; fiziksel Windows/insan/USB açık. [Güncel doğrulama](Docs/Evidence/CUSTOM-PC-CASH-SETTLEMENT-2026-12-11.md).
+
+- Issue #143 için Inventory terminal tüketim planı, dondurulmuş custody geçmişi, item/reservation kimlik koruması ve aktif tezgâh/kit serbest bırakma eklendi. 20 yeni test dahil portable 456/456 ve tam Unity EditMode 842/842; gameplay tahsilatı ve üst katman kapanışı henüz bağlı değil. [Kanıt ve sınırlar](Docs/Evidence/INVENTORY-TERMINAL-CONSUMPTION-2026-12-11.md).
+
 - Native başlangıç `work-ticket-missing` tanısında odaksız sanal klavyenin kapanması doğrulandı; yalnız smoke aygıtları için background layout eklendi. Hedefli `8/8`, tam `822/822 + 198/198`, universal Mac ve üç native koşu geçti. [Kanıt](Docs/Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md).
 - 10 domain assembly ve 436 mevcut testi Unity lisansı olmadan çalıştıran bounded portable doğrulama aracı; exact-head Linux/Windows GitHub CI, kaynak makbuzu/geri okuma, minimum test sayısı ve süreç sonlandırma sınırları eklendi.
 - Tam güncel Goal, bulutta devam sözleşmesi ve proje içi ajan doğrulama yeteneği sürümlendi. Eski proje/remote görünürlüğü yönlendirmeleri düzeltildi. Issue #143 ve ADR-0076 tahsilat/terminal stok için hazırlandı; save/load uygulanmış sayılmaz.

@@ -4,6 +4,7 @@ using PCShopEmpire3D.Catalog;
 using PCShopEmpire3D.Core.Primitives;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Retail")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Economy")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Assembly")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Orders")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PCShopEmpire3D.EditModeTests")]
@@ -536,6 +537,17 @@ namespace PCShopEmpire3D.Inventory
     /// </summary>
     public sealed partial class InventoryAuthority
     {
+        // One accounting owner per stock aggregate; no static registry or second ledger.
+        internal object SettlementOwner { get; private set; }
+
+        internal bool TryBindSettlementOwner(object owner)
+        {
+            if (owner == null || (SettlementOwner != null && !ReferenceEquals(SettlementOwner, owner)))
+                return false;
+            SettlementOwner = owner;
+            return true;
+        }
+
         private sealed class ReservationConsumptionSelection
         {
             public ReservationConsumptionSelection(
@@ -1486,7 +1498,7 @@ namespace PCShopEmpire3D.Inventory
                     InventoryFailures.SerializedTransferContainerManaged);
             }
 
-            if (_items.ContainsKey(itemId))
+            if (_items.ContainsKey(itemId) || _consumedWorkOrderItems.ContainsKey(itemId))
             {
                 return OperationResult.Fail(InventoryFailures.DuplicateItem);
             }
@@ -1601,7 +1613,8 @@ namespace PCShopEmpire3D.Inventory
                     return OperationResult.Fail(InventoryFailures.DuplicateIntakeItem);
                 }
 
-                if (_items.ContainsKey(item.ItemId))
+                if (_items.ContainsKey(item.ItemId) ||
+                    _consumedWorkOrderItems.ContainsKey(item.ItemId))
                 {
                     return OperationResult.Fail(InventoryFailures.DuplicateItem);
                 }
@@ -2245,6 +2258,12 @@ namespace PCShopEmpire3D.Inventory
                         InventoryFailures.InvalidItemId);
                 }
 
+                if (_consumedWorkOrderReservations.ContainsKey(request.ReservationId))
+                {
+                    return OperationResult<InventorySerializedReservationSetPlan>.Fail(
+                        InventoryFailures.DuplicateReservation);
+                }
+
                 if (!requestIds.Add(request.ReservationId))
                 {
                     return OperationResult<InventorySerializedReservationSetPlan>.Fail(
@@ -2425,7 +2444,8 @@ namespace PCShopEmpire3D.Inventory
                     InventoryFailures.SerializedReservationClaimManaged);
             }
 
-            if (_reservations.ContainsKey(reservationId))
+            if (_reservations.ContainsKey(reservationId) ||
+                _consumedWorkOrderReservations.ContainsKey(reservationId))
             {
                 return OperationResult<InventorySerializedReservationPlan>.Fail(
                     InventoryFailures.DuplicateReservation);
@@ -2499,6 +2519,13 @@ namespace PCShopEmpire3D.Inventory
         internal bool OwnsManagedSerializedReservationSet(
             InventorySerializedReservationSetAccess access)
         {
+            return OwnsManagedSerializedReservationSetRecord(access) &&
+                   HasExactManagedSerializedReservationSet(access);
+        }
+
+        private bool OwnsManagedSerializedReservationSetRecord(
+            InventorySerializedReservationSetAccess access)
+        {
             if (access == null ||
                 !ReferenceEquals(access.Owner, this) ||
                 access.OperationId.IsEmpty ||
@@ -2522,8 +2549,7 @@ namespace PCShopEmpire3D.Inventory
                    byClaim.AppliedRevision == access.AppliedRevision &&
                    MatchesManagedSerializedReservationRequests(
                        byClaim.Requests,
-                       access.Requests) &&
-                   HasExactManagedSerializedReservationSet(access);
+                       access.Requests);
         }
 
         private bool HasExactManagedSerializedReservationSet(
@@ -2712,7 +2738,8 @@ namespace PCShopEmpire3D.Inventory
                 return OperationResult.Fail(InventoryFailures.InvalidQuantity);
             }
 
-            if (_reservations.ContainsKey(reservationId))
+            if (_reservations.ContainsKey(reservationId) ||
+                _consumedWorkOrderReservations.ContainsKey(reservationId))
             {
                 return OperationResult.Fail(InventoryFailures.DuplicateReservation);
             }
@@ -3312,7 +3339,7 @@ namespace PCShopEmpire3D.Inventory
                 if (entry.Key.IsEmpty ||
                     registration == null ||
                     entry.Key != registration.ClaimId ||
-                    !OwnsManagedSerializedReservationSet(registration.Access))
+                    !OwnsManagedSerializedReservationSetHistory(registration.Access))
                 {
                     return OperationResult.Fail(InventoryFailures.InvariantViolation);
                 }
@@ -3331,10 +3358,15 @@ namespace PCShopEmpire3D.Inventory
                         registration.ClaimId,
                         out ManagedSerializedReservationSetRegistration byClaim) ||
                     !ReferenceEquals(registration, byClaim) ||
-                    !OwnsManagedSerializedReservationSet(registration.Access))
+                    !OwnsManagedSerializedReservationSetHistory(registration.Access))
                 {
                     return OperationResult.Fail(InventoryFailures.InvariantViolation);
                 }
+            }
+
+            if (!HasValidWorkOrderConsumptions())
+            {
+                return OperationResult.Fail(InventoryFailures.InvariantViolation);
             }
 
             if (!HasValidSerializedReservationWorkOrderAllocations())

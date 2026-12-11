@@ -76,7 +76,8 @@ namespace PCShopEmpire3D.Assembly
                     operationId,
                     out Eps12vPowerCableOperationReceipt replay))
             {
-                return replay.MatchesRoute(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesRoute(
                         operationId,
                         BuildId,
                         ChassisId,
@@ -191,7 +192,8 @@ namespace PCShopEmpire3D.Assembly
                         AssemblyFailures.OperationConflict);
                 }
 
-                return replay.MatchesUnroute(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesUnroute(
                         operationId,
                         BuildId,
                         ChassisId,
@@ -677,7 +679,7 @@ namespace PCShopEmpire3D.Assembly
         {
             return !itemId.IsEmpty &&
                    itemId == _eps12vPowerCableItemId &&
-                   _inventory.TryGetSerializedItem(itemId, out InventoryItemRecord item) &&
+                   TryGetHistoricalAssemblyItem(itemId, out InventoryItemRecord item) &&
                    item.ProductId == _eps12vPowerCableDefinition.ProductId &&
                    item.ContainerId == _eps12vPowerCableDefinition.RouteContainerId;
         }

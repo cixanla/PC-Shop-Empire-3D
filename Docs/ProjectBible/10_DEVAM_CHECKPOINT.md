@@ -1,10 +1,15 @@
 # PC Shop Empire 3D — Devam ve Kullanım Güvenliği Checkpoint'i
 
 **Tarih:** 11 Aralık 2026<br>
-**Durum:** Issue #141 r69 müşteri tesliminin Mac test/build/native kapıları geçti; draft PR #142 açık; Windows, insan girdisi ve USB kapıları ayrı bekliyor<br>
-**Authoritative kaynak:** GitHub `cixanla/PC-Shop-Empire-3D` (11 Aralık canlı kontrolünde public); tek yazma hattı Mac `Game`; branch `codex/issue141-dispatch-bound-customer-handover`; parent draft PR #140, Epic #10 ve Steam 1.0 Goal açık. Tam [Goal](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) sözleşmesi depoda bulunur.
+**Durum:** Issue #143 Inventory kapanış temeli uygulanıyor; üst katmanlar, tahsilat ve save/load açık. Issue #141 Mac kanıtı önceki source için geçerli; Windows, insan girdisi ve USB kapıları ayrı bekliyor<br>
+**Authoritative kaynak:** GitHub `cixanla/PC-Shop-Empire-3D` (11 Aralık canlı kontrolünde public); tek yazma hattı Mac `Game`; branch `codex/issue143-custom-pc-settlement`; parent draft PR #140, Epic #10 ve Steam 1.0 Goal açık. Tam [Goal](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) sözleşmesi depoda bulunur.
 
-## En yeni teknik checkpoint — Issue #141 / Epic #10
+## En yeni teknik checkpoint — Issue #143 / Epic #10
+
+- Inventory kapanış planı, terminal geçmiş ve kimlik yeniden kullanım koruması: 20 yeni senaryo, portable 456/456, tam Unity EditMode 842/842. [Ayrıntı ve sınırlar](../Evidence/INVENTORY-TERMINAL-CONSUMPTION-2026-12-11.md).
+- API henüz gameplay'e bağlı değil; Assembly/Orders/Quality/Fulfillment tarihçesi ve mevcut ledger tahsilatı sıradaki zorunlu entegrasyondur. Save/load uygulanmadı.
+
+## Önceki teknik checkpoint — Issue #141 / Epic #10
 
 - Oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d`. Dispatch-bound müşteri teslimi ve sanal smoke aygıtlarının odaksız başlangıç düzeltmesi birlikte doğrulandı.
 - Hedefli `8/8`, tam EditMode `822/822`, tam PlayMode `198/198`; failure/skip/inconclusive `0`. Universal Mac `330944237` bayt, codesign PASS; üç native teslim koşusu exit `0`.

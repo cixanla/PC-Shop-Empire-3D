@@ -5,9 +5,25 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığının 436 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığının 456 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
-## Güncel geliştirme checkpoint'i — Issue #141 r69 ve başlangıç düzeltmesi
+## Güncel geliştirme checkpoint'i — Issue #143 müşteri tahsilatı ve terminal geçmiş
+
+Özel PC müşteriye teslim edildikten sonra aynı teslim noktasında ilk etkileşim kabul edilmiş teklif tutarını gösterir, ikinci etkileşim exact nakit ödemeyi alır. Perakende ve özel PC tek ledger/transaction sırasını paylaşır. On parça ve rezervasyon tek Inventory revision'ı ile tüketilir; montaj terminal kapanır; teklif, iş, kit, montaj, kalite, paket ve teslim geçmişi korunur. Para üstü/kart/borç ayrı kapsamdır.
+
+Ödeme review'ı odak, duraklatma, dolu eller veya Inventory/Economy revision değişiminde sıfırlanır. Aynı işlem tekrar para/stok oluşturmaz. Aynı Inventory için ikinci ledger açılamaz; karışık perakende/özel-PC geçmişi her iki girişte doğrulanır. [Güncel teknik kanıt ve açık kapılar](Docs/Evidence/CUSTOM-PC-CASH-SETTLEMENT-2026-12-11.md).
+
+Teknik kaynak `9fa263af1190144c8866c23624b42e0ff3fcdc3e` üzerinde tam EditMode **862/862**, beş süreçte eksiksiz PlayMode **198/198**, universal Mac build **330991245 bayt**, codesign ve native teslim→tahsilat testi geçti. Linux/Windows bulut testleri ayrı ayrı **456/456** geçti. Tek süreç PlayMode denemesi süre sınırına ulaştı; başarılı sonuç beş grubun toplamıdır. Fiziksel Windows, insan girdisi ve kimliği doğrulanmış USB kabulü hâlâ açıktır; Issue #143 tamamlandı sayılmaz. Sıradaki ürün işi gerçek, sürümlü oyun kayıt/yüklemedir. Bulutta çalışan CI, otomatik bilgisayar-kopması kodlama devri değildir.
+
+## Önceki checkpoint — Issue #143 stok kapanışı temeli
+
+`codex/issue143-custom-pc-settlement` dalında Inventory'nin terminal tüketim planı ve değişmez geçmiş makbuzu eklendi. Tam allocation tek revision ile kapanır; stok ve rezervasyon kimlikleri yeniden kullanıma kapatılır. İş/kit tarihçesi korunurken aktif tezgâh ve kit bağlantıları serbest kalır. Canlı işlem yetkisi kapalı kalır; genel managed-claim tüketimine izin verilmez.
+
+20 yeni Inventory senaryosu dahil taşınabilir testler **456/456**, tam Unity EditMode **842/842** geçti. Paralel incelemede bulunan yanlış satır/custody eşleştirmesi, null transfer geçmişi ve kaynak/eller kabının sonradan yetkilendirilmesi hataları testlerle kapatıldı. [Kapsam ve kanıt](Docs/Evidence/INVENTORY-TERMINAL-CONSUMPTION-2026-12-11.md).
+
+Bu API henüz oyuncu tahsilatına bağlanmadı. Sonraki kritik iş, Orders/Assembly/Quality/Fulfillment geçmişini terminal kanıta bağlamak ve mevcut tek ledger üzerinden exact-quote tahsilatı atomik tamamlamaktır. UI ödeme özeti ve oyun save/load hâlâ açıktır; Issue #143 kapatılmadı. Önceki Mac native/build sonuçları aşağıdaki source'a aittir ve bu yeni değişiklik için yeniden çalışmış sayılmaz.
+
+## Önceki geliştirme checkpoint'i — Issue #141 r69 ve başlangıç düzeltmesi
 
 Mühürlü özel PC paketi dispatch alanından alınır, müşteri dosyası incelenir ve ikinci etkileşimle doğru müşteriye teslim edilir. `CustomPcDeliveryAuthority`, aynı paket/müşteri/iş zincirine bağlı değişmez terminal kayıt üretir. Yanlış müşteri, tekrar teslim, eski revision, geçersiz fiziksel poz ve işlem kimliği çakışması durumu bozmadan reddedilir.
 

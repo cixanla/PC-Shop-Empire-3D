@@ -116,7 +116,8 @@ namespace PCShopEmpire3D.Assembly
                     operationId,
                     out PcPowerStateReceipt replay))
             {
-                return replay.MatchesPowerOnCommand(
+                return (!_assemblyBuild.IsTerminalClosed || _assemblyBuild.ValidateInvariants().IsSuccess) &&
+                       replay.MatchesPowerOnCommand(
                         operationId,
                         preflightReceipt,
                         expectedRevision)
@@ -216,7 +217,8 @@ namespace PCShopEmpire3D.Assembly
                     operationId,
                     out PcPowerStateReceipt replay))
             {
-                return replay.MatchesPowerOffCommand(
+                return (!_assemblyBuild.IsTerminalClosed || _assemblyBuild.ValidateInvariants().IsSuccess) &&
+                       replay.MatchesPowerOffCommand(
                         operationId,
                         sourcePowerOnReceipt,
                         expectedRevision)
@@ -331,7 +333,8 @@ namespace PCShopEmpire3D.Assembly
                     operationId,
                     out PcPostStartupReceipt replay))
             {
-                return replay.MatchesCommand(
+                return (!_assemblyBuild.IsTerminalClosed || _assemblyBuild.ValidateInvariants().IsSuccess) &&
+                       replay.MatchesCommand(
                         operationId,
                         sourcePowerOnReceipt,
                         expectedPowerStateRevision)
@@ -458,7 +461,8 @@ namespace PCShopEmpire3D.Assembly
                     operationId,
                     out PcFirmwareBaselineReceipt replay))
             {
-                return replay.MatchesCommand(
+                return (!_assemblyBuild.IsTerminalClosed || _assemblyBuild.ValidateInvariants().IsSuccess) &&
+                       replay.MatchesCommand(
                         operationId,
                         sourcePostStartupReceipt,
                         expectedPowerStateRevision,
@@ -834,7 +838,8 @@ namespace PCShopEmpire3D.Assembly
 
         private bool HasLiveInterlockBinding()
         {
-            return _assemblyBuild.IsElectricalPowerStateBoundTo(this) &&
+            return !_assemblyBuild.IsTerminalClosed &&
+                   _assemblyBuild.IsElectricalPowerStateBoundTo(this) &&
                    _assemblyBuild.IsElectricallyEnergized == IsEnergized;
         }
     }

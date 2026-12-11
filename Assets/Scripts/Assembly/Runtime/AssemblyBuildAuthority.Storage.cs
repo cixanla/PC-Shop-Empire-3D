@@ -299,7 +299,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesSeatStorageDevice(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesSeatStorageDevice(
                         itemId,
                         slotId,
                         orientation,
@@ -417,7 +418,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesSecureStorageDevice(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesSecureStorageDevice(
                         itemId,
                         slotId,
                         retentionId,
@@ -483,7 +485,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesUnsecureStorageDevice(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesUnsecureStorageDevice(
                         itemId,
                         slotId,
                         retentionId,
@@ -548,7 +551,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesRemoveStorageDevice(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesRemoveStorageDevice(
                         itemId,
                         slotId,
                         sourceStorageSeatOperationId,
@@ -999,7 +1003,7 @@ namespace PCShopEmpire3D.Assembly
                 _storageItemId.IsEmpty ||
                 _storageProductId.IsEmpty ||
                 _storageSeatedByOperationId.IsEmpty ||
-                !_inventory.TryGetSerializedItem(
+                !TryGetHistoricalAssemblyItem(
                     _storageItemId,
                     out InventoryItemRecord storageItem) ||
                 storageItem.ProductId != _storageProductId ||

@@ -11,9 +11,11 @@ namespace PCShopEmpire3D.Economy
     /// The sole production coordinator for checkout fulfillment and the first exact cash ledger
     /// settlement. Every participating authority is preflighted before stock or money mutates.
     /// </summary>
-    public sealed class CheckoutSettlementAuthority
+    public sealed partial class CheckoutSettlementAuthority
     {
         private readonly RetailCheckoutAuthority _checkouts;
+        private readonly List<EconomyLedgerTransactionRecord> _postingOrder =
+            new List<EconomyLedgerTransactionRecord>();
         private readonly Dictionary<StableId<EconomyCheckoutSettlementIdScope>, CheckoutSettlementReceipt>
             _settlements =
                 new Dictionary<StableId<EconomyCheckoutSettlementIdScope>, CheckoutSettlementReceipt>();
@@ -38,11 +40,16 @@ namespace PCShopEmpire3D.Economy
         public static OperationResult<CheckoutSettlementAuthority> Create(
             RetailCheckoutAuthority checkouts)
         {
-            return checkouts == null
-                ? OperationResult<CheckoutSettlementAuthority>.Fail(
-                    CheckoutSettlementFailures.MissingCheckoutAuthority)
-                : OperationResult<CheckoutSettlementAuthority>.Success(
-                    new CheckoutSettlementAuthority(checkouts));
+            if (checkouts == null)
+                return OperationResult<CheckoutSettlementAuthority>.Fail(CheckoutSettlementFailures.MissingCheckoutAuthority);
+            if (checkouts.Inventory.SettlementOwner is CheckoutSettlementAuthority existing)
+                return ReferenceEquals(existing._checkouts, checkouts)
+                    ? OperationResult<CheckoutSettlementAuthority>.Success(existing)
+                    : OperationResult<CheckoutSettlementAuthority>.Fail(CheckoutSettlementFailures.OwnerAlreadyBound);
+            var authority = new CheckoutSettlementAuthority(checkouts);
+            return checkouts.Inventory.TryBindSettlementOwner(authority)
+                ? OperationResult<CheckoutSettlementAuthority>.Success(authority)
+                : OperationResult<CheckoutSettlementAuthority>.Fail(CheckoutSettlementFailures.OwnerAlreadyBound);
         }
 
         public OperationResult SettleCashCheckout(
@@ -95,6 +102,9 @@ namespace PCShopEmpire3D.Economy
             {
                 return OperationResult.Fail(CheckoutSettlementFailures.PaymentMismatch);
             }
+
+            if (ValidateInvariants().IsFailure)
+                return OperationResult.Fail(CheckoutSettlementFailures.InvariantViolation);
 
             if (_settlements.TryGetValue(settlementId, out CheckoutSettlementReceipt existing))
             {
@@ -183,7 +193,7 @@ namespace PCShopEmpire3D.Economy
                 transactionId,
                 settlementId,
                 paidAt,
-                entries);
+                entries, Revision + 1);
             var receipt = new CheckoutSettlementReceipt(
                 settlementId,
                 transactionId,
@@ -210,6 +220,7 @@ namespace PCShopEmpire3D.Economy
             }
 
             _transactions.Add(transaction.Id, transaction);
+            _postingOrder.Add(transaction);
             _settlements.Add(receipt.Id, receipt);
             _settlementByCheckout.Add(receipt.CheckoutId, receipt.Id);
             Revision++;
@@ -310,11 +321,21 @@ namespace PCShopEmpire3D.Economy
 
         public OperationResult ValidateInvariants()
         {
-            if (Revision != _settlements.Count ||
-                _settlements.Count != _transactions.Count ||
+            if (!ReferenceEquals(_checkouts.Inventory.SettlementOwner, this) ||
+                _postingOrder.Count != _transactions.Count ||
+                Revision != (long)_settlements.Count + _customPcSettlements.Count ||
+                _transactions.Count != (long)_settlements.Count + _customPcSettlements.Count ||
                 _settlements.Count != _settlementByCheckout.Count)
             {
                 return OperationResult.Fail(CheckoutSettlementFailures.InvariantViolation);
+            }
+
+            for (int index = 0; index < _postingOrder.Count; index++)
+            {
+                var posting = _postingOrder[index];
+                if (posting == null || posting.AppliedRevision != (long)index + 1 ||
+                    !_transactions.TryGetValue(posting.Id, out var owned) || !ReferenceEquals(posting, owned))
+                    return OperationResult.Fail(CheckoutSettlementFailures.InvariantViolation);
             }
 
             var transactionIds = new HashSet<StableId<EconomyLedgerTransactionIdScope>>();
@@ -338,12 +359,17 @@ namespace PCShopEmpire3D.Economy
                 }
             }
 
+            if (!ValidateCustomPcSettlementHistory(transactionIds))
+                return OperationResult.Fail(CheckoutSettlementFailures.InvariantViolation);
+
             foreach (KeyValuePair<StableId<EconomyLedgerTransactionIdScope>, EconomyLedgerTransactionRecord>
                      entry in _transactions)
             {
                 if (entry.Value == null ||
                     entry.Key != entry.Value.Id ||
-                    !_settlements.ContainsKey(entry.Value.SettlementId) ||
+                    (entry.Value.CustomPcSettlementId.IsEmpty
+                        ? !_settlements.ContainsKey(entry.Value.SettlementId)
+                        : !_customPcSettlements.ContainsKey(entry.Value.CustomPcSettlementId)) ||
                     !ValidateTransaction(entry.Value).IsNone)
                 {
                     return OperationResult.Fail(
@@ -487,7 +513,8 @@ namespace PCShopEmpire3D.Economy
         {
             if (transaction == null ||
                 transaction.Id.IsEmpty ||
-                transaction.SettlementId.IsEmpty ||
+                transaction.AppliedRevision <= 0 ||
+                transaction.SettlementId.IsEmpty == transaction.CustomPcSettlementId.IsEmpty ||
                 transaction.Entries == null ||
                 transaction.Entries.Count != 4)
             {
@@ -571,6 +598,8 @@ namespace PCShopEmpire3D.Economy
 
     public static class CheckoutSettlementFailures
     {
+        public static readonly Failure OwnerAlreadyBound =
+            Failure.FromCode("economy.checkout-settlement.owner-already-bound");
         public static readonly Failure MissingCheckoutAuthority =
             Failure.FromCode("economy.checkout-settlement.checkout-missing");
         public static readonly Failure InvalidInput =

@@ -1142,7 +1142,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesSeatPowerSupply(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesSeatPowerSupply(
                         itemId,
                         slotId,
                         orientation,
@@ -1233,7 +1234,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesRetainPowerSupply(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesRetainPowerSupply(
                         itemId,
                         slotId,
                         rearMountId,
@@ -1314,7 +1316,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesUnretainPowerSupply(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesUnretainPowerSupply(
                         itemId,
                         slotId,
                         rearMountId,
@@ -1404,7 +1407,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesRemovePowerSupply(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesRemovePowerSupply(
                         itemId,
                         slotId,
                         sourcePowerSupplySeatOperationId,
@@ -1908,7 +1912,7 @@ namespace PCShopEmpire3D.Assembly
                    itemId == _powerSupplyItemId &&
                    !_powerSupplyProductId.IsEmpty &&
                    !_powerSupplySeatedByOperationId.IsEmpty &&
-                   _inventory.TryGetSerializedItem(
+                   TryGetHistoricalAssemblyItem(
                        itemId,
                        out InventoryItemRecord item) &&
                    item.ProductId == _powerSupplyProductId &&

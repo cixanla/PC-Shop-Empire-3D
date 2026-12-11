@@ -11,6 +11,11 @@ namespace PCShopEmpire3D.Assembly
         public OperationResult<ElectricalReadinessSnapshot>
             EvaluateElectricalReadiness()
         {
+            if (IsTerminalClosed)
+            {
+                return OperationResult<ElectricalReadinessSnapshot>.Fail(AssemblyFailures.TerminalClosed);
+            }
+
             Failure blocker = EvaluateElectricalReadinessBlocker();
             if (!blocker.IsNone)
             {
@@ -25,8 +30,12 @@ namespace PCShopEmpire3D.Assembly
                     ElectricalReadinessFailures.InvariantInvalid);
             }
 
-            return OperationResult<ElectricalReadinessSnapshot>.Success(
-                new ElectricalReadinessSnapshot(
+            return OperationResult<ElectricalReadinessSnapshot>.Success(CreateElectricalReadinessSnapshot());
+        }
+
+        private ElectricalReadinessSnapshot CreateElectricalReadinessSnapshot()
+        {
+            return new ElectricalReadinessSnapshot(
                     BuildId,
                     ChassisId,
                     _motherboardItemId,
@@ -52,7 +61,7 @@ namespace PCShopEmpire3D.Assembly
                     Revision,
                     Atx24PowerCableRevision,
                     Eps12vPowerCableRevision,
-                    PcieGpuPowerCableRevision));
+                    PcieGpuPowerCableRevision);
         }
 
         private Failure EvaluateElectricalReadinessBlocker()

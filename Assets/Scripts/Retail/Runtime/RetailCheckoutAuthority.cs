@@ -35,6 +35,8 @@ namespace PCShopEmpire3D.Retail
             _inventory = inventory;
         }
 
+        internal InventoryAuthority Inventory => _inventory;
+
         public long Revision { get; private set; }
 
         public int Count => _checkouts.Count;

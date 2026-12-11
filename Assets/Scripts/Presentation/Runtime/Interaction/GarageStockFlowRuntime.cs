@@ -84,15 +84,15 @@ namespace PCShopEmpire3D.Presentation.Interaction
             get
             {
                 GarageStockFlowSession session = EnsureInitialized();
-                if (!session.TryGetPrototypeCheckoutSettlement(
-                        out CheckoutSettlementReceipt receipt))
-                {
-                    return "HAREKET YOK";
-                }
-
-                return $"NAKİT +{FormatMoney(receipt.Currency, receipt.GrossMinorUnits)} • " +
-                       $"GELİR +{FormatMoney(receipt.Currency, receipt.GrossMinorUnits)} • " +
-                       $"COGS {FormatMoney(receipt.Currency, receipt.CostOfGoodsSoldMinorUnits)}";
+                if (session.CheckoutSettlements.TotalSettlementCount == 0) return "HAREKET YOK";
+                var currency = CurrencyCode.Create(GarageStockFlowSession.PrototypeCurrencyCode).Value;
+                var cash = session.CheckoutSettlements.GetAccountDelta(EconomyAccountKind.Cash, currency);
+                var revenue = session.CheckoutSettlements.GetAccountDelta(EconomyAccountKind.SalesRevenue, currency);
+                var cost = session.CheckoutSettlements.GetAccountDelta(EconomyAccountKind.CostOfGoodsSold, currency);
+                if (cash.IsFailure || revenue.IsFailure || cost.IsFailure) return "MUHASEBE KAYDI DOĞRULANAMADI";
+                return $"NAKİT +{FormatMoney(currency, cash.Value)} • " +
+                       $"GELİR +{FormatMoney(currency, revenue.Value)} • " +
+                       $"COGS {FormatMoney(currency, cost.Value)}";
             }
         }
 

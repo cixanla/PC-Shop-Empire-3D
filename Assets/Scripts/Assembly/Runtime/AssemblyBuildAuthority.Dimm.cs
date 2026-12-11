@@ -268,7 +268,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesSeatMemoryModule(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesSeatMemoryModule(
                         itemId,
                         slotId,
                         orientation,
@@ -386,7 +387,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesCloseMemoryRetention(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesCloseMemoryRetention(
                         itemId,
                         slotId,
                         retentionId,
@@ -452,7 +454,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesOpenMemoryRetention(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesOpenMemoryRetention(
                         itemId,
                         slotId,
                         retentionId,
@@ -517,7 +520,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesRemoveMemoryModule(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesRemoveMemoryModule(
                         itemId,
                         slotId,
                         sourceMemorySeatOperationId,
@@ -967,7 +971,7 @@ namespace PCShopEmpire3D.Assembly
                 _memoryItemId.IsEmpty ||
                 _memoryProductId.IsEmpty ||
                 _memorySeatedByOperationId.IsEmpty ||
-                !_inventory.TryGetSerializedItem(
+                !TryGetHistoricalAssemblyItem(
                     _memoryItemId,
                     out InventoryItemRecord memoryItem) ||
                 memoryItem.ProductId != _memoryProductId ||
