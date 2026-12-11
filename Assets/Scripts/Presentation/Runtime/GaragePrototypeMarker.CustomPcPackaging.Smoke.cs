@@ -15,13 +15,18 @@ namespace PCShopEmpire3D.Presentation
 {
     public sealed partial class GaragePrototypeMarker
     {
-        public const string CustomPcPackagingSmokeSuccessMarker =
-            "GARAGE_CUSTOM_PC_PACKAGING_RUNTIME_SMOKE " +
+        public const string CustomPcCustomerHandoverSmokeSuccessMarker =
+            "GARAGE_CUSTOM_PC_CUSTOMER_HANDOVER_RUNTIME_SMOKE " +
             "prerequisite-setup=assisted quality-release=current " +
             "review=keyboard seal=gamepad package=one physical=large-box " +
             "source-projections=10 hidden-after-seal=true pickup=ok " +
             "cart=hands-cart-hands dispatch=staged custody=append-only " +
-            "custody-receipts=4 replay=ok upstream=unchanged invariants=ok";
+            "handover-review=keyboard delivery=gamepad customer=exact " +
+            "package-terminal=hidden custody-receipts=6 replay=ok " +
+            "upstream=unchanged invariants=ok";
+
+        public const string CustomPcPackagingSmokeSuccessMarker =
+            CustomPcCustomerHandoverSmokeSuccessMarker;
 
         private IEnumerator RunCustomPcPackagingSmoke()
         {
@@ -74,10 +79,14 @@ namespace PCShopEmpire3D.Presentation
                 playerCarry == null || transportCart == null ||
                 customPcPackagingStation == null ||
                 customPcPackageDispatch == null ||
+                customPcCustomerHandover == null ||
                 customPcPackageBinding == null || customPcPackage == null ||
-                !HasCustomPcPackagingR68Runtime || currentQuality.IsFailure ||
+                !HasCustomPcCustomerHandoverR69Runtime ||
+                currentQuality.IsFailure ||
                 session.TryGetCustomPcPackageAuthority(out _) ||
+                session.TryGetCustomPcDeliveryAuthority(out _) ||
                 session.TryGetPrototypeCustomPcPackage(out _) ||
+                session.TryGetPrototypeCustomPcDelivery(out _) ||
                 customPcPackage.gameObject.activeSelf ||
                 customPcPackageBinding.ValidateContract().IsFailure ||
                 customPcPackageBinding.ValidateSealProjection().IsFailure ||
@@ -239,6 +248,122 @@ namespace PCShopEmpire3D.Presentation
                         "smoke.dispatch-replay-mutation-or-invariant-mismatch");
                     yield break;
                 }
+
+                OperationResult dispatchPickup =
+                    playerCarry.TryPickup(customPcPackage);
+                if (dispatchPickup.IsFailure ||
+                    playerCarry.HeldItem != customPcPackage ||
+                    !packages.TryGetCurrentCustody(
+                        packageReceipt,
+                        out custody) ||
+                    custody != CustomPcPackageCustody.ActorHands)
+                {
+                    LogCustomPcPackagingSmokeFailure(
+                        "smoke.dispatch-pickup-" +
+                        (dispatchPickup.IsFailure
+                            ? dispatchPickup.Error.Code
+                            : "custody-mismatch"));
+                    yield break;
+                }
+
+                MovePlayerToCustomPcCustomerHandover(1.35f);
+                if (!customPcCustomerHandover.PromptText.Contains(
+                        "PAKET VE MÜŞTERİ DOSYASINI İNCELE"))
+                {
+                    LogCustomPcPackagingSmokeFailure(
+                        "smoke.handover-review-prompt-mismatch");
+                    yield break;
+                }
+
+                InputSystem.QueueStateEvent(
+                    smokeKeyboard,
+                    new KeyboardState(Key.E));
+                yield return null;
+                InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
+                yield return null;
+                if (!customPcCustomerHandover.IsReviewing ||
+                    session.TryGetPrototypeCustomPcDelivery(out _) ||
+                    !customPcCustomerHandover.PromptText.Contains(
+                        "TESLİM ET"))
+                {
+                    LogCustomPcPackagingSmokeFailure(
+                        "smoke.handover-review-state-mismatch");
+                    yield break;
+                }
+
+                InputSystem.QueueStateEvent(
+                    smokeGamepad,
+                    new GamepadState
+                    {
+                        buttons = 1u << (int)GamepadButton.South
+                    });
+                yield return null;
+                InputSystem.QueueStateEvent(smokeGamepad, new GamepadState());
+                yield return null;
+
+                if (!session.TryGetPrototypeCustomPcDelivery(
+                        out CustomPcDeliveryReceipt deliveryReceipt) ||
+                    !session.TryGetCustomPcDeliveryAuthority(
+                        out CustomPcDeliveryAuthority deliveries))
+                {
+                    LogCustomPcPackagingSmokeFailure(
+                        "smoke.delivery-receipt-missing");
+                    yield break;
+                }
+
+                OperationResult<CustomPcDeliveryReceipt> deliveryReplay =
+                    deliveries.TryDeliverToCustomer(
+                        deliveryReceipt.DeliveryId,
+                        deliveryReceipt.OperationId,
+                        deliveryReceipt.HandoverCustodyReceipt.OperationId,
+                        packageReceipt,
+                        packageReceipt.CustomerBindingId,
+                        deliveryReceipt.ExpectedDeliveryRevision,
+                        deliveryReceipt.ExpectedPackageRevision);
+                bool deliveredCustodyFound = packages.TryGetCurrentCustody(
+                    packageReceipt,
+                    out CustomPcPackageCustody deliveredCustody);
+                if (playerCarry.IsCarrying ||
+                    customPcPackage.gameObject.activeSelf ||
+                    !customPcPackageBinding.IsDeliveredProjection ||
+                    !customPcCustomerHandover.IsDelivered ||
+                    customPcCustomerHandover.IsReviewing ||
+                    deliveryReceipt.State !=
+                        CustomPcDeliveryState.DeliveredToCustomer ||
+                    !ReferenceEquals(deliveryReceipt.Package, packageReceipt) ||
+                    deliveryReceipt.CustomerBindingId !=
+                        packageReceipt.CustomerBindingId ||
+                    !deliveredCustodyFound ||
+                    deliveredCustody !=
+                        CustomPcPackageCustody.CustomerHandover ||
+                    packages.Revision != 7L ||
+                    packages.CustodyReceiptCount != 6 ||
+                    deliveries.Revision != 1L ||
+                    deliveries.DeliveryCount != 1 ||
+                    deliveryReplay.IsFailure ||
+                    !ReferenceEquals(deliveryReplay.Value, deliveryReceipt) ||
+                    Vector3.Distance(
+                        customPcPackage.transform.position,
+                        customPcCustomerHandover.HandoverPose.position) > 0.001f ||
+                    !customPcPackageBinding.PackageLabel.text.Contains(
+                        "CUSTOMER HANDOVER") ||
+                    packages.ValidateReceiptHistory().IsFailure ||
+                    deliveries.ValidateReceiptHistory().IsFailure ||
+                    session.Inventory.Revision != inventoryRevision ||
+                    session.CustomPcWorkOrders.Revision != workOrderRevision ||
+                    session.CustomPcBuildKit.Revision != buildKitRevision ||
+                    session.AssemblyBuild.Revision != assemblyRevision ||
+                    session.AssemblyBuild.ReceiptCount != assemblyReceiptCount ||
+                    session.PowerState.Revision != powerRevision ||
+                    session.PowerState.ReceiptCount != powerReceiptCount ||
+                    session.Validation.Revision != validationRevision ||
+                    session.Validation.ReceiptCount != validationReceiptCount ||
+                    session.ValidateInvariants().IsFailure)
+                {
+                    LogCustomPcPackagingSmokeFailure(
+                        "smoke.delivery-replay-mutation-or-invariant-mismatch");
+                    yield break;
+                }
             }
             finally
             {
@@ -274,6 +399,14 @@ namespace PCShopEmpire3D.Presentation
             MovePlayerToCustomPcPackageFocus(
                 customPcPackageDispatch?.transform,
                 customPcPackageDispatch?.InteractionCollider,
+                distance);
+        }
+
+        private void MovePlayerToCustomPcCustomerHandover(float distance)
+        {
+            MovePlayerToCustomPcPackageFocus(
+                customPcCustomerHandover?.transform,
+                customPcCustomerHandover?.InteractionCollider,
                 distance);
         }
 
@@ -374,7 +507,7 @@ namespace PCShopEmpire3D.Presentation
         private static void LogCustomPcPackagingSmokeFailure(string code)
         {
             Debug.LogError(
-                "GARAGE_CUSTOM_PC_PACKAGING_RUNTIME_SMOKE " +
+                "GARAGE_CUSTOM_PC_CUSTOMER_HANDOVER_RUNTIME_SMOKE " +
                 "packaging-flow=failed code=" + code);
             if (!Application.isEditor)
             {

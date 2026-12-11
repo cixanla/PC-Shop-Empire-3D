@@ -399,6 +399,16 @@ namespace PCShopEmpire3D.World.Interaction
                 return OperationResult.Fail(Failure.FromCode("drop.item-not-held"));
             }
 
+            Quaternion rotation = worldPose.rotation;
+            float rotationLength = Quaternion.Dot(rotation, rotation);
+            if (!IsFinite(worldPose.position) ||
+                !float.IsFinite(rotation.x) || !float.IsFinite(rotation.y) ||
+                !float.IsFinite(rotation.z) || !float.IsFinite(rotation.w) ||
+                !float.IsFinite(rotationLength) || rotationLength <= Mathf.Epsilon)
+            {
+                return OperationResult.Fail(Failure.FromCode("placement.pose-invalid"));
+            }
+
             if (stackSupport != null && !stackSupport.CanAcceptStackedItem(this))
             {
                 return OperationResult.Fail(Failure.FromCode("placement.stack-support-unavailable"));
@@ -411,7 +421,10 @@ namespace PCShopEmpire3D.World.Interaction
                     Failure.FromCode("placement.test-injected-failure"));
             }
 
-            CommitWorldRelease(worldPose, stabilizePlacement, stackSupport);
+            CommitWorldRelease(
+                new Pose(worldPose.position, Quaternion.Normalize(rotation)),
+                stabilizePlacement,
+                stackSupport);
             return OperationResult.Success();
         }
 

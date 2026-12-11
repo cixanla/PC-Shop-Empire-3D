@@ -142,7 +142,7 @@ namespace PCShopEmpire3D.Presentation
                 !Mathf.Approximately(taskLight.intensity, 0.4f) ||
                 !Mathf.Approximately(taskLight.range, 2.8f) ||
                 !Mathf.Approximately(taskLight.spotAngle, 62f) ||
-                totalMeshRendererCount != 479 ||
+                totalMeshRendererCount != 499 ||
                 lightCount != 4 ||
                 cameraCount != 1)
             {

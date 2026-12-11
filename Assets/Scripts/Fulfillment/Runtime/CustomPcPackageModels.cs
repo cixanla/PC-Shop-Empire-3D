@@ -30,7 +30,8 @@ namespace PCShopEmpire3D.Fulfillment
         ActorHands = 2,
         WorldFloor = 3,
         TransportCart = 4,
-        DispatchStaging = 5
+        DispatchStaging = 5,
+        CustomerHandover = 6
     }
 
     /// <summary>
@@ -204,5 +205,10 @@ namespace PCShopEmpire3D.Fulfillment
             "fulfillment.custom-pc-package.receipt-history-invalid");
         public static readonly Failure NotCurrent = Failure.FromCode(
             "fulfillment.custom-pc-package.not-current");
+        public static readonly Failure DeliveryAuthorityAlreadyRegistered =
+            Failure.FromCode(
+                "fulfillment.custom-pc-package.delivery-authority-already-registered");
+        public static readonly Failure DeliveryAccessInvalid = Failure.FromCode(
+            "fulfillment.custom-pc-package.delivery-access-invalid");
     }
 }

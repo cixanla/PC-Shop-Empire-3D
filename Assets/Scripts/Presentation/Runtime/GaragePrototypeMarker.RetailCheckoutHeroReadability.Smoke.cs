@@ -804,8 +804,8 @@ namespace PCShopEmpire3D.Presentation
                 mismatches.Add("fill-light");
             }
 
-            if (activeRendererCount != 462 ||
-                totalRendererCount != 486 ||
+            if (activeRendererCount != 479 ||
+                totalRendererCount != 508 ||
                 lightCount != 5 ||
                 cameraCount != 1)
             {

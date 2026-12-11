@@ -330,6 +330,39 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay.Interaction
             Assert.That(resolver.Resolve().Error.Code, Is.EqualTo("interaction.no-target"));
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void InvalidReleasePosePreservesHeldItemAndRecoverySnapshot(bool stabilize)
+        {
+            var item = CreateItem("tests.invalid-pose", new Vector3(1f, 2f, 3f));
+            Transform anchor = new GameObject("CarryAnchor").transform;
+            anchor.SetParent(_root.transform);
+            Assert.That(item.BeginCarry(anchor, 8).IsSuccess, Is.True);
+            Vector3 position = item.transform.position;
+            Quaternion rotation = item.transform.rotation;
+            var invalid = new[]
+            {
+                new Pose(new Vector3(float.NaN, 0f, 0f), Quaternion.identity),
+                new Pose(new Vector3(0f, float.PositiveInfinity, 0f), Quaternion.identity),
+                new Pose(Vector3.zero, new Quaternion(float.NaN, 0f, 0f, 1f)),
+                new Pose(Vector3.zero, new Quaternion(0f, float.PositiveInfinity, 0f, 1f)),
+                new Pose(Vector3.zero, new Quaternion(0f, 0f, 0f, 0f))
+            };
+            foreach (Pose pose in invalid)
+            {
+                var result = stabilize ? item.PlaceAt(pose) : item.ReleaseTo(pose);
+                Assert.That(result.Error.Code, Is.EqualTo("placement.pose-invalid"));
+                Assert.That(item.Ownership, Is.EqualTo(PhysicalItemOwnership.PlayerHands));
+                Assert.That(item.transform.parent, Is.SameAs(anchor));
+                Assert.That(item.transform.position, Is.EqualTo(position));
+                Assert.That(item.transform.rotation, Is.EqualTo(rotation));
+                Assert.That(item.GetComponent<Collider>().enabled, Is.False);
+            }
+            Assert.That(item.PlaceAt(new Pose(new Vector3(3f, 1f, 2f), Quaternion.identity))
+                .IsSuccess, Is.True);
+            Assert.That(item.Ownership, Is.EqualTo(PhysicalItemOwnership.World));
+        }
+
         private PhysicalItemProjection CreateItem(
             string identity,
             Vector3 position,

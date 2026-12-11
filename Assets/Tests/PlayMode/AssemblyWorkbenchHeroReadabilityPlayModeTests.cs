@@ -26,7 +26,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(marker, Is.Not.Null);
             Assert.That(
                 GaragePrototypeMarker.Version,
-                Is.EqualTo("garage-quality-bound-physical-packaging-r68-v1"));
+                Is.EqualTo("garage-dispatch-bound-customer-handover-r69-v1"));
 
             Transform heroRoot = Object.FindObjectsByType<Transform>(
                     FindObjectsSortMode.None)
@@ -136,7 +136,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
                     .Count(renderer =>
                         retailHeroRoot == null ||
                         !renderer.transform.IsChildOf(retailHeroRoot)),
-                Is.EqualTo(468));
+                Is.EqualTo(474));
             Assert.That(
                 SceneManager.GetActiveScene().GetRootGameObjects()
                     .SelectMany(root =>
@@ -144,7 +144,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
                     .Count(renderer =>
                         retailHeroRoot == null ||
                         !renderer.transform.IsChildOf(retailHeroRoot)),
-                Is.EqualTo(493));
+                Is.EqualTo(499));
             Assert.That(
                 Object.FindObjectsByType<Light>(
                         FindObjectsSortMode.None)

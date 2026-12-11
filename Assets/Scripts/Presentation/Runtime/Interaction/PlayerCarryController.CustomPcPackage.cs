@@ -293,6 +293,70 @@ namespace PCShopEmpire3D.Presentation.Interaction
             return Remember(OperationResult.Success());
         }
 
+        internal OperationResult TryHandoverHeldCustomPcPackage(
+            CustomPcCustomerHandoverProjection handover)
+        {
+            if (handover == null)
+            {
+                return Remember(OperationResult.Fail(
+                    CustomPcCustomerHandoverFailures.ConfigurationMissing));
+            }
+
+            CustomPcPackagePhysicalBinding binding = handover.PackageBinding;
+            if (binding == null || HeldItem == null ||
+                HeldItem != binding.PackageItem)
+            {
+                return Remember(OperationResult.Fail(
+                    CustomPcCustomerHandoverFailures.PackageNotHeld));
+            }
+
+            if (motor != null && motor.IsPaused)
+            {
+                return Remember(OperationResult.Fail(
+                    CustomPcCustomerHandoverFailures.Paused));
+            }
+
+            OperationResult preflight = handover.ValidateReviewedHandover(
+                this,
+                out long expectedDeliveryRevision,
+                out long expectedPackageRevision);
+            if (preflight.IsFailure)
+            {
+                SetCarryHandsState(blocked: true);
+                return Remember(preflight);
+            }
+
+            PhysicalItemProjection item = HeldItem;
+            OperationResult physical = item.PlaceAt(handover.HandoverPose);
+            if (physical.IsFailure)
+            {
+                SetCarryHandsState(blocked: true);
+                return Remember(physical);
+            }
+
+            item.gameObject.SetActive(false);
+            OperationResult<CustomPcDeliveryReceipt> delivery =
+                binding.CommitCustomerHandover(
+                    expectedDeliveryRevision,
+                    expectedPackageRevision);
+            if (delivery.IsFailure)
+            {
+                item.gameObject.SetActive(true);
+                OperationResult rollback = item.RecoverToCarryAfterAuthority(
+                    carryAnchor,
+                    heldItemLayer);
+                SetCarryHandsState(blocked: true);
+                return Remember(rollback.IsSuccess
+                    ? OperationResult.Fail(delivery.Error)
+                    : OperationResult.Fail(
+                        CustomPcPackagePhysicalFailures.PhysicalRollbackFailed));
+            }
+
+            Physics.SyncTransforms();
+            CompleteHeldItemRelease();
+            return Remember(OperationResult.Success());
+        }
+
         private static CustomPcPackagePhysicalBinding GetCustomPcPackageBinding(
             PhysicalItemProjection item)
         {

@@ -5,6 +5,16 @@ using PCShopEmpire3D.Quality;
 
 namespace PCShopEmpire3D.Fulfillment
 {
+    internal sealed class CustomPcPackageDeliveryAccess
+    {
+        internal CustomPcPackageDeliveryAccess(CustomPcPackageAuthority owner)
+        {
+            Owner = owner;
+        }
+
+        internal CustomPcPackageAuthority Owner { get; }
+    }
+
     /// <summary>
     /// Owns sealed-package identity and append-only physical custody only. The source
     /// quality authority remains authoritative for the customer job and assembled PC.
@@ -43,6 +53,7 @@ namespace PCShopEmpire3D.Fulfillment
                     StableId<CustomPcPackageIdScope>,
                     CustomPcPackageCustody>();
         private readonly List<object> _history = new List<object>();
+        private CustomPcPackageDeliveryAccess _deliveryAccess;
 
         private CustomPcPackageAuthority(
             CustomPcQualityReleaseAuthority quality)
@@ -164,6 +175,28 @@ namespace PCShopEmpire3D.Fulfillment
             CustomPcPackageCustody target,
             long expectedRevision)
         {
+            if (!IsPlayerCustodyTransition(source, target))
+            {
+                return OperationResult<CustomPcPackageCustodyReceipt>.Fail(
+                    CustomPcPackageFailures.CustodyTransitionInvalid);
+            }
+
+            return TryTransferCustodyCore(
+                operationId,
+                package,
+                source,
+                target,
+                expectedRevision);
+        }
+
+        private OperationResult<CustomPcPackageCustodyReceipt>
+            TryTransferCustodyCore(
+                StableId<CustomPcPackageCustodyOperationIdScope> operationId,
+                CustomPcPackageReceipt package,
+                CustomPcPackageCustody source,
+                CustomPcPackageCustody target,
+                long expectedRevision)
+        {
             if (operationId.IsEmpty)
             {
                 return OperationResult<CustomPcPackageCustodyReceipt>.Fail(
@@ -192,7 +225,7 @@ namespace PCShopEmpire3D.Fulfillment
                         CustomPcPackageFailures.OperationConflict);
             }
 
-            OperationResult validation = ValidateCustodyTransfer(
+            OperationResult validation = ValidateCustodyTransferCore(
                 package,
                 source,
                 target,
@@ -224,6 +257,25 @@ namespace PCShopEmpire3D.Fulfillment
         /// transfer with the same revision is deterministic on the single write lane.
         /// </summary>
         public OperationResult ValidateCustodyTransfer(
+            CustomPcPackageReceipt package,
+            CustomPcPackageCustody source,
+            CustomPcPackageCustody target,
+            long expectedRevision)
+        {
+            if (!IsPlayerCustodyTransition(source, target))
+            {
+                return OperationResult.Fail(
+                    CustomPcPackageFailures.CustodyTransitionInvalid);
+            }
+
+            return ValidateCustodyTransferCore(
+                package,
+                source,
+                target,
+                expectedRevision);
+        }
+
+        private OperationResult ValidateCustodyTransferCore(
             CustomPcPackageReceipt package,
             CustomPcPackageCustody source,
             CustomPcPackageCustody target,
@@ -262,10 +314,70 @@ namespace PCShopEmpire3D.Fulfillment
                     CustomPcPackageFailures.CustodyInvalid);
             }
 
-            return IsAllowedTransition(source, target)
+            return IsHistoricalTransition(source, target)
                 ? OperationResult.Success()
                 : OperationResult.Fail(
                     CustomPcPackageFailures.CustodyTransitionInvalid);
+        }
+
+        internal OperationResult<CustomPcPackageDeliveryAccess>
+            AcquireDeliveryAccess()
+        {
+            OperationResult history = ValidateReceiptHistory();
+            if (history.IsFailure)
+            {
+                return OperationResult<CustomPcPackageDeliveryAccess>.Fail(
+                    history.Error);
+            }
+
+            if (_deliveryAccess != null)
+            {
+                return OperationResult<CustomPcPackageDeliveryAccess>.Fail(
+                    CustomPcPackageFailures.DeliveryAuthorityAlreadyRegistered);
+            }
+
+            _deliveryAccess = new CustomPcPackageDeliveryAccess(this);
+            return OperationResult<CustomPcPackageDeliveryAccess>.Success(
+                _deliveryAccess);
+        }
+
+        internal OperationResult ValidateCustomerHandover(
+            CustomPcPackageDeliveryAccess access,
+            CustomPcPackageReceipt package,
+            long expectedRevision)
+        {
+            if (!OwnsDeliveryAccess(access))
+            {
+                return OperationResult.Fail(
+                    CustomPcPackageFailures.DeliveryAccessInvalid);
+            }
+
+            return ValidateCustodyTransferCore(
+                package,
+                CustomPcPackageCustody.ActorHands,
+                CustomPcPackageCustody.CustomerHandover,
+                expectedRevision);
+        }
+
+        internal OperationResult<CustomPcPackageCustodyReceipt>
+            TryCommitCustomerHandover(
+                CustomPcPackageDeliveryAccess access,
+                StableId<CustomPcPackageCustodyOperationIdScope> operationId,
+                CustomPcPackageReceipt package,
+                long expectedRevision)
+        {
+            if (!OwnsDeliveryAccess(access))
+            {
+                return OperationResult<CustomPcPackageCustodyReceipt>.Fail(
+                    CustomPcPackageFailures.DeliveryAccessInvalid);
+            }
+
+            return TryTransferCustodyCore(
+                operationId,
+                package,
+                CustomPcPackageCustody.ActorHands,
+                CustomPcPackageCustody.CustomerHandover,
+                expectedRevision);
         }
 
         public OperationResult<CustomPcPackageReceipt> EvaluateCurrentPackage(
@@ -472,12 +584,32 @@ namespace PCShopEmpire3D.Fulfillment
                     custody.PackageId,
                     out CustomPcPackageCustody current) ||
                 current != custody.Source ||
-                !IsAllowedTransition(custody.Source, custody.Target))
+                !IsHistoricalTransition(custody.Source, custody.Target))
             {
                 return CustomPcPackageFailures.ReceiptHistoryInvalid;
             }
 
             return Failure.None;
+        }
+
+        // Callers validate the complete history before consulting this provenance.
+        internal bool HasDispatchPickup(
+            CustomPcPackageReceipt package,
+            long throughRevision)
+        {
+            foreach (object entry in _history)
+            {
+                if (entry is CustomPcPackageCustodyReceipt custody &&
+                    ReferenceEquals(custody.Package, package) &&
+                    custody.Revision <= throughRevision &&
+                    custody.Source == CustomPcPackageCustody.DispatchStaging &&
+                    custody.Target == CustomPcPackageCustody.ActorHands)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private bool OwnsPackage(CustomPcPackageReceipt package)
@@ -489,7 +621,21 @@ namespace PCShopEmpire3D.Fulfillment
                    ReferenceEquals(owned, package);
         }
 
-        private static bool IsAllowedTransition(
+        private bool OwnsDeliveryAccess(CustomPcPackageDeliveryAccess access)
+        {
+            return access != null && ReferenceEquals(_deliveryAccess, access) &&
+                   ReferenceEquals(access.Owner, this);
+        }
+
+        private static bool IsPlayerCustodyTransition(
+            CustomPcPackageCustody source,
+            CustomPcPackageCustody target)
+        {
+            return IsHistoricalTransition(source, target) &&
+                   target != CustomPcPackageCustody.CustomerHandover;
+        }
+
+        private static bool IsHistoricalTransition(
             CustomPcPackageCustody source,
             CustomPcPackageCustody target)
         {
@@ -500,13 +646,15 @@ namespace PCShopEmpire3D.Fulfillment
                 CustomPcPackageCustody.ActorHands =>
                     target == CustomPcPackageCustody.WorldFloor ||
                     target == CustomPcPackageCustody.TransportCart ||
-                    target == CustomPcPackageCustody.DispatchStaging,
+                    target == CustomPcPackageCustody.DispatchStaging ||
+                    target == CustomPcPackageCustody.CustomerHandover,
                 CustomPcPackageCustody.WorldFloor =>
                     target == CustomPcPackageCustody.ActorHands,
                 CustomPcPackageCustody.TransportCart =>
                     target == CustomPcPackageCustody.ActorHands,
                 CustomPcPackageCustody.DispatchStaging =>
                     target == CustomPcPackageCustody.ActorHands,
+                CustomPcPackageCustody.CustomerHandover => false,
                 _ => false
             };
         }

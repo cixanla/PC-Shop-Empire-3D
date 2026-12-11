@@ -917,6 +917,16 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 customPcPackagingBuild.PackageBinding,
                 customPcPackagingBuild.DispatchFocusCollider,
                 customPcPackagingBuild.DispatchStatusText);
+            customPcPackagingBuild.CustomerHandoverProjection.Configure(
+                stockFlow,
+                input,
+                motor,
+                playerCamera,
+                carry,
+                customPcPackagingBuild.PackageBinding,
+                customPcPackagingBuild.CustomerHandoverFocusCollider,
+                customPcPackagingBuild.CustomerHandoverAnchor,
+                customPcPackagingBuild.CustomerHandoverStatusText);
             GaragePrototypeMarker marker = systems.gameObject.AddComponent<GaragePrototypeMarker>();
             marker.Configure(
                 motor,
@@ -977,6 +987,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             marker.ConfigureCustomPcPackaging(
                 customPcPackagingBuild.PackagingStation,
                 customPcPackagingBuild.DispatchProjection,
+                customPcPackagingBuild.CustomerHandoverProjection,
                 customPcPackagingBuild.PackageBinding,
                 customPcPackagingBuild.PackageItem);
             GaragePrototypeHud hud = systems.gameObject.AddComponent<GaragePrototypeHud>();
@@ -990,7 +1001,8 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 electricalReadinessWorkbenchBuild.PowerTestStation);
             hud.ConfigureCustomPcPackage(
                 customPcPackagingBuild.PackagingStation,
-                customPcPackagingBuild.DispatchProjection);
+                customPcPackagingBuild.DispatchProjection,
+                customPcPackagingBuild.CustomerHandoverProjection);
 
             GameObject debugMarker = CreateCube(
                 "InteractionTestMarker",

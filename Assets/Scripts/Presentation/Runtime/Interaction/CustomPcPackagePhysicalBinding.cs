@@ -63,6 +63,20 @@ namespace PCShopEmpire3D.Presentation.Interaction
                                           packageItem != null &&
                                           packageItem.gameObject.activeSelf;
 
+        public bool IsDeliveredProjection
+        {
+            get
+            {
+                GarageStockFlowSession session = ResolveSession();
+                return session != null && _packageReceipt != null &&
+                       packageItem != null &&
+                       !packageItem.gameObject.activeSelf &&
+                       session.TryGetPrototypeCustomPcDelivery(
+                           out CustomPcDeliveryReceipt delivery) &&
+                       ReferenceEquals(delivery.Package, _packageReceipt);
+            }
+        }
+
         public Pose DispatchPose => dispatchAnchor != null
             ? new Pose(dispatchAnchor.position, dispatchAnchor.rotation)
             : default;
@@ -191,6 +205,13 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     CustomPcPackagePhysicalFailures.PackageReceiptInvalid);
             }
 
+            if (!authority.TryGetCurrentCustody(receipt, out var custody) ||
+                custody == CustomPcPackageCustody.CustomerHandover)
+            {
+                return OperationResult.Fail(
+                    CustomPcPackagePhysicalFailures.PhysicalStateMismatch);
+            }
+
             _packageReceipt = receipt;
             transform.SetPositionAndRotation(
                 packagingAnchor.position,
@@ -226,6 +247,31 @@ namespace PCShopEmpire3D.Presentation.Interaction
             {
                 return OperationResult.Fail(
                     CustomPcPackagePhysicalFailures.PackageNotSealed);
+            }
+
+            if (session.TryGetPrototypeCustomPcDelivery(
+                    out CustomPcDeliveryReceipt delivery))
+            {
+                if (!ReferenceEquals(delivery.Package, package))
+                {
+                    return OperationResult.Fail(
+                        CustomPcPackagePhysicalFailures.PackageReceiptInvalid);
+                }
+
+                _packageReceipt = package;
+                foreach (PhysicalItemProjection source in sourceProjections)
+                {
+                    source.gameObject.SetActive(false);
+                }
+
+                if (gameObject.activeSelf)
+                {
+                    gameObject.SetActive(false);
+                }
+
+                RefreshLabel();
+                Physics.SyncTransforms();
+                return OperationResult.Success();
             }
 
             if (_packageReceipt == null || !gameObject.activeSelf)
@@ -304,6 +350,72 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 : OperationResult.Fail(result.Error);
         }
 
+        public OperationResult PrepareCustomerHandover(
+            out long expectedDeliveryRevision,
+            out long expectedPackageRevision)
+        {
+            expectedDeliveryRevision = -1L;
+            expectedPackageRevision = -1L;
+            OperationResult sync = SyncProjectionToAuthority();
+            if (sync.IsFailure)
+            {
+                return sync;
+            }
+
+            GarageStockFlowSession session = ResolveSession();
+            if (session == null || _packageReceipt == null)
+            {
+                return OperationResult.Fail(
+                    CustomPcPackagePhysicalFailures.PackageReceiptInvalid);
+            }
+
+            OperationResult<CustomPcDeliveryAuthority> ensured =
+                session.EnsureCustomPcDeliveryAuthority();
+            if (ensured.IsFailure)
+            {
+                return OperationResult.Fail(ensured.Error);
+            }
+
+            expectedDeliveryRevision = ensured.Value.Revision;
+            expectedPackageRevision = ensured.Value.Packages.Revision;
+            return ensured.Value.ValidateDelivery(
+                session.PrototypeCustomPcDeliveryId,
+                session.CreatePrototypeCustomPcDeliveryOperationId(),
+                session.CreatePrototypeCustomPcDeliveryCustodyOperationId(
+                    expectedPackageRevision),
+                _packageReceipt,
+                session.PrototypeCustomerBindingId,
+                expectedDeliveryRevision,
+                expectedPackageRevision);
+        }
+
+        public OperationResult<CustomPcDeliveryReceipt> CommitCustomerHandover(
+            long expectedDeliveryRevision,
+            long expectedPackageRevision)
+        {
+            GarageStockFlowSession session = ResolveSession();
+            if (session == null || _packageReceipt == null ||
+                !session.TryGetCustomPcDeliveryAuthority(
+                    out CustomPcDeliveryAuthority authority))
+            {
+                return OperationResult<CustomPcDeliveryReceipt>.Fail(
+                    CustomPcPackagePhysicalFailures.PackageReceiptInvalid);
+            }
+
+            OperationResult<CustomPcDeliveryReceipt> result =
+                authority.TryDeliverToCustomer(
+                    session.PrototypeCustomPcDeliveryId,
+                    session.CreatePrototypeCustomPcDeliveryOperationId(),
+                    session.CreatePrototypeCustomPcDeliveryCustodyOperationId(
+                        expectedPackageRevision),
+                    _packageReceipt,
+                    session.PrototypeCustomerBindingId,
+                    expectedDeliveryRevision,
+                    expectedPackageRevision);
+            RefreshLabel();
+            return result;
+        }
+
         public bool TryGetCurrentCustody(out CustomPcPackageCustody custody)
         {
             custody = default;
@@ -329,6 +441,17 @@ namespace PCShopEmpire3D.Presentation.Interaction
             if (_packageReceipt == null)
             {
                 packageLabel.text = "CUSTOM PC\nKALİTE MÜHRÜ BEKLENİYOR";
+                return;
+            }
+
+            GarageStockFlowSession session = ResolveSession();
+            if (session != null &&
+                session.TryGetPrototypeCustomPcDelivery(out var delivery) &&
+                ReferenceEquals(delivery.Package, _packageReceipt))
+            {
+                packageLabel.text =
+                    "CUSTOM PC • DEMO-GAMING-001\n" +
+                    $"DELIVERED • REV {delivery.Revision} • CUSTOMER HANDOVER";
                 return;
             }
 
