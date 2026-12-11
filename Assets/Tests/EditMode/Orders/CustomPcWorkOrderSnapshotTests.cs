@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -111,6 +113,213 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
             Assert.That(replay, Is.SameAs(recovered));
             Assert.That(bench.Authority.WorkTicketCount, Is.EqualTo(1));
             Assert.That(Require(quotes.Inventory.CaptureSnapshot()).CopyBytes(), Is.EqualTo(inventoryBefore));
+        }
+
+        [Test]
+        public void BuildKitCapturePreservesHeldStagedAndHandedOffHistory()
+        {
+            var fixture = new Fixture();
+            var order = fixture.Issue(fixture.CreateQuote()).BuildOrder;
+            var orderAuthority = fixture.Creation.Authority;
+            var inventory = orderAuthority.Inventory;
+            var hands = Id<ContainerIdScope>("hands");
+            var floor = Id<ContainerIdScope>("floor");
+            var bins = Enumerable.Range(0, 10).Select(i => Id<ContainerIdScope>("kit." + i)).ToArray();
+            Ok(inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(hands, InventoryContainerKind.ActorHands, 1))));
+            foreach (var bin in bins)
+                Ok(inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(bin, InventoryContainerKind.BuildKit, 1))));
+            Require(inventory.ClaimManagedSerializedTransferContainer(order.WorkbenchContainerId));
+            var kit = Require(CustomPcBuildKitAuthority.Create(orderAuthority, floor, hands,
+                bins[0], bins[1], bins[2], bins[3], bins[4], bins[5], bins[6], bins[7], bins[8], bins[9]));
+            var steps = new List<CustomPcBuildKitReceipt>();
+
+            void Stage(
+                Func<StableId<CustomPcBuildKitOperationIdScope>, CustomPcBuildOrderRecord, OperationResult<CustomPcBuildKitReceipt>> pickup,
+                Func<CustomPcBuildKitReceipt, OperationResult<CustomPcBuildKitReceipt>> place)
+            {
+                var held = Require(pickup(Id<CustomPcBuildKitOperationIdScope>("pickup." + (20 - steps.Count)), order));
+                steps.Add(held);
+                if (steps.Count == 1)
+                    CheckBuildKitCapture(kit, order, steps);
+                steps.Add(Require(place(held)));
+            }
+
+            Stage(kit.PickupCanonicalMotherboard, kit.PlaceCanonicalMotherboard);
+            Stage(kit.PickupCanonicalProcessor, kit.PlaceCanonicalProcessor);
+            Stage(kit.PickupCanonicalMemoryModule, kit.PlaceCanonicalMemoryModule);
+            Stage(kit.PickupCanonicalStorage, kit.PlaceCanonicalStorage);
+            Stage(kit.PickupCanonicalProcessorCooler, kit.PlaceCanonicalProcessorCooler);
+            Stage(kit.PickupCanonicalGraphicsCard, kit.PlaceCanonicalGraphicsCard);
+            Stage(kit.PickupCanonicalPowerSupply, kit.PlaceCanonicalPowerSupply);
+            Stage(kit.PickupCanonicalAtx24PowerCable, kit.PlaceCanonicalAtx24PowerCable);
+            Stage(kit.PickupCanonicalEps12vPowerCable, kit.PlaceCanonicalEps12vPowerCable);
+            Stage(kit.PickupCanonicalPcieGpuPowerCable, kit.PlaceCanonicalPcieGpuPowerCable);
+            var beforeHandoff = Require(kit.CaptureSnapshot());
+            var prepared = Require(kit.PrepareInventoryMotherboardAssemblyHandoffForRecovery(
+                Id<CustomPcBuildKitAssemblyOperationIdScope>("handoff"), order, order.WorkbenchContainerId,
+                kit.Revision, inventory.Revision));
+            Assert.That(kit.CaptureSnapshot().IsFailure, Is.True);
+            var handoff = Require(kit.ReleaseCanonicalMotherboardForAssembly(
+                Id<CustomPcBuildKitAssemblyOperationIdScope>("handoff"), order, order.WorkbenchContainerId,
+                kit.Revision, inventory.Revision));
+
+            Assert.That(handoff.InventoryAppliedRevision, Is.EqualTo(prepared.AppliedRevision));
+            CheckBuildKitCapture(kit, order, steps, handoff);
+            var quotes = fixture.LoadQuoteOwners();
+            var bench = Require(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { Require(orderAuthority.CaptureSnapshot()) }))
+                [order.WorkbenchContainerId].Authority;
+            OperationResult<CustomPcBuildKitAuthority> Load(byte[] section) => CustomPcBuildKitAuthority.RestoreSnapshot(
+                bench, floor, hands, bins, Array.Empty<StableId<ContainerIdScope>>(), section);
+            Assert.That(Load(beforeHandoff).IsFailure, Is.True);
+            var loaded = Require(Load(Require(kit.CaptureSnapshot())));
+            Assert.That(bench.TryGetWorkOrder(order.Id, out var loadedOrder), Is.True);
+            var revision = quotes.Inventory.Revision;
+            var replay = Require(loaded.ReleaseCanonicalMotherboardForAssembly(handoff.OperationId, loadedOrder,
+                bench.WorkbenchContainerId, loaded.Revision, revision));
+            Assert.That(replay.InventoryAppliedRevision, Is.EqualTo(handoff.InventoryAppliedRevision));
+            Assert.That(quotes.Inventory.Revision, Is.EqualTo(revision));
+        }
+
+        [Test]
+        public void EmptyKitBindsOnlyBinsManagedAtSaveTime()
+        {
+            var fixture = new Fixture();
+            var authority = fixture.Creation.Authority;
+            var floor = Id<ContainerIdScope>("floor");
+            var hands = Id<ContainerIdScope>("hands");
+            var bin = Id<ContainerIdScope>("kit");
+            var spare = Id<ContainerIdScope>("spare");
+            Ok(authority.Inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(floor, InventoryContainerKind.WorldFloor, 10))));
+            Ok(authority.Inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(hands, InventoryContainerKind.ActorHands, 1))));
+            foreach (var id in new[] { bin, spare })
+                Ok(authority.Inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(id, InventoryContainerKind.BuildKit, 1))));
+            var kit = Require(CustomPcBuildKitAuthority.Create(authority, floor, hands, bin));
+            var bytes = Require(kit.CaptureSnapshot());
+            var quotes = fixture.LoadQuoteOwners();
+            var bench = Require(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { Require(authority.CaptureSnapshot()) }))
+                [authority.WorkbenchContainerId].Authority;
+            Require(quotes.Inventory.ClaimManagedSerializedTransferContainer(spare));
+            OperationResult<CustomPcBuildKitAuthority> Load(StableId<ContainerIdScope> slot) =>
+                CustomPcBuildKitAuthority.RestoreSnapshot(bench, floor, hands, new[] { slot },
+                    Array.Empty<StableId<ContainerIdScope>>(), bytes);
+            Assert.That(Load(spare).IsFailure, Is.True);
+            Assert.That(Require(Load(bin)).Revision, Is.Zero);
+            Assert.That(Load(bin).IsFailure, Is.True);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void HeldOrStagedPartResumesOnlyFromItsLoadedReceipt(bool staged)
+        {
+            var fixture = new Fixture();
+            var authority = fixture.Creation.Authority;
+            var order = fixture.Issue(fixture.CreateQuote()).BuildOrder;
+            var hands = Id<ContainerIdScope>("hands");
+            var bin = Id<ContainerIdScope>("kit");
+            var floor = Id<ContainerIdScope>("floor");
+            Ok(authority.Inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(hands, InventoryContainerKind.ActorHands, 1))));
+            Ok(authority.Inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(bin, InventoryContainerKind.BuildKit, 1))));
+            var kit = Require(CustomPcBuildKitAuthority.Create(authority, floor, hands, bin));
+            var operation = Id<CustomPcBuildKitOperationIdScope>("pickup");
+            var held = Require(kit.PickupCanonicalMotherboard(operation, order));
+            var heldBytes = Require(kit.CaptureSnapshot());
+            if (staged) Require(kit.PlaceCanonicalMotherboard(held));
+            var bytes = Require(kit.CaptureSnapshot());
+            var quotes = fixture.LoadQuoteOwners();
+            var bench = Require(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { Require(authority.CaptureSnapshot()) }))
+                [order.WorkbenchContainerId].Authority;
+            OperationResult<CustomPcBuildKitAuthority> Load(byte[] section) => CustomPcBuildKitAuthority.RestoreSnapshot(
+                bench, floor, hands, new[] { bin }, Array.Empty<StableId<ContainerIdScope>>(), section);
+
+            var inventoryBefore = Require(quotes.Inventory.CaptureSnapshot()).CopyBytes();
+            var corrupt = (byte[])bytes.Clone();
+            corrupt[corrupt.Length - 1] ^= 1;
+            Assert.That(Load(corrupt).IsFailure, Is.True);
+            Assert.That(Load(bytes.Take(bytes.Length - 1).ToArray()).IsFailure, Is.True);
+            if (staged) Assert.That(Load(heldBytes).IsFailure, Is.True);
+            var loaded = Require(Load(bytes));
+            Assert.That(Load(bytes).IsFailure, Is.True);
+            Assert.That(Require(loaded.CaptureSnapshot()), Is.EqualTo(bytes));
+            Assert.That(Require(quotes.Inventory.CaptureSnapshot()).CopyBytes(), Is.EqualTo(inventoryBefore));
+            Assert.That(bench.TryGetWorkOrder(order.Id, out var savedOrder), Is.True);
+            var pickup = Require(loaded.PickupCanonicalMotherboard(operation, savedOrder));
+            Assert.That(pickup.BuildOrder, Is.SameAs(savedOrder));
+            Assert.That(pickup, Is.Not.SameAs(held));
+            Assert.That(loaded.PlaceCanonicalMotherboard(held).IsFailure, Is.True);
+            var before = quotes.Inventory.Revision;
+            var placed = Require(loaded.PlaceCanonicalMotherboard(pickup));
+            Assert.That(Require(loaded.PlaceCanonicalMotherboard(pickup)), Is.SameAs(placed));
+            Assert.That(quotes.Inventory.Revision, Is.EqualTo(before + (staged ? 0 : 1)));
+            Assert.That(loaded.Revision, Is.EqualTo(2));
+        }
+
+        private static void CheckBuildKitCapture(CustomPcBuildKitAuthority kit, CustomPcBuildOrderRecord order,
+            IReadOnlyList<CustomPcBuildKitReceipt> steps,
+            CustomPcBuildKitAssemblyHandoffReceipt handoff = null)
+        {
+            var bytes = Require(kit.CaptureSnapshot());
+            using (var reader = Open(bytes))
+            {
+                int count = steps.Count + (handoff == null ? 0 : 1);
+                Assert.That(reader.ReadInt32(), Is.EqualTo(1));
+                Assert.That(reader.ReadInt64(), Is.EqualTo(count));
+                Assert.That(ReadText(reader), Is.EqualTo(order.WorkbenchContainerId.Value));
+                Assert.That(reader.ReadInt32(), Is.EqualTo(count));
+                for (int i = 0; i < steps.Count; i++)
+                    AssertBuildKitStep(reader, i % 2 + 1, steps[i].InventoryAppliedRevision, steps[i]);
+
+                if (handoff != null)
+                {
+                    AssertBuildKitStep(reader, 3, handoff.InventoryAppliedRevision, handoff.StagingReceipt);
+                    Assert.That(ReadText(reader), Is.EqualTo(handoff.OperationId.Value));
+                    Assert.That(ReadText(reader), Is.EqualTo(handoff.WorkbenchContainerId.Value));
+                }
+                Assert.That(reader.BaseStream.Position, Is.EqualTo(bytes.Length));
+            }
+            Assert.That(Require(kit.CaptureSnapshot()), Is.EqualTo(bytes));
+        }
+
+        private static void AssertBuildKitStep(BinaryReader reader, int kind, long revision, CustomPcBuildKitReceipt receipt)
+        {
+            Assert.That(reader.ReadInt32(), Is.EqualTo(kind));
+            Assert.That(reader.ReadInt64(), Is.EqualTo(revision));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.OperationId.Value));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.BuildOrder.Id.Value));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.Line.LineId.Value));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.SourceContainerId.Value));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.HandsContainerId.Value));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.BuildKitContainerId.Value));
+            Assert.That(reader.ReadInt32(), Is.EqualTo((int)receipt.Stage));
+        }
+
+        [Test]
+        public void CorruptWorkbenchFormatPreservesPendingOwnerForRetry()
+        {
+            var fixture = new Fixture();
+            var authority = fixture.Creation.Authority;
+            var bytes = Require(authority.CaptureSnapshot());
+            var quotes = fixture.LoadQuoteOwners();
+            var bad = (byte[])bytes.Clone();
+            bad[0] = 2;
+            Assert.That(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { bad }).IsFailure, Is.True);
+            Assert.That(quotes.RequiresWorkOrderPublisherRebind, Is.True);
+            var restored = Require(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { bytes }));
+            Assert.That(restored[authority.WorkbenchContainerId].Authority.WorkTicketCount, Is.Zero);
+        }
+
+        [Test]
+        public void CorruptWorkbenchRevisionPreservesPendingOwnerForRetry()
+        {
+            var fixture = new Fixture();
+            var authority = fixture.Creation.Authority;
+            var bytes = Require(authority.CaptureSnapshot());
+            var quotes = fixture.LoadQuoteOwners();
+            var bad = (byte[])bytes.Clone();
+            bad[4] = 2;
+            Assert.That(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { bad }).IsFailure, Is.True);
+            Assert.That(quotes.RequiresWorkOrderPublisherRebind, Is.True);
+            var restored = Require(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { bytes }));
+            Assert.That(restored[authority.WorkbenchContainerId].Authority.WorkTicketCount, Is.Zero);
         }
 
         private static void AssertHeader(BinaryReader reader, CustomPcWorkOrderAuthority authority, int count)

@@ -4,12 +4,12 @@
 
 [Tam Steam 1.0 hedefi](GOAL-OBJECTIVE.md), kullanıcının 11 Aralık 2026'da güncellediği Goal dosyasının tam kopyasıdır. Bu kopya bulut ortamında yerel attachment yoluna erişim gerektirmeden okunabilir. Yeni kullanıcı kararı veya Goal değişirse ana görev bu kopyayı da günceller. Eski Issue numarası veya kısa checkpoint, ürün hedefinin yerine geçmez.
 
-Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue153-work-order-restore` (parent draft PR #152). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
+Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue155-build-kit-save` (parent draft PR #154). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
 
 ## Şu anda kurulmuş olan
 
 - Kaynak, asset, sahne, paket kilidi, proje ayarları ve sürümlenmiş tasarım/kanıt belgeleri Git'te bulunur. Gönderilmiş commit'ler bilgisayardan bağımsız erişilebilir. Commit edilmemiş dosyalar, dışarıdaki build/kanıt arşivleri ve ham sohbet geçmişi bunun kapsamına kendiliğinden girmez.
-- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; manifestteki en az 553 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
+- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; manifestteki en az 556 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
 - Koşu beş dakikayla; CI işi sekiz dakikayla sınırlıdır. Yeni koşu eski aynı-dal CI işini iptal eder. Kaynak SHA dökümü ve TRX çıktısı 30 gün CI artifact olarak saklanır. Kalıcı kabul kanıtı ayrıca sürümlenmiş belge ve yerel arşivde tutulmalıdır.
 - `Repository Guard` kaynak/legacy bütünlüğünü ayrıca denetler. Her iki kontrol de Mac kapandıktan sonra sunucuda tamamlanabilir.
 
@@ -80,3 +80,19 @@ Montaj kiti için `e8a497d` tabanına bağlı 12.958 baytlık öneri iki kez eld
 Aynı iş akışında çalışan küçük kod modeli, eksik sürüm veya revizyon testini seçen sınırlı bir iş kuyruğuyla çalışır. Sabitlenmiş Qwen2.5-Coder-1.5B modelinin ve çalıştırıcısının SHA-256 değerleri indirmeden sonra kontrol edilir. Model, dosya biçiminde değiştirilecek baytı önerir. İşçi bundan bir NUnit testi oluşturur ve geçici oyun kopyasında derler. İsimle bulunan yeni test ve bütün taşınabilir paket başarılı olunca öneri Mac’in inceleme klasörüne döner. İki kayıt testi ana kaynağa girdikten sonra bu kuyruk durur. Yeni oyun özellikleri için ana görev ve ayrıca başlatılan Codex bulut ajanı çalışır.
 
 İlk serbest metin denemesi eksik metotla sonuçlandı. Daha dar denemede model geçerli onaltılık bayt yazdı ve ilk ayrıştırıcı bunu reddetti. Onaltılık biçim desteğinden sonra sunucu yeni testi çalıştırdı. Mac, 554 başarılı test içeren paketi doğruladı. Kod taslağı taban commit üzerinde otomatik derlendi. Mac’in bekleyen dosyalarıyla birleştirme ve Unity kontrolleri ana göreve aittir. [Başarılı kod üretme, test ve geri dönüş tatbikatı](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48857257928).
+
+
+## Commit öncesi oyun kodunu sunucuda sınama
+
+Mac hizmeti, son uzak sürüme göre değişmiş C# kaynaklarını, Unity assembly tanımlarını ve taşınabilir test listesini özel kurtarma deposuna ayrıca yükler. Yeni ve silinen dosyaları da paket listesinde tutar. Şifreli tam kurtarma paketi ayrıca devam eder. Bulutun derlemesi için gereken bu dar kaynak paketi özel depoda okunabilir. Mac, paketi geri okuyup doğruladıktan sonra son bağlantı sinyaline içerik özetini ekler.
+
+Kesinti denetimi bu özeti görürse geçici bir kopyada belirtilen Git sürümünü açar, bekleyen dosyaların her birini doğrular ve testleri çalıştırır. İlk tatbikatta son commit’in 558 testi geçtiği halde yayımlanmamış yeni test hata verdi. Testin eksik zemin tanımı düzeltildikten sonra sunucu 559 testi geçirdi. Mac dönüş hizmeti, sunucu çıktısının özetini, dosya listesini, taban sürümü ve test sayılarını doğruladı. Gerçek ağ bağlantısı açık kaldı. [Hatayı yakalayan koşu](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48862955301). [Düzeltmeyi sınayan koşu](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48863133292).
+
+Gönderimler arasındaki yerel değişiklikler bir sonraki başarılı gönderimde ulaşır. Genel özellik geliştiren Codex görevi ayrıca başlatılmalıdır. Saatlik kesinti işçisi uzaktaki kodu derler ve tanımlı test kuyruğunu işler. Unity oynanışı ile fiziksel Windows doğrulaması uygun makinede yapılır.
+
+
+## Buluttan dönen anakart kayıt kodu
+
+Codex Cloud, `a9d5c1d` kaynağında boş, yerleştirilmiş ve vidalı anakart durumları için bir kayıt kesiti ve bir test geliştirdi. İstemcinin bağlantısı koptu. Aynı sunucu görevi yeniden açıldığında daha önce tamamlanmış olan 7.484 baytlık yama geri alındı. Ayrı bir sunucu işçisi yamayı taban sürüme uyguladı ve 560/560 testi geçti. Mac dönüş hizmeti paketi indirip `31db0a9b5cb9ca0d3a7244bc23d70a5fb090447e64f7ba9ba489f1675adb0077` özetiyle doğruladı. [Yamayı yeniden derleyen sunucu koşusu](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48898550535).
+
+12 Aralık yerel saatiyle yapılan kontrolde saatlik GitHub iş akışı etkindi. Koşu geçmişinde `schedule` olayı henüz görünmüyordu. Buradaki kesinti kanıtları elle başlatılan tatbikatlardan ve yeniden açılan sunucu görevinden alındı.

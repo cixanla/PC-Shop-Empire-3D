@@ -2,6 +2,8 @@
 
 Bu belge, projeyi hiç bilmeyen bir geliştiricinin mevcut sağlam checkpoint'ten güvenle devam etmesi içindir.
 
+Issue #155 ile gerçek dosyadan iş fişine bağlı montaj kiti geri getiriliyor. Elde, kitte ve montaja teslim aşamaları ile tahsilattan sonraki tezgâh kullanımı sınandı. [Montaj kiti kaydı](ADR-0082-CUSTOM-PC-BUILD-KIT-SNAPSHOT.md). Mac’in henüz Git’e göndermediği oyun kodunu sınayan bulut hattı ve sonucun dönüşü de kesinti tatbikatında doğrulandı. [Bulutta devam](CLOUD-CONTINUITY.md).
+
 ## 1. Önce okuyun
 
 Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [bulutta devam sözleşmesini](CLOUD-CONTINUITY.md) de okuyun. Bulut CI, özerk bulut kodlama görevi veya Unity/Windows kabulü ile aynı şey değildir.
@@ -16,7 +18,11 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 Önceki Codex görevlerindeki tam kullanıcı/Codex yazışmaları veya tarihsel dosya değişiklikleri gerektiğinde `Docs/CodexHistory/README.md` indeksinden bulunur. Normal geliştirme yalnız `PC Shop Empire 3D — ANA GÖREV` adlı tek Codex görevi üzerinden sürdürülür.
 
-### Güncel geliştirme — Issue #153 iş emri ve fiziksel fiş
+### Güncel geliştirme — Issue #155 yarım montaj kaydı
+
+Parça ele alındığında, kit yuvasına bırakıldığında ve montaja teslim edildiğinde iş emri ile stok hareketinin sırası artık kayıt bölümünde tutuluyor. Buluttan dönen kod ve bozuk kayıt sürümü testi birlikte Mac’te 12 hedefli Unity testini ve 555 taşınabilir testi geçti. Sonraki adım bu hareketleri yüklenen stok ve fişle eşleştirip yarım montajı sürdürmek. [Kayıt ve yükleme sözleşmesi](ADR-0082-CUSTOM-PC-BUILD-KIT-SNAPSHOT.md). [İlk uygulama](https://github.com/cixanla/PC-Shop-Empire-3D/pull/156).
+
+### Önceki geliştirme — Issue #153 iş emri ve fiziksel fiş
 
 Oyuncunun özel PC fişi, kayıttan açıldığında aynı teklif ve seri numaralı parçalarla tezgâhına döner. Ödenmiş eski iş ile aynı tezgâhtaki yeni iş birlikte korunur. Mac üzerinde 10 hedefli test ve 972 EditMode testi geçti. Sonraki oynanış bağlantısı, yarım montajın parça konumlarını ve teslim kayıtlarını geri yüklemektir. [Karar ve testler](ADR-0081-CUSTOM-PC-WORK-ORDER-RESTORE.md).
 

@@ -17,6 +17,9 @@ namespace PCShopEmpire3D.Inventory
     {
         private bool _restoredSettlementOwnerRequired;
         private bool _restoredFromSnapshot;
+        // Only capabilities read from disk may be handed to a restored kit, once.
+        private readonly HashSet<StableId<ContainerIdScope>> _pendingKitContainers = new HashSet<StableId<ContainerIdScope>>();
+        private readonly HashSet<StableId<ContainerIdScope>> _restoredKitBenches = new HashSet<StableId<ContainerIdScope>>();
         internal bool IsSnapshotCandidate => _restoredFromSnapshot;
         public bool RequiresSettlementOwnerRebind => _restoredSettlementOwnerRequired && SettlementOwner == null;
 
@@ -106,6 +109,8 @@ namespace PCShopEmpire3D.Inventory
                     {
                         var id = r.Id<ContainerIdScope>();
                         target._managedSerializedTransferContainers.Add(id, new InventorySerializedTransferAccess(target, id));
+                        if (target._containers.TryGetValue(id, out var container) && container.Kind == InventoryContainerKind.BuildKit)
+                            target._pendingKitContainers.Add(id);
                     });
                     ReadRows(r, () => target.RestoreManagedSet(r));
                     ReadRows(r, () => target.RestoreAllocation(r));
@@ -308,6 +313,32 @@ namespace PCShopEmpire3D.Inventory
             access = registration.Access;
             return true;
         }
+        internal IEnumerable<StableId<InventorySerializedReservationWorkOrderBuildKitOperationIdScope>>
+            SnapshotBuildKitOperations(StableId<ContainerIdScope> bench)
+        {
+            foreach (var registration in _serializedReservationWorkOrderBuildKitsByOperation.Values)
+                if (registration.PickupReceipt.Allocation.WorkbenchContainerId == bench)
+                    yield return registration.PickupReceipt.OperationId;
+        }
+
+        internal bool HasMatchingKitPublication(KitReceipt pickup, KitReceipt placement, Handoff handoff)
+        {
+            return _serializedReservationWorkOrderBuildKitsByOperation.TryGetValue(pickup.OperationId, out var registration) &&
+                   ReferenceEquals(pickup, registration.PickupReceipt) &&
+                   ReferenceEquals(placement, registration.PlacementReceipt) &&
+                   ReferenceEquals(handoff, registration.AssemblyHandoffReceipt);
+        }
+
+        internal bool TryBindSnapshotBuildKit(StableId<ContainerIdScope> bench, IReadOnlyList<StableId<ContainerIdScope>> bins)
+        {
+            if (!_restoredFromSnapshot || _restoredKitBenches.Contains(bench) || bins.Count == 0 ||
+                !bins.All(_pendingKitContainers.Contains))
+                return false;
+            _restoredKitBenches.Add(bench);
+            _pendingKitContainers.ExceptWith(bins);
+            return true;
+        }
+
         internal bool TryResolveSnapshotBuildKit(StableId<InventorySerializedReservationWorkOrderBuildKitOperationIdScope> id,
             out KitReceipt pickup, out KitReceipt placement, out Handoff handoff)
         {

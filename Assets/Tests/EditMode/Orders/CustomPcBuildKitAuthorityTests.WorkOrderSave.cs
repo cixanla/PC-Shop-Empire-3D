@@ -14,20 +14,29 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
 {
     public sealed partial class CustomPcBuildKitAuthorityTests
     {
-        [TestCase(false)]
-        [TestCase(true)]
-        public void WorkTicketReloadsFromDiskWithLiveOrConsumedParts(bool paid)
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void WorkTicketReloadsFromDiskWithLiveOrConsumedParts(bool paid, bool reuseBench)
         {
             var fixture = CreateSettlementFixture();
             if (paid) Assert.That(PayCustomPc(fixture).IsSuccess, Is.True);
             var session = fixture.Quality.Session;
             var order = fixture.Quality.WorkOrder;
+            var nextOperation = StableId<CustomPcBuildKitOperationIdScope>.Parse("order-save.next-board");
+            var nextOrder = reuseBench ? IssueSecondJob(session, order.SourceQuote) : null;
+            if (nextOrder != null)
+            {
+                var pickup = session.CustomPcBuildKit.PickupCanonicalMotherboard(nextOperation, nextOrder);
+                Assert.That(pickup.IsSuccess, Is.True, pickup.Error.Code);
+            }
             var parts = new[]
             {
                 new SaveSection("visits", 1, session.CustomerVisits.CaptureSnapshot().Value),
                 new SaveSection("inventory", 1, session.Inventory.CaptureSnapshot().Value.CopyBytes()),
                 new SaveSection("quotes", 1, session.CustomPcQuotes.CaptureSnapshot().Value),
-                new SaveSection("orders", 1, session.CustomPcWorkOrders.CaptureSnapshot().Value)
+                new SaveSection("orders", 1, session.CustomPcWorkOrders.CaptureSnapshot().Value),
+                new SaveSection("kit", 1, session.CustomPcBuildKit.CaptureSnapshot().Value)
             };
             var contract = new SaveContract(1, new string('a', 64), new string('b', 64), parts.Select(p => p.Schema).ToArray());
             var slot = Guid.NewGuid();
@@ -52,6 +61,26 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
                 Assert.That(saved.SourceQuote, Is.SameAs(quote));
                 Assert.That(bench.Authority.HasTerminalConsumption(saved), Is.EqualTo(paid));
                 Assert.That(bench.Authority.HasHistoricalSerializedLines(order), Is.False);
+                if (reuseBench)
+                {
+                    var damaged = (byte[])bytes["kit"].Clone();
+                    damaged[damaged.Length - 1] ^= 1;
+                    Assert.That(GarageStockFlowSession.RestoreBuildKit(bench.Authority, damaged).IsFailure, Is.True);
+                    Assert.That(inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(bytes["inventory"]));
+                }
+                var restoredKit = GarageStockFlowSession.RestoreBuildKit(bench.Authority, bytes["kit"]);
+                Assert.That(restoredKit.IsSuccess, Is.True, restoredKit.Error.Code);
+                var kit = restoredKit.Value;
+                var operation = session.PrototypeMotherboardAssemblyHandoffOperationId;
+                Assert.That(kit.TryGetAssemblyHandoff(operation, out var handoff), Is.True);
+                Assert.That(handoff.BuildOrder, Is.SameAs(saved));
+                var beforeReplay = kit.Revision;
+                var released = kit.ReleaseCanonicalMotherboardForAssembly(operation, saved, saved.WorkbenchContainerId,
+                    kit.Revision, inventory.Revision);
+                Assert.That(released.IsSuccess, Is.True, released.Error.Code);
+                Assert.That(released.Value, Is.SameAs(handoff));
+                Assert.That(kit.Revision, Is.EqualTo(beforeReplay));
+                Assert.That(kit.CaptureSnapshot().Value, Is.EqualTo(bytes["kit"]));
                 var replay = bench.Authority.Issue(bench.IssueAccess, order.Id, order.WorkTicketId, order.OperationId, quote, order.IssuedAt);
                 Assert.That(replay.IsSuccess, Is.True, replay.Error.Code);
                 Assert.That(replay.Value.WorkTicket, Is.SameAs(ticket));
@@ -60,6 +89,18 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
                 Assert.That(bench.Authority.CaptureSnapshot().Value, Is.EqualTo(bytes["orders"]));
                 Assert.That(inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(bytes["inventory"]));
                 Assert.That(quotes.CaptureSnapshot().Value, Is.EqualTo(bytes["quotes"]));
+                if (reuseBench)
+                {
+                    Assert.That(bench.Authority.TryGetWorkOrder(nextOrder.Id, out var savedNextOrder), Is.True);
+                    Assert.That(kit.TryGetReceipt(nextOperation, out var held), Is.True);
+                    Assert.That(held.BuildOrder, Is.SameAs(savedNextOrder));
+                    var revision = inventory.Revision;
+                    var staged = kit.PlaceCanonicalMotherboard(held);
+                    Assert.That(staged.IsSuccess, Is.True, staged.Error.Code);
+                    Assert.That(kit.PlaceCanonicalMotherboard(held).Value, Is.SameAs(staged.Value));
+                    Assert.That(inventory.Revision, Is.EqualTo(revision + 1));
+                    Assert.That(bench.Authority.HasTerminalConsumption(saved), Is.True);
+                }
             }
             finally
             {
@@ -164,6 +205,8 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
                 var reservation = StableId<ReservationIdScope>.Parse("order-save.reservation." + index);
                 Assert.That(session.Inventory.ReceiveSerializedItem(item, line.ProductId, receiving,
                     InventoryCondition.New, line.UnitCost).IsSuccess, Is.True);
+                var deliveredToFloor = session.Inventory.TransferSerializedItem(item, session.WorldFloorContainerId);
+                Assert.That(deliveredToFloor.IsSuccess, Is.True, deliveredToFloor.Error.Code);
                 return CustomPcQuoteLineDraft.Create(line.LineId, line.ProductId, item, reservation, line.UnitPrice).Value;
             }).ToArray();
             var quoteId = StableId<CustomPcQuoteIdScope>.Parse("order-save.quote");

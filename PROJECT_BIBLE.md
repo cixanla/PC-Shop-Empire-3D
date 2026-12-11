@@ -7,7 +7,11 @@
 
 Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığı/kayıt katmanının 553 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
-## Güncel geliştirme — Issue #153 iş emri ve fiziksel fiş
+## Güncel geliştirme — Issue #155 yarım montaj kaydı
+
+Yarım montaj kayıttan yüklendiğinde oyuncunun elindeki, kitteki ve montaja teslim edilmiş seri numaralı parçalar aynı iş fişine yeniden bağlanır. Tahsil edilmiş siparişten sonra aynı tezgâhta açılan yeni iş de gerçek dosyayla doğrulandı. Kasaya takılmış parçaların mekanik durumunu ve tüm oturumu oyuncu menüsünden yükleme işleri ilerideki dilimlerdir. [Montaj kiti kaydı](Docs/ADR-0082-CUSTOM-PC-BUILD-KIT-SNAPSHOT.md).
+
+## Önceki geliştirme — Issue #153 iş emri ve fiziksel fiş
 
 Oyuncunun özel PC fişi, kayıttan açıldığında aynı teklif ve seri numaralı parçalarla tezgâhına döner. Ödenmiş eski iş ile aynı tezgâhtaki yeni iş birlikte korunur. Mac üzerinde 10 hedefli test ve 972 EditMode testi geçti. Sonraki oynanış bağlantısı, yarım montajın parça konumlarını ve teslim kayıtlarını geri yüklemektir. [Karar ve testler](Docs/ADR-0081-CUSTOM-PC-WORK-ORDER-RESTORE.md).
 
