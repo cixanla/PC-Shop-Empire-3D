@@ -1,11 +1,23 @@
 # PC Shop Empire 3D — Yaşayan Proje Bible ve Ana Handoff
 
 **Belge rolü:** Projenin ana fikrini, güncel durumunu, teknik sınırlarını, yapılmış ve yapılacak işleri tek giriş noktasında tutar.  
-**Son kapsam güncellemesi:** 31 Ağustos 2026
+**Son kapsam güncellemesi:** 11 Aralık 2026
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-## Güncel geliştirme checkpoint'i — Issue #139 r68 quality-bound physical packaging ve dispatch custody Mac teknik kapıları tamamlandı; fiziksel Windows ve USB bekliyor
+## Güncel geliştirme checkpoint'i — Issue #141 r69 müşteri teslimi
+
+Technical source `617d80c1cd8c38f5f30f92ee3c90ea9a9808724e`, branch `codex/issue141-dispatch-bound-customer-handover`, draft PR [#142](https://github.com/cixanla/PC-Shop-Empire-3D/pull/142). Mühürlü özel PC paketi dispatch alanından alınır, müşteri teslim noktasında önce dosyası incelenir, ikinci etkileşimle teslim edilir. `CustomPcDeliveryAuthority`, aynı paket/müşteri/iş zincirine bağlı değişmez teslim kaydı üretir. Teslim edilmiş paket yeniden taşınamaz veya etkinleştirilemez.
+
+Dispatch pickup geçmişi, işlem kimliği, güncel revision, odak ve duraklatma kapıları fiziksel hareketten önce kontrol edilir. Geçersiz bırakma pozisyonu nesnenin sahipliğini veya fizik durumunu değiştirmez. Başarısız teslim aynı paketi elde tutar; yeni ve eski ürün veya para üretmez. Teslim istasyonu, kabul alanındaki kolinin görüş ışınını kesmediği `(1.20, 0, -4.12)` konumuna alındı.
+
+Güncel doğrulama durumu ve ham kanıt konumu [Issue #141 kanıt kaydında](Docs/Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md) tutulur. Hedefli PlayMode `8/8`, tam EditMode `822/822`, tam PlayMode `197/197`, universal Mac build (`330941342` bayt) ve Apple M1/Metal 1280×720 native müşteri teslim smoke geçti. Altı custody kaydı, tek terminal teslim, aynı instance replay ve upstream değişmezliği doğrulandı. Fiziksel Windows, insan girdisi ve USB kapıları ayrı bekliyor; Issue #141 ve draft PR #142 açık tutulur. Önceden mevcut ProBuilder ayarı commit dışındadır.
+
+Sıradaki ürün adımı, kabul edilmiş teklif tutarını müşteri teslim kaydına bağlayan özel PC tahsilatı ve görünür ödeme özetidir. Bunun için stok/rezervasyon sahipliğinin geçmişi bozmadan nihai kapanışı da gerekir. Yalnız kasaya para eklemek yeterli değildir. Save/load, fatura, garanti ve açık dünya teslimatı bu dilimde tamamlanmış sayılmaz.
+
+Son source `6ee0bfb7a39b4909c66869ced521f9979d1c46c3` yalnız iki native başarı mesajındaki eski renderer sayılarını düzeltir; ilgili `2/2` test, build ve üç native senaryo tekrar geçti. Aynı binary'nin bir önceki çalışması iş emri başlangıç girdisinde durmuştu; kök neden henüz kanıtlanmadı. Bu otomatik senaryo kararlılığı notu ve gerekli dar tanı adımı kanıt kaydında açıktır; Issue #141 kapanmış sayılmaz.
+
+## Önceki geliştirme checkpoint'i — Issue #139 r68 quality-bound physical packaging ve dispatch custody Mac teknik kapıları tamamlandı; fiziksel Windows ve USB bekliyor
 
 Issue #139 technical head `79ea367af67549592a6ba58acd53afa74e7f25cb`, tree `12dabe0220ffe759750d73cc25e96e2c6774221d` üzerindedir; draft PR #140 açıktır. Unity-independent `PSE.Fulfillment` içindeki ayrı `CustomPcPackageAuthority`, exact current owner `CustomPcQualityReleaseAuthority` ile exact work order/ticket/claim evidence chain'ine bağlıdır. İkinci Inventory, Orders, Assembly, Quality, power veya Economy gameplay authority yoktur.
 

@@ -1,10 +1,18 @@
 # PC Shop Empire 3D — Devam ve Kullanım Güvenliği Checkpoint'i
 
-**Tarih:** 31 Ağustos 2026<br>
-**Durum:** Issue #139 quality-bound physical custom-PC packaging ve dispatch custody r68 source, exact current quality release, stable package/seal identity, append-only four-receipt custody history, history-before-replay tamper gate, physical move/domain commit rollback, keyboard+mouse+gamepad player path, full Mac regression, universal Mac native ve Apple M1/Metal player smoke kapıları geçti; draft PR #140 açık, Issue/Roadmap `In Progress`; fiziksel Windows ve USB kapıları ertelendi<br>
-**Authoritative kaynak:** private GitHub `cixanla/PC-Shop-Empire-3D`; parent Issue #137 docs head `e3f4e662daef437582e08c4d2919c5d1c0d41654`; technical source `79ea367af67549592a6ba58acd53afa74e7f25cb`, tree `12dabe0220ffe759750d73cc25e96e2c6774221d`; docs checkpoint `a2f74ec118b8de9021f4e400c1de961af0478ff7`, Repository Guard `33418499473` PASS; draft PR #140; Mac source/tests/build/native PASS, physical Windows/USB DEFERRED; parent Assembly Epic #10 ve Steam 1.0 Goal açık
+**Tarih:** 11 Aralık 2026<br>
+**Durum:** Issue #141 r69 müşteri tesliminin Mac test/build/native kapıları geçti; draft PR #142 açık; Windows, insan girdisi ve USB kapıları ayrı bekliyor<br>
+**Authoritative kaynak:** private GitHub `cixanla/PC-Shop-Empire-3D`; tek yazma hattı Mac `Game`; technical source `617d80c1cd8c38f5f30f92ee3c90ea9a9808724e`; branch `codex/issue141-dispatch-bound-customer-handover`; parent draft PR #140, Epic #10 ve Steam 1.0 Goal açık
 
-## En yeni teknik checkpoint — Issue #139 / Epic #10
+## En yeni teknik checkpoint — Issue #141 / Epic #10
+
+- Dispatch alanından alınan aynı mühürlü paket, görünür müşteri teslim noktasında inceleme → teslim akışıyla doğru müşteriye verilir. Terminal `CustomerHandover` kaydı generic taşıma yolundan üretilemez; teslim edilmiş paket yeniden etkinleşmez.
+- Dispatch pickup geçmişi, paket/müşteri/iş kimliği, işlem kimlikleri ve revision sınırları fiziksel hareketten önce doğrulanır. Odak kaybı ve pause incelemeyi sıfırlar; fiziksel hata aynı paketi elde bırakır. Ortak bırakma yolu geçersiz konum/dönüş girdilerinde durum değiştirmez.
+- Hedefli PlayMode `8/8`, tam EditMode `822/822`, tam PlayMode `197/197`; başarısız/atlanmış/kararsız test `0`. Universal `arm64 + x86_64` Mac build `330941342` bayt, deep/strict codesign PASS. Apple M1/Metal 1280×720 native teslim smoke exit `0`; altı custody kaydı, tek terminal teslim ve upstream değişmezliği doğrulandı.
+- Technical Repository Guard [48746997211](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48746997211) PASS. [Ayrıntılı kanıt ve sınırlamalar](../Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md). ProBuilder kullanıcı değişikliği unstaged korunur; ProjectSettings değişmedi.
+- Sıradaki ürün adımı kabul edilmiş teklif ve teslim kaydına bağlı özel PC tahsilatı, stok/rezervasyon kapanışı ve görünür ödeme özetidir. Save/load, fatura, garanti ve açık dünya teslimatı ayrıca açıktır.
+
+## Önceki teknik checkpoint — Issue #139 / Epic #10
 
 - Unity-independent `PSE.Fulfillment` içindeki separate `CustomPcPackageAuthority`, exact current owner quality release/work order/ticket/claim chain'ine bağlanır. Receipt stable package/seal identity, exact source release ve package revision'ını immutable taşır; ikinci Inventory, Orders, Assembly, Quality veya Economy gameplay authority yoktur.
 - Tek fiziksel `LargeBox` paket, exact on serialized reservation'daki yedi component ve üç typed cable projection'ını seal sonrasında gizler. Source item identity'leri ve upstream receipt/history değişmez; package iş için tek fiziksel custody nesnesi olur.

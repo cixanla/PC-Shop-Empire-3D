@@ -2,7 +2,7 @@
 
 **Belge durumu:** Ön üretim yol haritası 0.1  
 **Tarih:** 10 Ağustos 2026  
-**Son bütünlük QA güncellemesi:** 31 Ağustos 2026<br>
+**Son bütünlük QA güncellemesi:** 11 Aralık 2026<br>
 **Planlama ufku:** Araştırma → teknik prototip → vertical slice → üretim → test → Steam/Windows 1.0 → sonradan macOS.
 
 ## Yönetici özeti
@@ -14,6 +14,12 @@ Bu proje büyük ölçeklidir. En güvenli üretim sırası, bütün özellikler
 Bu zincir eğlenceli, anlaşılır, performanslı ve kayıt güvenli olmadan çalışan, şube, yüzlerce ürün veya servis merkezi eklenmeyecek.
 
 ### Güncel üretim checkpoint'i
+
+Issue #141 r69, technical source `617d80c1cd8c38f5f30f92ee3c90ea9a9808724e`, draft PR #142 üzerinde müşteri teslimini ekledi. Aynı mühürlü paket dispatch alanından alınır, doğru müşteri/iş dosyası incelenir ve ikinci etkileşimde terminal teslim kaydı üretilir. Taze hedefli PlayMode `8/8`, tam EditMode `822/822`, tam PlayMode `197/197`, universal Mac build ve Apple M1/Metal native teslim smoke geçti. [Kanıt ve açık kapılar](../Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md). Windows, insan girdisi ve USB doğrulaması ayrı bekler; Issue #141 açık, PR #142 draft'tır.
+
+İlk garaj döngüsünde sıradaki eksik bağlantı, teslim edilmiş özel PC'nin kabul edilmiş teklif üzerinden tahsilatı ve stok/rezervasyon sahipliğinin geçmişi bozmadan kapanışıdır. Ardından kalıcı save/load zinciri gerekir. Kurye, açık dünya, garanti, çalışanlar ve çoklu eşzamanlı işler bu Mac kabulüyle tamamlanmış sayılmaz.
+
+### Önceki üretim checkpoint'i
 
 Issue #139 Quality-Bound Physical Custom-PC Packaging and Dispatch Custody r68 technical head `79ea367af67549592a6ba58acd53afa74e7f25cb`, tree `12dabe0220ffe759750d73cc25e96e2c6774221d` üzerinde Mac-ready durumdadır. Unity-independent `PSE.Fulfillment`, exact current `ReadyForPackaging` quality release'ini tek stable package/seal identity'sine ve append-only custody history'sine bağlar. PackagingWorkbench → ActorHands → WorldFloor/TransportCart/DispatchStaging geçişleri immutable receipt'lerle doğrulanır; history-before-replay, same-instance replay, changed-reuse conflict, revision/overflow/tamper fail-closed ve physical-move/domain-commit rollback korunur.
 

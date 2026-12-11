@@ -14,7 +14,16 @@ Bu belge, projeyi hiç bilmeyen bir geliştiricinin mevcut sağlam checkpoint'te
 
 Önceki Codex görevlerindeki tam kullanıcı/Codex yazışmaları veya tarihsel dosya değişiklikleri gerektiğinde `Docs/CodexHistory/README.md` indeksinden bulunur. Normal geliştirme yalnız `PC Shop Empire 3D — ANA GÖREV` adlı tek Codex görevi üzerinden sürdürülür.
 
-### Güncel checkpoint — Issue #139 r68 Mac teknik kapıları geçti; Windows/USB deferred
+### Güncel checkpoint — Issue #141 r69 Mac teknik kapıları geçti; Windows/USB deferred
+
+- Branch `codex/issue141-dispatch-bound-customer-handover`, technical source `617d80c1cd8c38f5f30f92ee3c90ea9a9808724e`, draft PR [#142](https://github.com/cixanla/PC-Shop-Empire-3D/pull/142), parent draft PR #140. Issue #141 açık tutulur.
+- Aynı mühürlü paketin dispatch pickup → müşteri dosyasını inceleme → teslim zinciri çalışır. Yetkili teslim kaydı terminal custody üretir; generic transfer veya doğrudan projection aktivasyonu teslimi taklit edemez/geri alamaz. Fiziksel yerleştirme hatası aynı nesneyi elde bırakır.
+- Taze targeted PlayMode `8/8`, full EditMode `822/822`, full PlayMode `197/197`, universal Mac `330941342` bayt ve native Apple M1/Metal 1280×720 teslim smoke PASS; altı custody kaydı, replay ve upstream invariants doğrulandı. [Kanıt kaydı](Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md), [ADR-0075](ADR-0075-DISPATCH-BOUND-CUSTOMER-HANDOVER.md).
+- Mac `Game` tek yazma hattıdır. Önceden mevcut ProBuilder diff'i unstaged kalır; Windows erişilemedi, USB kimliği doğrulanmadığı için yazılmadı. Fiziksel insan girdisi/Windows/USB ayrı kapılardır. UTM bunların yerine geçmez.
+- Sonraki dilimde ödeme ile birlikte exact serialized stok/rezervasyon kapanışı gerekir. `InventoryAuthority` managed custom-PC claim'lerinin generic consumption yolunu reddeder; bu korumayı kaldırmak veya yalnız kasa bakiyesi eklemek kabul edilmez. Tarihçe korunarak yetkili terminal kapanış tasarlanmalıdır. Bu dilimde henüz ödeme veya save/load uygulanmadı.
+- Son diagnostic-only source `6ee0bfb` üzerinde ilgili `2/2` test, build ve üç native senaryo geçti. Bir önceki native çalışma `work-ticket-missing` ile durmuş, aynı binary tekrarında geçmişti. Kök neden doğrulanmadı; kamera pitch/state eşleme ve focus/input tüketimi için kanıt kaydındaki dar tanı adımı açık kalır.
+
+### Önceki checkpoint — Issue #139 r68 Mac teknik kapıları geçti; Windows/USB deferred
 
 - Technical head `79ea367af67549592a6ba58acd53afa74e7f25cb`, tree `12dabe0220ffe759750d73cc25e96e2c6774221d`, docs checkpoint `a2f74ec118b8de9021f4e400c1de961af0478ff7`, branch `codex/issue139-quality-bound-physical-packaging`; Repository Guard `33417330365` + `33418499473` PASS, draft PR #140 açık/mergeable, Issue/Roadmap `In Progress`.
 - Unity-independent `PSE.Fulfillment` içindeki `CustomPcPackageAuthority`, one exact current `ReadyForPackaging` quality receipt'inden exactly one sealed package üretir. Package identity/work order/ticket/customer/claim/build/chassis lineage'ı immutable'dır; Inventory, Assembly ve Quality authority'leri kopyalanmaz.

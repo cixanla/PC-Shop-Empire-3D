@@ -1,7 +1,7 @@
 # ADR-0075 — Dispatch-Bound Customer Handover
 
 **Date:** 11 December 2026  
-**Status:** Implemented; validation in progress  
+**Status:** Implemented; Mac automated tests, universal build and native handover smoke passed; physical Windows/human/USB gates deferred
 **Scope:** Issue #141, downstream of Issue #139
 
 ## Decision
