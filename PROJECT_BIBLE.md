@@ -7,7 +7,11 @@
 
 Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığı/kayıt katmanının 553 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
-## Güncel geliştirme — Issue #153 iş emri ve fiziksel fiş
+## Güncel geliştirme — Issue #155 yarım montaj kaydı
+
+Parça ele alındığında, kit yuvasına bırakıldığında ve montaja teslim edildiğinde iş emri ile stok hareketinin sırası artık kayıt bölümünde tutuluyor. Buluttan dönen kod ve bozuk kayıt sürümü testi birlikte Mac’te 12 hedefli Unity testini ve 555 taşınabilir testi geçti. Sonraki adım bu hareketleri yüklenen stok ve fişle eşleştirip yarım montajı sürdürmek. [Kayıt ve yükleme sözleşmesi](Docs/ADR-0082-CUSTOM-PC-BUILD-KIT-SNAPSHOT.md). [İlk uygulama](https://github.com/cixanla/PC-Shop-Empire-3D/pull/156).
+
+## Önceki geliştirme — Issue #153 iş emri ve fiziksel fiş
 
 Oyuncunun özel PC fişi, kayıttan açıldığında aynı teklif ve seri numaralı parçalarla tezgâhına döner. Ödenmiş eski iş ile aynı tezgâhtaki yeni iş birlikte korunur. Mac üzerinde 10 hedefli test ve 972 EditMode testi geçti. Sonraki oynanış bağlantısı, yarım montajın parça konumlarını ve teslim kayıtlarını geri yüklemektir. [Karar ve testler](Docs/ADR-0081-CUSTOM-PC-WORK-ORDER-RESTORE.md).
 

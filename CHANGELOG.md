@@ -6,6 +6,8 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- #155 ile yarım montajda parçaların stok hareketi sırasına göre kayıt bölümü eklendi. El, kit yuvası ve montaja teslim için ilk doğrulama geçti. [Uygulama](https://github.com/cixanla/PC-Shop-Empire-3D/pull/156).
+
 - Oyuncunun iş fişi, parçalar stoktan düştükten sonra da yüklenen tezgâh geçmişinde bulunur. Yarım kalmış fiş yazımı aynı stok tahsisinden sürdürülebilir. [Issue #153 doğrulaması](Docs/ADR-0081-CUSTOM-PC-WORK-ORDER-RESTORE.md).
 
 - Issue #151 kapsamında özel PC talebi ve teklif geçmişi yeniden yükleniyor. Canlı ve tüketilmiş rezervasyonlar gerçek dosyayla doğrulandı. [Kayıt sözleşmesi](Docs/ADR-0080-CUSTOM-PC-QUOTE-SNAPSHOT.md).
