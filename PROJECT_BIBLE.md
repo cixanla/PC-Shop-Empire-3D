@@ -9,7 +9,7 @@ Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağım
 
 ## Güncel geliştirme — Issue #155 yarım montaj kaydı
 
-Parça ele alındığında, kit yuvasına bırakıldığında ve montaja teslim edildiğinde iş emri ile stok hareketinin sırası artık kayıt bölümünde tutuluyor. Buluttan dönen kod ve bozuk kayıt sürümü testi birlikte Mac’te 12 hedefli Unity testini ve 555 taşınabilir testi geçti. Sonraki adım bu hareketleri yüklenen stok ve fişle eşleştirip yarım montajı sürdürmek. [Kayıt ve yükleme sözleşmesi](Docs/ADR-0082-CUSTOM-PC-BUILD-KIT-SNAPSHOT.md). [İlk uygulama](https://github.com/cixanla/PC-Shop-Empire-3D/pull/156).
+Yarım montaj kayıttan yüklendiğinde oyuncunun elindeki, kitteki ve montaja teslim edilmiş seri numaralı parçalar aynı iş fişine yeniden bağlanır. Tahsil edilmiş siparişten sonra aynı tezgâhta açılan yeni iş de gerçek dosyayla doğrulandı. Kasaya takılmış parçaların mekanik durumunu ve tüm oturumu oyuncu menüsünden yükleme işleri ilerideki dilimlerdir. [Montaj kiti kaydı](Docs/ADR-0082-CUSTOM-PC-BUILD-KIT-SNAPSHOT.md).
 
 ## Önceki geliştirme — Issue #153 iş emri ve fiziksel fiş
 

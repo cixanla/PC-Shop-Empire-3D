@@ -10,6 +10,12 @@ Teknik commit `222b967a315d29661129df080f13c8549bc63470`. Hedefli Unity koşusun
 
 İlk öneri birleştirildikten sonra kesinti işçisi sıradaki eksik vakayı seçti. Tezgâhın yayımlanmış iş sayısını bozan testi sunucuda çalıştırdı ve Mac’e gönderdi. Bu ek testten sonra Mac hedefli Unity sonucu 13/13, taşınabilir paket 556/556 oldu. Tam 974 EditMode sonucu önceki teknik commit’e aittir. [İkinci kesinti tatbikatı](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48858907245).
 
-## Yükleyicide kalan iş
+## Yarım montajı geri yükleme
 
-Yüklenen stok sistemi her kit yuvasının taşıma yetkisi ile ele alma, bırakma ve teslim makbuzlarını zaten içeriyor. Yükleyici bu nesneleri ve yüklenen iş fişinin stok tahsisini kullanmalı. Her görünen satırı doğrulamanın yanında stokta kanıtı olan fakat kit bölümünden silinmiş bir hareketi de yakalamalı. Ayrı adayda kurulan geçmiş doğrulanınca yarım montaj oyuncuya açılabilir. [Issue #155](https://github.com/cixanla/PC-Shop-Empire-3D/issues/155).
+Garaj, yeni oyunda kullandığı tezgâh ve yuva kimliklerini yükleyiciye verir. Yükleyici stok geçmişinden her parça için ele alma, yuvaya bırakma ve montaja teslim makbuzlarını yeniden kurar. Her makbuz yüklenen iş emrine, sipariş satırına ve envanterin kendi taşıma yetkisine bağlıdır. Geçmişin tamamı yeniden kodlanır ve diskteki kit bölümüyle bayt bayt karşılaştırılır. Karşılaştırma geçtikten sonra kit, kaydedilmiş yuvaları bir kez devralır. Hatalı adayın ardından aynı envanterle sağlam dosyayı yüklemek mümkündür.
+
+Envanter bir teslimi işlemiş fakat iş emri tarafı henüz makbuzunu yayımlamamışsa sürüm 1 dosyası bu farkın nedenini saklayamaz. Bu aralıkta kayıt işlemi başarısız döner. Mevcut teslim aynı işlem kimliğiyle tamamlandıktan sonra kayıt alınabilir. Test bu yeniden denemede parçanın iki kez taşınmadığını kontrol eder.
+
+Gerçek dosya testinde açık sipariş, tahsil edilmiş sipariş ve aynı tezgâhta sonraki sipariş doğrulandı. İkinci siparişin anakartı oyuncunun elindeki seri numarasıyla geri döndü. Bozuk ikinci kaydın reddedilmesi ilk siparişin tahsilatını veya ikinci parçanın konumunu değiştirmedi. Sonraki oynanış işi kasaya fiilen takılı parçaların mekanik durumunu ve ardından oyuncu menüsünden bütün oturumu yüklemeyi kapsar. [Issue #155](https://github.com/cixanla/PC-Shop-Empire-3D/issues/155).
+
+[Montaj kiti yükleme doğrulaması](Evidence/BUILD-KIT-RESTORE-2026-12-11.md).

@@ -80,3 +80,19 @@ Montaj kiti için `e8a497d` tabanına bağlı 12.958 baytlık öneri iki kez eld
 Aynı iş akışında çalışan küçük kod modeli, eksik sürüm veya revizyon testini seçen sınırlı bir iş kuyruğuyla çalışır. Sabitlenmiş Qwen2.5-Coder-1.5B modelinin ve çalıştırıcısının SHA-256 değerleri indirmeden sonra kontrol edilir. Model, dosya biçiminde değiştirilecek baytı önerir. İşçi bundan bir NUnit testi oluşturur ve geçici oyun kopyasında derler. İsimle bulunan yeni test ve bütün taşınabilir paket başarılı olunca öneri Mac’in inceleme klasörüne döner. İki kayıt testi ana kaynağa girdikten sonra bu kuyruk durur. Yeni oyun özellikleri için ana görev ve ayrıca başlatılan Codex bulut ajanı çalışır.
 
 İlk serbest metin denemesi eksik metotla sonuçlandı. Daha dar denemede model geçerli onaltılık bayt yazdı ve ilk ayrıştırıcı bunu reddetti. Onaltılık biçim desteğinden sonra sunucu yeni testi çalıştırdı. Mac, 554 başarılı test içeren paketi doğruladı. Kod taslağı taban commit üzerinde otomatik derlendi. Mac’in bekleyen dosyalarıyla birleştirme ve Unity kontrolleri ana göreve aittir. [Başarılı kod üretme, test ve geri dönüş tatbikatı](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48857257928).
+
+
+## Commit öncesi oyun kodunu sunucuda sınama
+
+Mac hizmeti, son uzak sürüme göre değişmiş C# kaynaklarını, Unity assembly tanımlarını ve taşınabilir test listesini özel kurtarma deposuna ayrıca yükler. Yeni ve silinen dosyaları da paket listesinde tutar. Şifreli tam kurtarma paketi ayrıca devam eder. Bulutun derlemesi için gereken bu dar kaynak paketi özel depoda okunabilir. Mac, paketi geri okuyup doğruladıktan sonra son bağlantı sinyaline içerik özetini ekler.
+
+Kesinti denetimi bu özeti görürse geçici bir kopyada belirtilen Git sürümünü açar, bekleyen dosyaların her birini doğrular ve testleri çalıştırır. İlk tatbikatta son commit’in 558 testi geçtiği halde yayımlanmamış yeni test hata verdi. Testin eksik zemin tanımı düzeltildikten sonra sunucu 559 testi geçirdi. Mac dönüş hizmeti, sunucu çıktısının özetini, dosya listesini, taban sürümü ve test sayılarını doğruladı. Gerçek ağ bağlantısı açık kaldı. [Hatayı yakalayan koşu](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48862955301). [Düzeltmeyi sınayan koşu](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48863133292).
+
+Gönderimler arasındaki yerel değişiklikler bir sonraki başarılı gönderimde ulaşır. Genel özellik geliştiren Codex görevi ayrıca başlatılmalıdır. Saatlik kesinti işçisi uzaktaki kodu derler ve tanımlı test kuyruğunu işler. Unity oynanışı ile fiziksel Windows doğrulaması uygun makinede yapılır.
+
+
+## Buluttan dönen anakart kayıt kodu
+
+Codex Cloud, `a9d5c1d` kaynağında boş, yerleştirilmiş ve vidalı anakart durumları için bir kayıt kesiti ve bir test geliştirdi. İstemcinin bağlantısı koptu. Aynı sunucu görevi yeniden açıldığında daha önce tamamlanmış olan 7.484 baytlık yama geri alındı. Ayrı bir sunucu işçisi yamayı taban sürüme uyguladı ve 560/560 testi geçti. Mac dönüş hizmeti paketi indirip `31db0a9b5cb9ca0d3a7244bc23d70a5fb090447e64f7ba9ba489f1675adb0077` özetiyle doğruladı. [Yamayı yeniden derleyen sunucu koşusu](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48898550535).
+
+12 Aralık yerel saatiyle yapılan kontrolde saatlik GitHub iş akışı etkindi. Koşu geçmişinde `schedule` olayı henüz görünmüyordu. Buradaki kesinti kanıtları elle başlatılan tatbikatlardan ve yeniden açılan sunucu görevinden alındı.
