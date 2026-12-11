@@ -5,13 +5,13 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığının 456 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığı/kayıt katmanının 505 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
 ## Güncel geliştirme — Issue #145 sürümlü oyun kayıt dosyası
 
-Unity-bağımsız `PSE.Save` ilk katmanı eklendi: sürümlü ve boyutu sınırlı binary snapshot zarfı, tüm header/payload checksum'ı, çağıranın sağladığı build/catalog fingerprint eşliği ve tam bölüm kümesi denetimi. Aynı dizinde temp→flush→readback→atomik yayınlama; önceki sağlam kopya ve eski yazıcıyı reddeden sıra/hash token'ı bulunur. Bozuk/eksik dosya için yedek sonucu açıkça belirtilir; uyumsuz yeni sürüm sessizce geri alınmaz. [ADR-0077](Docs/ADR-0077-VERSIONED-SNAPSHOT-ATOMIC-STORE.md).
+Unity-bağımsız `PSE.Save` ilk katmanı eklendi: sürümlü ve boyutu sınırlı binary snapshot zarfı, tüm header/payload checksum'ı, çağıranın sağladığı build/catalog fingerprint eşliği ve tam bölüm kümesi denetimi. Aynı dizinde temp→flush→readback→atomik yayınlama; önceki sağlam kopya ve eski yazıcıyı reddeden sıra/hash token'ı bulunur. Bozuk/eksik dosya için yedek sonucu açıkça belirtilir; uyumsuz yeni sürüm sessizce geri alınmaz. [ADR-0077](Docs/ADR-0077-VERSIONED-SNAPSHOT-ATOMIC-STORE.md), [tam kanıt](Docs/Evidence/SAVE-SNAPSHOT-STORE-2026-12-11.md).
 
-İlk 47 yeni test ve tam EditMode 909/909 geçti; bağımsız incelemedeki eşzamanlı dosya büyümesi sınır hatası düzeltildi ve iki yeni regresyon eklendi. Güncel 49 yeni test ve tam Unity/CI kapıları doğrulanıyor. Bu henüz oyunun kaydedilip devam edilebildiği anlamına gelmez: domain DTO/capture, katalog fingerprint üretimi, candidate-session restore, journal/migration ve oyuncu arayüzü sıradaki işlerdir. Ana Steam 1.0 hedefi değişmedi.
+Teknik source `72ba9cf11a5adc9ef2663045ce554973c76081b9`: **49/49** yeni Unity hedefli test, tam EditMode **911/911**, Linux ve Windows portable ayrı ayrı **505/505** geçti. Kaynakların **179/179** hash eşliği her iki bulut işçisinde doğrulandı; yerel **1147/1147** source değişmedi, kanıt **44/44** readback ile mühürlendi. Bu henüz oyunun kaydedilip devam edilebildiği anlamına gelmez: domain DTO/capture, katalog fingerprint üretimi, candidate-session restore, journal/migration ve oyuncu arayüzü sıradaki işlerdir. Ana Steam 1.0 hedefi değişmedi.
 
 ## Önceki checkpoint — Issue #143 müşteri tahsilatı ve terminal geçmiş
 

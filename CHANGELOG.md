@@ -6,7 +6,7 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
-- Issue #145: `PSE.Save` sürümlü binary snapshot zarfı, bounded parser/checksum, explicit section/fingerprint sözleşmesi, atomik yerel dosya deposu, previous-good recovery ve revision/hash ile eski yazıcı koruması eklendi. 49 yeni dosya/fault-injection senaryosu eklendi; bağımsız incelemede bulunan dosya büyümesi sınır hatası kapatıldı. Gerçek oyun oturumu capture/restore ve save UI henüz eklenmedi. [Karar ve sınırlar](Docs/ADR-0077-VERSIONED-SNAPSHOT-ATOMIC-STORE.md).
+- Issue #145: `PSE.Save` sürümlü binary snapshot zarfı, bounded parser/checksum, explicit section/fingerprint sözleşmesi, atomik yerel dosya deposu, previous-good recovery ve revision/hash ile eski yazıcı koruması eklendi. 49 yeni dosya/fault-injection senaryosu; hedefli Unity 49/49, tam EditMode 911/911 ve Linux/Windows portable 505/505 geçti. Bağımsız incelemede bulunan dosya büyümesi sınır hatası kapatıldı. Gerçek oyun oturumu capture/restore ve save UI henüz eklenmedi. [Kanıt ve sınırlar](Docs/Evidence/SAVE-SNAPSHOT-STORE-2026-12-11.md).
 
 - Issue #143: müşteri tesliminden sonra iki adımlı exact nakit tahsilatı, ortak perakende/özel-PC ledger, on parçanın atomik stok kapanışı ve tarihçeyi koruyan Assembly terminal proof eklendi. Aynı Inventory'de ikinci kasa, bozuk posting sırası, çift ödeme ve eski UI review reddedilir. Tam EditMode 862/862, beş grupta PlayMode 198/198, universal Mac build/native ve Linux/Windows portable 456/456 geçti; fiziksel Windows/insan/USB açık. [Güncel doğrulama](Docs/Evidence/CUSTOM-PC-CASH-SETTLEMENT-2026-12-11.md).
 

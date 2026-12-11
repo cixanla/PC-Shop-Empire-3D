@@ -1,7 +1,7 @@
 # ADR-0077 — Sürümlü snapshot zarfı ve atomik kayıt deposu
 
 Tarih: 11 Aralık 2026<br>
-Durum: Issue #145 ilk dosya katmanı uygulanıyor; gerçek session capture/restore ve oyuncu arayüzü ayrı kabul bekler.
+Durum: Issue #145 ilk dosya katmanı uygulandı; hedefli Unity 49/49, tam EditMode 911/911 ve Linux/Windows portable 505/505 geçti. Gerçek session capture/restore ve oyuncu arayüzü ayrı kabul bekler. [Kanıt](Evidence/SAVE-SNAPSHOT-STORE-2026-12-11.md).
 
 ## Sınır
 
@@ -14,6 +14,8 @@ Build/catalog fingerprint'leri çağıranın güvendiği içerik manifestinden a
 Sabit little-endian binary envelope: sekiz byte `PSESAVE\0`, int32 format sürümü, int32 snapshot şeması, 16'şar byte `.NET Guid.ToByteArray()` düzeninde slot/snapshot kimliği, int64 pozitif sıra, int32 uzunluklu ASCII build/catalog fingerprint'leri, int32 bölüm adedi. Bölümler ordinal kimlik sırasındadır; her biri int32 uzunluklu ASCII kimlik, int32 sürüm, int32 payload boyutu ve payload içerir. Son 32 byte, kendisinden önceki **tüm** header/payload'ın SHA-256 digest'idir. Gizlilik/kimlik doğrulama imzası değildir. JSON sayısı veya kültüre bağlı metin dönüşümü kullanılmaz; 2^53 üzerindeki sayılar kaybolmaz.
 
 Dosya üst sınırı 16 MiB, bölüm 4 MiB, bölüm sayısı 64, kimlik 64 ASCII karakterdir. Encode öncesi toplam payload için 8 KiB header alanı ayrılır. Dosya uzunluğu allocation'dan önce; iç uzunluklar kalan veri ve kendi sınırından önce denetlenir. Parser trailing byte'ları reddeder, checksum'ı yeniden hesaplanmış geçersiz yapı da kabul edilmez. Kopyalanmış giriş ve owned payload, checksum/parse arasında caller mutation'ını engeller. Sabit binary fixture bağımsız Python `struct`/UUID hesabıyla aynı hash'e sahiptir.
+
+Bağımsız inceleme, dosyanın dışarıdan büyümesi sırasında ikinci `Length` okumasının kontrol edilmiş allocation sınırını aşabileceğini saptadı. Adaptör uzunluğu artık bir kez yakalar; dizi yalnız o sınırdan oluşturulur, sonradan eklenen veri kontrollü I/O hatası verir. Deterministik growing-stream ve short-read testleri bu pencereyi ve parça parça okuma davranışını doğrular.
 
 ## Yazma ve concurrency
 

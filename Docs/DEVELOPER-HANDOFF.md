@@ -20,7 +20,7 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 - Branch `codex/issue145-save-snapshot-store`, parent `8453e1e3646c405901301ca12cf7d179450f038f` / PR #144. `PSE.Save` yalnız Core'a bağlıdır; yeni dosya katmanı henüz gameplay consumer içermez.
 - Sürümlü bounded codec, caller-trusted tam section sözleşmesi ve fingerprint eşliği; atomik local store, previous-good ve optimistic revision token uygulandı. `SaveWriteResult` Committed/NotCommitted/Unknown ayrımı yapar. [ADR-0077](ADR-0077-VERSIONED-SNAPSHOT-ATOMIC-STORE.md).
-- İlk Unity hedefli 47/47, tam EditMode 909/909 ve portable 503/503 geçti. Salt-okunur incelemedeki P2 boyut yarışı düzeltildi; iki yeni regresyonla güncel 49 senaryo ve exact-source kapılar yeniden doğrulanıyor. Test fixture byte'ları bağımsız Python hesaplamasıyla eşleşir. Mevcut ProBuilder ve TestResults kullanıcı içeriği korunur.
+- Teknik source `72ba9cf11a5adc9ef2663045ce554973c76081b9` / draft PR #146: hedefli Unity **49/49**, tam EditMode **911/911**, Linux/Windows portable ayrı ayrı **505/505**, her iki işçide **179/179** hash eşliği. Salt-okunur incelemedeki P2 boyut yarışı düzeltildi. Yerel **1147/1147** source aynı; kanıt **44/44** readback ile mühürlendi. [Sonuçlar](Evidence/SAVE-SNAPSHOT-STORE-2026-12-11.md). Mevcut ProBuilder ve TestResults kullanıcı içeriği korunur.
 - Sıradaki ürün adımı: açık Inventory/Orders/Assembly/Quality/Fulfillment/Economy/Actors DTO'ları ve oyun zamanı/RNG/world state yakalama; sonra ayrı candidate session'a stable-ID bağlarını kurup bütün invariant'ları doğrulama. Bu tamamlanana kadar UI “oyun kaydedildi” diyemez. Input preferences save değildir.
 
 ### Önceki checkpoint — Issue #143 müşteri tahsilatı ve terminal geçmiş
