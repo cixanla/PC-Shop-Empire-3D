@@ -5,9 +5,15 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığı/kayıt katmanının 505 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığı/kayıt katmanının 525 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
-## Güncel geliştirme — Issue #145 sürümlü oyun kayıt dosyası
+## Güncel geliştirme — Issue #147 gerçek Inventory kayıt/yükleme
+
+Canlı stok ve terminal tüketim geçmişi açık v1 binary bölüm olarak yakalanıp ayrı bir Inventory candidate'ına geri kuruluyor. Container/item/batch/reservation, managed capability, allocation, pickup/placement/handoff/transfer ve kimlik tekrarını önleyen terminal kayıtlar korunuyor. Eski oturum yetkileri yeni oturumda kullanılamıyor; canonical olmayan veya bozuk kayıt yaşayan oyuna dokunmadan reddediliyor. [ADR-0078](Docs/ADR-0078-INVENTORY-SNAPSHOT-RESTORE.md).
+
+Yeni hedefli Unity **20/20** ve yerel portable **525/525** geçti. İki bağımsız inceleme bulgusu gerçek başarısız regresyonla yeniden üretildi ve kapatıldı: terminal reservation policy ve yanlış Inventory'ye bağlı muhasebe owner'ı. Tam EditMode ve exact-source Linux/Windows CI bu checkpoint'te doğrulanıyor. Bu henüz bütün oyun oturumunun yüklenmesi değildir; sonraki iş Orders/BuildKit/Assembly ve üst katmanların aynı canonical Inventory'ye, para/işlem geçmişini koruyarak bağlanmasıdır. Save UI, tam içerik fingerprint'i, world/time/RNG ve fiziksel Windows/insan/USB kapıları açıktır.
+
+## Önceki checkpoint — Issue #145 sürümlü oyun kayıt dosyası
 
 Unity-bağımsız `PSE.Save` ilk katmanı eklendi: sürümlü ve boyutu sınırlı binary snapshot zarfı, tüm header/payload checksum'ı, çağıranın sağladığı build/catalog fingerprint eşliği ve tam bölüm kümesi denetimi. Aynı dizinde temp→flush→readback→atomik yayınlama; önceki sağlam kopya ve eski yazıcıyı reddeden sıra/hash token'ı bulunur. Bozuk/eksik dosya için yedek sonucu açıkça belirtilir; uyumsuz yeni sürüm sessizce geri alınmaz. [ADR-0077](Docs/ADR-0077-VERSIONED-SNAPSHOT-ATOMIC-STORE.md), [tam kanıt](Docs/Evidence/SAVE-SNAPSHOT-STORE-2026-12-11.md).
 

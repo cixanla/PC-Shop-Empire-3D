@@ -11,7 +11,7 @@ namespace PCShopEmpire3D.Economy
     /// The sole production coordinator for checkout fulfillment and the first exact cash ledger
     /// settlement. Every participating authority is preflighted before stock or money mutates.
     /// </summary>
-    public sealed partial class CheckoutSettlementAuthority
+    public sealed partial class CheckoutSettlementAuthority : IInventorySettlementOwner
     {
         private readonly RetailCheckoutAuthority _checkouts;
         private readonly List<EconomyLedgerTransactionRecord> _postingOrder =
@@ -36,6 +36,8 @@ namespace PCShopEmpire3D.Economy
         public int SettlementCount => _settlements.Count;
 
         public int TransactionCount => _transactions.Count;
+
+        InventoryAuthority IInventorySettlementOwner.Inventory => _checkouts.Inventory;
 
         public static OperationResult<CheckoutSettlementAuthority> Create(
             RetailCheckoutAuthority checkouts)

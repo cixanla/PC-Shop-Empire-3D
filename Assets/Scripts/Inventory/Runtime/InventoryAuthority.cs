@@ -11,6 +11,11 @@ using PCShopEmpire3D.Core.Primitives;
 
 namespace PCShopEmpire3D.Inventory
 {
+    internal interface IInventorySettlementOwner
+    {
+        InventoryAuthority Inventory { get; }
+    }
+
     internal sealed class InventorySerializedTransferAccess
     {
         internal InventorySerializedTransferAccess(
@@ -538,11 +543,12 @@ namespace PCShopEmpire3D.Inventory
     public sealed partial class InventoryAuthority
     {
         // One accounting owner per stock aggregate; no static registry or second ledger.
-        internal object SettlementOwner { get; private set; }
+        internal IInventorySettlementOwner SettlementOwner { get; private set; }
 
-        internal bool TryBindSettlementOwner(object owner)
+        internal bool TryBindSettlementOwner(IInventorySettlementOwner owner)
         {
-            if (owner == null || (SettlementOwner != null && !ReferenceEquals(SettlementOwner, owner)))
+            if (owner == null || !ReferenceEquals(owner.Inventory, this) ||
+                (SettlementOwner != null && !ReferenceEquals(SettlementOwner, owner)))
                 return false;
             SettlementOwner = owner;
             return true;
