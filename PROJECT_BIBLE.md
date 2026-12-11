@@ -5,9 +5,15 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığı/kayıt katmanının 525 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığı/kayıt katmanının 544 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
-## Güncel geliştirme — Issue #147 gerçek Inventory kayıt/yükleme
+## Güncel geliştirme — Issue #149 müşteri ziyareti ve danışmanlık kaydı
+
+Güncel sürümde 950/950 EditMode, 198/198 PlayMode ve iki bulut işçisinde ayrı ayrı 544/544 test geçti. Mac uygulamasında teslim, on parçanın stoktan düşmesi ve tek tahsilat doğrulandı. [Doğrulama kaydı](Docs/Evidence/CUSTOMER-VISIT-SNAPSHOT-2026-12-11.md).
+
+Kapanmış ziyaret ve teklifin dayandığı önceki görüşme gerçek dosyadan birlikte yükleniyor. Yeni oturum görüşmeyi kullanarak özel PC talebi açabiliyor. Eski oturumun görüşme nesnesi reddediliyor. 19 yeni Unity testi ve 544 taşınabilir test geçti. [Kayıt sözleşmesi](Docs/ADR-0079-CUSTOMER-VISIT-SNAPSHOT.md).
+
+## Önceki checkpoint — Issue #147 gerçek Inventory kayıt/yükleme
 
 Canlı stok ve terminal tüketim geçmişi açık v1 binary bölüm olarak yakalanıp ayrı bir Inventory candidate'ına geri kuruluyor. Container/item/batch/reservation, managed capability, allocation, pickup/placement/handoff/transfer ve kimlik tekrarını önleyen terminal kayıtlar korunuyor. Eski oturum yetkileri yeni oturumda kullanılamıyor; canonical olmayan veya bozuk kayıt yaşayan oyuna dokunmadan reddediliyor. [ADR-0078](Docs/ADR-0078-INVENTORY-SNAPSHOT-RESTORE.md).
 

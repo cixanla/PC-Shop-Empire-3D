@@ -10,7 +10,7 @@ Python 3 ve .NET 10 SDK bulunan Mac/Linux/Windows veya bulut işçisinde:
 python3 Tools/run-portable-domain-tests.py
 ```
 
-Araç Unity checkout'u dışında benzersiz sonuç dizini oluşturur; on bir `noEngineReferences` assembly'yi asmdef referans sınırlarını koruyarak derler. `portable-domain-tests.json` içindeki 38 test/destek dosyası en az 525 test üretmelidir; sıfır/eksik/atlanan/başarısız test veya koşu sırasında kaynak değişikliği başarı sayılmaz. TRX ve kaynak SHA makbuzu sonuç dizininde bulunur. Test kümesine ekleme/çıkarma açık manifest değişikliğidir; Unity bağımlılığı eklenen bir fixture sessizce atlanmaz.
+Araç Unity checkout'u dışında benzersiz sonuç dizini oluşturur; on bir `noEngineReferences` assembly'yi asmdef referans sınırlarını koruyarak derler. `portable-domain-tests.json` içindeki 39 test/destek dosyası en az 544 test üretmelidir; sıfır/eksik/atlanan/başarısız test veya koşu sırasında kaynak değişikliği başarı sayılmaz. TRX ve kaynak SHA makbuzu sonuç dizininde bulunur. Test kümesine ekleme/çıkarma açık manifest değişikliğidir; Unity bağımlılığı eklenen bir fixture sessizce atlanmaz.
 
 Beş dakikalık süre sınırında yalnız kendi başlattığı süreç ağacını kapatır; derleyici sunucuları devre dışıdır. `--output` ile yeni ve checkout dışındaki bir dizin belirtilebilir. Unity Editor, PlayMode, native grafik veya Windows ürün kabulü yerine geçmez. Ayrıntı: [bulutta devam sözleşmesi](../Docs/CLOUD-CONTINUITY.md).
 

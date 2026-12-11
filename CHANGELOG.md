@@ -6,6 +6,8 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- Issue #149 ile müşteri ziyaretleri ve danışmanlık geçmişi dosyadan geri yükleniyor. Teslim edilmiş, vazgeçilmiş ve süresi dolmuş ziyaretler kapanmış kalıyor. Yeni talep, yüklenen oturuma ait görüşmeyi kullanabiliyor. [Kayıt biçimi ve doğrulama](Docs/ADR-0079-CUSTOMER-VISIT-SNAPSHOT.md). [Tam doğrulama](Docs/Evidence/CUSTOMER-VISIT-SNAPSHOT-2026-12-11.md).
+
 - Issue #147: canlı stok ve terminal geçmişi yakalayan sürümlü Inventory snapshot ve ayrı candidate restore eklendi. Canonical owner/capability/receipt grafiği, frozen maliyet, exact revision/replay ve tüketilmiş kimlik koruması geri kuruluyor. İki bağımsız inceleme bulgusu regresyonla kapatıldı. Yeni Unity hedefli 20/20 ve yerel portable 525/525 geçti; tam EditMode 931/931, hedefli PlayMode 2/2 ve Linux/Windows portable ayrı ayrı 525/525 geçti. [ADR-0078](Docs/ADR-0078-INVENTORY-SNAPSHOT-RESTORE.md). Bütün oyun oturumu yükleme ve UI sonraki katmandır.
 
 - Issue #145: `PSE.Save` sürümlü binary snapshot zarfı, bounded parser/checksum, explicit section/fingerprint sözleşmesi, atomik yerel dosya deposu, previous-good recovery ve revision/hash ile eski yazıcı koruması eklendi. 49 yeni dosya/fault-injection senaryosu; hedefli Unity 49/49, tam EditMode 911/911 ve Linux/Windows portable 505/505 geçti. Bağımsız incelemede bulunan dosya büyümesi sınır hatası kapatıldı. Gerçek oyun oturumu capture/restore ve save UI henüz eklenmedi. [Kanıt ve sınırlar](Docs/Evidence/SAVE-SNAPSHOT-STORE-2026-12-11.md).
