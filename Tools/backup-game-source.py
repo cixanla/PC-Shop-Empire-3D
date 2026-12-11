@@ -101,6 +101,57 @@ def store_and_read_back(gh, tag, asset, directory):
     return result
 
 
+def publish_pending_domain_sources(gh, head):
+    # The uncommitted domain overlay is separate from the encrypted full recovery package.
+    # Include only Unity C# / assembly definitions and the portable test selection.
+    roots = ("Assets/Scripts", "Assets/Tests", "Tools/portable-domain-tests.json")
+    changed = git("diff", "--no-renames", "--name-only", "-z", head, "--", *roots)
+    new = git("ls-files", "--others", "--exclude-standard", "-z", "--", *roots)
+    paths = sorted({name for name in (changed + new).decode().split("\0") if name and
+                    (name == roots[-1] or Path(name).suffix in {".cs", ".asmdef"})})
+    if not paths:
+        return None
+    with tempfile.TemporaryDirectory(prefix="domain-overlay-", dir=SUPPORT) as temp:
+        directory = Path(temp)
+        asset = directory / "domain-overlay.zip"
+        files = {}
+        with zipfile.ZipFile(asset, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for name in paths:
+                source = GAME / name
+                if source.is_symlink() or source.resolve() != source:
+                    raise RuntimeError("Bağlantılı kaynak dosyası bulut paketine eklenemez.")
+                if not source.exists():
+                    files[name] = None
+                    continue
+                content = source.read_bytes()
+                files[name] = hashlib.sha256(content).hexdigest()
+                archive.writestr(name, content)
+            manifest_bytes = json.dumps({"head": head, "files": files}, sort_keys=True).encode()
+            archive.writestr("manifest.json", manifest_bytes)
+        digest = hashlib.sha256(manifest_bytes).hexdigest()
+        state = SUPPORT / "domain-overlay.json"
+        if state.is_file() and json.loads(state.read_text()).get("digest") == digest:
+            return digest
+        tag = "domain-overlay-" + digest
+        private_release(gh, tag, "Yayımlanmamış oyun kodu " + digest[:12])
+        # ZIP timestamps may differ when retrying after upload. Verify its contents.
+        assets = json.loads(output(gh, "release", "view", tag, "-R", PRIVATE_REPO, "--json", "assets"))["assets"]
+        if not any(row["name"] == asset.name for row in assets):
+            run(gh, "release", "upload", tag, asset, "-R", PRIVATE_REPO)
+        readback = directory / "returned"
+        run(gh, "release", "download", tag, "-R", PRIVATE_REPO, "--pattern", asset.name, "--dir", readback)
+        with zipfile.ZipFile(readback / asset.name) as archive:
+            if archive.read("manifest.json") != manifest_bytes or any(
+                hashlib.sha256(archive.read(path)).hexdigest() != value for path, value in files.items() if value is not None
+            ):
+                raise RuntimeError("Buluttan okunan kaynak değişikliği farklı.")
+        receipt = {"head": head, "digest": digest, "paths": paths}
+        temporary = state.with_suffix(".tmp")
+        temporary.write_text(json.dumps(receipt, indent=2))
+        os.replace(temporary, state)
+        return digest
+
+
 def publish_validation_signal(gh):
     # The validation worker may only use a commit already present on the game remote.
     game_url = "https://github.com/cixanla/PC-Shop-Empire-3D.git"
@@ -120,6 +171,9 @@ def publish_validation_signal(gh):
         raise RuntimeError("Bulut işçisine verilecek yayımlanmış kaynak sürümü bulunamadı.")
     verify_destination(gh)
     signal = {"head": head, "sent": int(datetime.datetime.now(datetime.timezone.utc).timestamp())}
+    overlay = publish_pending_domain_sources(gh, head)
+    if overlay:
+        signal["domain_overlay"] = overlay
     run(gh, "variable", "set", "PCSHOP_GAME_SIGNAL", "--repo", PRIVATE_REPO,
         "--body", json.dumps(signal, separators=(",", ":")))
 
@@ -132,13 +186,17 @@ def receive_cloud_proposals(gh):
     pages = json.loads(output(gh, "api", "--paginate", "--slurp", endpoint))
     for page in pages:
         for artifact in page["artifacts"]:
-            match = re.fullmatch(r"(return|generated|draft)-(?:drill-|offline-)([a-f0-9]{40})", artifact["name"])
-            if not match or artifact["expired"]:
+            pending = re.fullmatch(r"pending-(?:drill-|offline-)([a-f0-9]{64})", artifact["name"])
+            patch = re.fullmatch(r"(return|generated|draft)-(?:drill-|offline-)([a-f0-9]{40})", artifact["name"])
+            if artifact["expired"] or not (pending or patch):
                 continue
-            tested = match.group(1) != "draft"
-            head = match.group(2)
-            names = ({"base.txt", "candidate.patch", "source-receipt.json", "portable-domain.trx", "SHA256SUMS"}
-                     if tested else {"base.txt", "candidate.patch", "receipt.json"})
+            tested = pending is not None or patch.group(1) != "draft"
+            if pending:
+                names = {"pending-manifest.json", "pending-domain/source-receipt.json", "pending-domain/results/portable-domain.trx"}
+            else:
+                head = patch.group(2)
+                names = ({"base.txt", "candidate.patch", "source-receipt.json", "portable-domain.trx", "SHA256SUMS"}
+                         if tested else {"base.txt", "candidate.patch", "receipt.json"})
             artifact_id = int(artifact["id"])
             destination = inbox / str(artifact_id)
             if destination.exists():
@@ -157,11 +215,31 @@ def receive_cloud_proposals(gh):
                 if "sha256:" + sha(archive_path) != artifact["digest"]:
                     raise RuntimeError("Sunucudan indirilen önerinin özeti uyuşmuyor.")
                 with zipfile.ZipFile(archive_path) as archive:
-                    if (collections.Counter(archive.namelist()) != collections.Counter(names)
+                    file_names = [info.filename for info in archive.infolist() if not info.is_dir()]
+                    if (collections.Counter(file_names) != collections.Counter(names)
                             or sum(row.file_size for row in archive.infolist()) > 32 * 1024 * 1024):
                         raise RuntimeError("Bulut dönüş paketi beklenen dosyaları içermiyor.")
                     for name in names:
+                        (stage / name).parent.mkdir(parents=True, exist_ok=True)
                         (stage / name).write_bytes(archive.read(name))
+                if pending:
+                    manifest_path = stage / "pending-manifest.json"
+                    record = json.loads(manifest_path.read_bytes())
+                    receipt = json.loads((stage / "pending-domain/source-receipt.json").read_bytes())
+                    counts = ET.parse(stage / "pending-domain/results/portable-domain.trx").find(".//{*}Counters").attrib
+                    if (sha(manifest_path) != pending.group(1) or receipt["source_commit"] != record["head"] or
+                            not int(counts["total"]) == int(counts["passed"]) == int(counts["executed"]) > 0):
+                        raise RuntimeError("Bekleyen oyun kaynağının bulut test sonucu doğrulanamadı.")
+                    for name, digest in record["files"].items():
+                        if name in receipt["source_sha256"] and receipt["source_sha256"][name] != digest:
+                            raise RuntimeError("Test edilen dosyanın içeriği Mac sürümünden farklı.")
+                    result = {"artifact": artifact_id, "run": run_id, "base": record["head"],
+                              "domain_overlay": pending.group(1), "passed": int(counts["passed"]),
+                              "archive_digest": artifact["digest"]}
+                    (stage / "readback.json").write_text(json.dumps(result, indent=2))
+                    os.rename(stage, destination)
+                    print("Yayımlanmamış oyun kodunun bulut test sonucu alındı", json.dumps(result), flush=True)
+                    continue
                 if (stage / "base.txt").read_text().strip() != head:
                     raise RuntimeError("Bulut önerisinin taban sürümü farklı.")
                 digest = sha(stage / "candidate.patch")

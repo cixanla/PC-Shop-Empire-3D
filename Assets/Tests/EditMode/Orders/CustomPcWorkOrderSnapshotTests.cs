@@ -180,6 +180,33 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
             Assert.That(quotes.Inventory.Revision, Is.EqualTo(revision));
         }
 
+        [Test]
+        public void EmptyKitBindsOnlyBinsManagedAtSaveTime()
+        {
+            var fixture = new Fixture();
+            var authority = fixture.Creation.Authority;
+            var floor = Id<ContainerIdScope>("floor");
+            var hands = Id<ContainerIdScope>("hands");
+            var bin = Id<ContainerIdScope>("kit");
+            var spare = Id<ContainerIdScope>("spare");
+            Ok(authority.Inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(floor, InventoryContainerKind.WorldFloor, 10))));
+            Ok(authority.Inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(hands, InventoryContainerKind.ActorHands, 1))));
+            foreach (var id in new[] { bin, spare })
+                Ok(authority.Inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(id, InventoryContainerKind.BuildKit, 1))));
+            var kit = Require(CustomPcBuildKitAuthority.Create(authority, floor, hands, bin));
+            var bytes = Require(kit.CaptureSnapshot());
+            var quotes = fixture.LoadQuoteOwners();
+            var bench = Require(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { Require(authority.CaptureSnapshot()) }))
+                [authority.WorkbenchContainerId].Authority;
+            Require(quotes.Inventory.ClaimManagedSerializedTransferContainer(spare));
+            OperationResult<CustomPcBuildKitAuthority> Load(StableId<ContainerIdScope> slot) =>
+                CustomPcBuildKitAuthority.RestoreSnapshot(bench, floor, hands, new[] { slot },
+                    Array.Empty<StableId<ContainerIdScope>>(), bytes);
+            Assert.That(Load(spare).IsFailure, Is.True);
+            Assert.That(Require(Load(bin)).Revision, Is.Zero);
+            Assert.That(Load(bin).IsFailure, Is.True);
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void HeldOrStagedPartResumesOnlyFromItsLoadedReceipt(bool staged)
