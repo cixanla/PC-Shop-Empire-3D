@@ -16,7 +16,14 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 Önceki Codex görevlerindeki tam kullanıcı/Codex yazışmaları veya tarihsel dosya değişiklikleri gerektiğinde `Docs/CodexHistory/README.md` indeksinden bulunur. Normal geliştirme yalnız `PC Shop Empire 3D — ANA GÖREV` adlı tek Codex görevi üzerinden sürdürülür.
 
-### Güncel checkpoint — Issue #141 başlangıç düzeltmesi; Issue #143 sırada
+### Güncel checkpoint — Issue #143 Inventory terminal tüketim temeli
+
+- Çalışma dalı `codex/issue143-custom-pc-settlement`; Issue #143 `In Progress`. [Yeni kanıt ve kalan işler](Evidence/INVENTORY-TERMINAL-CONSUMPTION-2026-12-11.md).
+- Inventory plan/commit, dondurulmuş item/reservation + custody geçmişi, kimliklerin yeniden kullanımını engelleyen indeksler, aktif tezgâh/kit bırakma ve ayrı canlı/tarihsel sahiplik kontrolleri uygulandı. 20 yeni test dahil portable 456/456 ve tam Unity EditMode 842/842 geçti.
+- Henüz gameplay caller yok. Orders/Assembly/Quality/Fulfillment kapanış entegrasyonu ve shared ledger tahsilatı tamamlanmadan bu API oyuncu akışından çağrılmayacak. Mevcut üst katman invariant'ları canlı stoğu bekler; yalnız Inventory invariant'larının terminal geçerliliği burada kanıtlandı.
+- Yeni ürün sırası: üst katman tarihçesi → tek atomik exact-quote tahsilatı → görünür ödeme özeti → gerçek save/load. Önceki #141 kabul sonuçları kendi source'una aittir.
+
+### Önceki checkpoint — Issue #141 başlangıç düzeltmesi
 
 - Branch `codex/issue141-dispatch-bound-customer-handover`, oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d`, draft PR [#142](https://github.com/cixanla/PC-Shop-Empire-3D/pull/142), parent draft PR #140.
 - Native başlangıç hatasının kökü odaksız sanal klavyenin devre dışı kalmasıdır. Yalnız smoke-owned aygıt layout'ları background input alır; normal oyuncu odak koruması ve motor pitch davranışı değişmez.

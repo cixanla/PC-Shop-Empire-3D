@@ -418,6 +418,10 @@ namespace PCShopEmpire3D.Inventory
 
     public static class InventoryFailures
     {
+        public static readonly Failure WorkOrderConsumptionInvalid =
+            Failure.FromCode("inventory.work-order-consumption.invalid");
+        public static readonly Failure WorkOrderConsumptionStale =
+            Failure.FromCode("inventory.work-order-consumption.stale");
         public static readonly Failure MissingCatalog = Failure.FromCode("inventory.catalog.missing");
         public static readonly Failure InvalidContainerId = Failure.FromCode("inventory.container-id.invalid");
         public static readonly Failure InvalidContainerKind = Failure.FromCode("inventory.container-kind.invalid");

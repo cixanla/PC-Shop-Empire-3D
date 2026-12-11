@@ -40,11 +40,12 @@
     "Assets/Tests/EditMode/Inventory/InventoryAuthorityTests.cs",
     "Assets/Tests/EditMode/Inventory/InventoryIntakeTests.cs",
     "Assets/Tests/EditMode/Inventory/InventorySerializedTransferPlanTests.cs",
+    "Assets/Tests/EditMode/Inventory/InventoryWorkOrderConsumptionTests.cs",
     "Assets/Tests/EditMode/Orders/PurchaseOrderAuthorityTests.cs",
     "Assets/Tests/EditMode/Retail/CustomerOfferDecisionEvaluatorTests.cs",
     "Assets/Tests/EditMode/Retail/RetailBasketAuthorityTests.cs",
     "Assets/Tests/EditMode/Retail/RetailCheckoutAuthorityTests.cs",
     "Assets/Tests/EditMode/Retail/ShelfOfferAuthorityTests.cs"
   ],
-  "minimum_test_count": 436
+  "minimum_test_count": 456
 }

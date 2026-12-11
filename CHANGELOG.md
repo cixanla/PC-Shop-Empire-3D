@@ -6,6 +6,8 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- Issue #143 için Inventory terminal tüketim planı, dondurulmuş custody geçmişi, item/reservation kimlik koruması ve aktif tezgâh/kit serbest bırakma eklendi. 20 yeni test dahil portable 456/456 ve tam Unity EditMode 842/842; gameplay tahsilatı ve üst katman kapanışı henüz bağlı değil. [Kanıt ve sınırlar](Docs/Evidence/INVENTORY-TERMINAL-CONSUMPTION-2026-12-11.md).
+
 - Native başlangıç `work-ticket-missing` tanısında odaksız sanal klavyenin kapanması doğrulandı; yalnız smoke aygıtları için background layout eklendi. Hedefli `8/8`, tam `822/822 + 198/198`, universal Mac ve üç native koşu geçti. [Kanıt](Docs/Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md).
 - 10 domain assembly ve 436 mevcut testi Unity lisansı olmadan çalıştıran bounded portable doğrulama aracı; exact-head Linux/Windows GitHub CI, kaynak makbuzu/geri okuma, minimum test sayısı ve süreç sonlandırma sınırları eklendi.
 - Tam güncel Goal, bulutta devam sözleşmesi ve proje içi ajan doğrulama yeteneği sürümlendi. Eski proje/remote görünürlüğü yönlendirmeleri düzeltildi. Issue #143 ve ADR-0076 tahsilat/terminal stok için hazırlandı; save/load uygulanmış sayılmaz.

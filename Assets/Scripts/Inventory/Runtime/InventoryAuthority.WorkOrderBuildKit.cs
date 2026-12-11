@@ -1062,8 +1062,16 @@ namespace PCShopEmpire3D.Inventory
         }
 
         private bool OwnsWorkOrderBuildKitRegistration(
-            InventorySerializedReservationWorkOrderBuildKitRegistration registration)
+            InventorySerializedReservationWorkOrderBuildKitRegistration registration,
+            InventoryWorkOrderConsumedLine terminalLine = null)
         {
+            bool terminal = terminalLine != null;
+            if (terminal && (!ReferenceEquals(terminalLine.Registration, registration) ||
+                             !terminalLine.MatchesCapturedEvidence()))
+            {
+                return false;
+            }
+
             InventorySerializedReservationWorkOrderBuildKitReceipt pickup =
                 registration?.PickupReceipt;
             if (pickup == null ||
@@ -1083,13 +1091,15 @@ namespace PCShopEmpire3D.Inventory
                 pickup.SourceContainerId == pickup.HandsContainerId ||
                 pickup.SourceContainerId == pickup.BuildKitContainerId ||
                 pickup.HandsContainerId == pickup.BuildKitContainerId ||
-                !OwnsSerializedReservationWorkOrderAllocation(pickup.Allocation) ||
+                !(terminal
+                    ? OwnsSerializedReservationWorkOrderAllocationRecord(pickup.Allocation)
+                    : OwnsSerializedReservationWorkOrderAllocation(pickup.Allocation)) ||
                 !_containers.TryGetValue(
                     pickup.SourceContainerId,
                     out InventoryContainerDefinition source) ||
                 source.Kind != InventoryContainerKind.WorldFloor ||
-                _managedSerializedTransferContainers.ContainsKey(
-                    pickup.SourceContainerId) ||
+                (!terminal && _managedSerializedTransferContainers.ContainsKey(
+                    pickup.SourceContainerId)) ||
                 !_containers.TryGetValue(
                     pickup.HandsContainerId,
                     out InventoryContainerDefinition hands) ||
@@ -1100,16 +1110,16 @@ namespace PCShopEmpire3D.Inventory
                     out InventoryContainerDefinition buildKit) ||
                 buildKit.Kind != InventoryContainerKind.BuildKit ||
                 buildKit.UnitCapacity != 1 ||
-                !ValidateSerializedTransferAccess(
+                (terminal
+                    ? !OwnsHistoricalBuildKitTransferAccess(pickup.BuildKitContainerId, pickup.BuildKitAccess)
+                    : !ValidateSerializedTransferAccess(
                         pickup.HandsContainerId,
                         pickup.BuildKitContainerId,
-                        pickup.BuildKitAccess).IsNone ||
-                !_items.TryGetValue(
-                    pickup.ItemId,
+                        pickup.BuildKitAccess).IsNone) ||
+                !TryGetWorkOrderRegistrationItem(pickup.ItemId, terminalLine,
                     out InventoryItemRecord item) ||
                 item.ProductId != pickup.ProductId ||
-                !_reservations.TryGetValue(
-                    pickup.ReservationId,
+                !TryGetWorkOrderRegistrationReservation(pickup.ReservationId, terminalLine,
                     out InventoryReservation reservation) ||
                 reservation.TargetKind != InventoryReservationTargetKind.SerializedItem ||
                 reservation.ItemId != pickup.ItemId ||
@@ -1125,12 +1135,9 @@ namespace PCShopEmpire3D.Inventory
                 !_serializedReservationWorkOrderBuildKitsByItem.TryGetValue(
                     pickup.ItemId,
                     out InventorySerializedReservationWorkOrderBuildKitRegistration byItem) ||
-                !_serializedReservationWorkOrderBuildKitsByContainer.TryGetValue(
-                    pickup.BuildKitContainerId,
-                    out InventorySerializedReservationWorkOrderBuildKitRegistration byContainer) ||
                 !ReferenceEquals(registration, byOperation) ||
                 !ReferenceEquals(registration, byItem) ||
-                !ReferenceEquals(registration, byContainer))
+                !HasWorkOrderBuildKitContainerBinding(registration, terminal))
             {
                 return false;
             }
@@ -1189,16 +1196,18 @@ namespace PCShopEmpire3D.Inventory
                     handoff.WorkbenchContainerId,
                     out InventorySerializedTransferAccess workbenchAccess) ||
                 !ReferenceEquals(workbenchAccess, handoff.AssemblyAccess) ||
-                !ValidateSerializedTransferAccess(
+                (terminal
+                    ? !OwnsHistoricalBuildKitTransferAccess(handoff.WorkbenchContainerId, handoff.AssemblyAccess)
+                    : !ValidateSerializedTransferAccess(
                         pickup.HandsContainerId,
                         handoff.WorkbenchContainerId,
-                        handoff.AssemblyAccess).IsNone ||
+                        handoff.AssemblyAccess).IsNone) ||
                 !_serializedReservationWorkOrderBuildKitAssemblyHandoffsByOperation.TryGetValue(
                     handoff.OperationId,
                     out InventorySerializedReservationWorkOrderBuildKitRegistration
                         byAssemblyOperation) ||
                 !ReferenceEquals(registration, byAssemblyOperation) ||
-                GetContainerLoadUnsafe(pickup.BuildKitContainerId) != 0)
+                (!terminal && GetContainerLoadUnsafe(pickup.BuildKitContainerId) != 0))
             {
                 return false;
             }
@@ -1247,7 +1256,8 @@ namespace PCShopEmpire3D.Inventory
         {
             int count = _serializedReservationWorkOrderBuildKitsByOperation.Count;
             if (_serializedReservationWorkOrderBuildKitsByItem.Count != count ||
-                _serializedReservationWorkOrderBuildKitsByContainer.Count != count)
+                _serializedReservationWorkOrderBuildKitsByContainer.Count !=
+                    count - _consumedWorkOrderItems.Count)
             {
                 return false;
             }
@@ -1257,7 +1267,7 @@ namespace PCShopEmpire3D.Inventory
             foreach (InventorySerializedReservationWorkOrderBuildKitRegistration registration in
                      _serializedReservationWorkOrderBuildKitsByOperation.Values)
             {
-                if (!OwnsWorkOrderBuildKitRegistration(registration))
+                if (!OwnsWorkOrderBuildKitRegistrationHistory(registration))
                 {
                     return false;
                 }

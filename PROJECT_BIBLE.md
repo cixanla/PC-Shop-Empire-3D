@@ -5,9 +5,17 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığının 436 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığının 456 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
-## Güncel geliştirme checkpoint'i — Issue #141 r69 ve başlangıç düzeltmesi
+## Güncel geliştirme checkpoint'i — Issue #143 stok kapanışı temeli
+
+`codex/issue143-custom-pc-settlement` dalında Inventory'nin terminal tüketim planı ve değişmez geçmiş makbuzu eklendi. Tam allocation tek revision ile kapanır; stok ve rezervasyon kimlikleri yeniden kullanıma kapatılır. İş/kit tarihçesi korunurken aktif tezgâh ve kit bağlantıları serbest kalır. Canlı işlem yetkisi kapalı kalır; genel managed-claim tüketimine izin verilmez.
+
+20 yeni Inventory senaryosu dahil taşınabilir testler **456/456**, tam Unity EditMode **842/842** geçti. Paralel incelemede bulunan yanlış satır/custody eşleştirmesi, null transfer geçmişi ve kaynak/eller kabının sonradan yetkilendirilmesi hataları testlerle kapatıldı. [Kapsam ve kanıt](Docs/Evidence/INVENTORY-TERMINAL-CONSUMPTION-2026-12-11.md).
+
+Bu API henüz oyuncu tahsilatına bağlanmadı. Sonraki kritik iş, Orders/Assembly/Quality/Fulfillment geçmişini terminal kanıta bağlamak ve mevcut tek ledger üzerinden exact-quote tahsilatı atomik tamamlamaktır. UI ödeme özeti ve oyun save/load hâlâ açıktır; Issue #143 kapatılmadı. Önceki Mac native/build sonuçları aşağıdaki source'a aittir ve bu yeni değişiklik için yeniden çalışmış sayılmaz.
+
+## Önceki geliştirme checkpoint'i — Issue #141 r69 ve başlangıç düzeltmesi
 
 Mühürlü özel PC paketi dispatch alanından alınır, müşteri dosyası incelenir ve ikinci etkileşimle doğru müşteriye teslim edilir. `CustomPcDeliveryAuthority`, aynı paket/müşteri/iş zincirine bağlı değişmez terminal kayıt üretir. Yanlış müşteri, tekrar teslim, eski revision, geçersiz fiziksel poz ve işlem kimliği çakışması durumu bozmadan reddedilir.
 
