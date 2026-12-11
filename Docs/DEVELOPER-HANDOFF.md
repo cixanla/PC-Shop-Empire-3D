@@ -16,7 +16,13 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 Önceki Codex görevlerindeki tam kullanıcı/Codex yazışmaları veya tarihsel dosya değişiklikleri gerektiğinde `Docs/CodexHistory/README.md` indeksinden bulunur. Normal geliştirme yalnız `PC Shop Empire 3D — ANA GÖREV` adlı tek Codex görevi üzerinden sürdürülür.
 
-### Güncel uygulama — Issue #151 özel PC teklif kaydı
+### Güncel geliştirme — Issue #153 iş emri ve fiziksel fiş
+
+Oyuncunun özel PC fişi, kayıttan açıldığında aynı teklif ve seri numaralı parçalarla tezgâhına döner. Ödenmiş eski iş ile aynı tezgâhtaki yeni iş birlikte korunur. Mac üzerinde 10 hedefli test ve 972 EditMode testi geçti. Sonraki oynanış bağlantısı, yarım montajın parça konumlarını ve teslim kayıtlarını geri yüklemektir. [Karar ve testler](ADR-0081-CUSTOM-PC-WORK-ORDER-RESTORE.md).
+
+Mac uyurken son gönderilmiş sürüm saatlik sunucu kontrolüne açıktır. Bulutta sınanmış montaj kiti yaması ile üretilen kayıt testi Mac kurtarma dizinine ayrı paketlerde döndü. Kritik devam [Issue #155](https://github.com/cixanla/PC-Shop-Empire-3D/issues/155) ve [bulut dönüş sözleşmesi](CLOUD-CONTINUITY.md).
+
+### Önceki uygulama — Issue #151 özel PC teklif kaydı
 
 Ödeme öncesinde ve sonrasında on parçalı teklif dosyadan doğru stok ve görüşmeye bağlanır. Kaynağın nesneleri ve yanlış ziyaret, revizyon veya maliyet reddedilir. İş emri bağının geri yüklenmesi sıradadır. [Karar kaydı](ADR-0080-CUSTOM-PC-QUOTE-SNAPSHOT.md).
 

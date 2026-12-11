@@ -6,6 +6,8 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- Oyuncunun iş fişi, parçalar stoktan düştükten sonra da yüklenen tezgâh geçmişinde bulunur. Yarım kalmış fiş yazımı aynı stok tahsisinden sürdürülebilir. [Issue #153 doğrulaması](Docs/ADR-0081-CUSTOM-PC-WORK-ORDER-RESTORE.md).
+
 - Issue #151 kapsamında özel PC talebi ve teklif geçmişi yeniden yükleniyor. Canlı ve tüketilmiş rezervasyonlar gerçek dosyayla doğrulandı. [Kayıt sözleşmesi](Docs/ADR-0080-CUSTOM-PC-QUOTE-SNAPSHOT.md).
 
 - Issue #149 ile müşteri ziyaretleri ve danışmanlık geçmişi dosyadan geri yükleniyor. Teslim edilmiş, vazgeçilmiş ve süresi dolmuş ziyaretler kapanmış kalıyor. Yeni talep, yüklenen oturuma ait görüşmeyi kullanabiliyor. [Kayıt biçimi ve doğrulama](Docs/ADR-0079-CUSTOMER-VISIT-SNAPSHOT.md). [Tam doğrulama](Docs/Evidence/CUSTOMER-VISIT-SNAPSHOT-2026-12-11.md).

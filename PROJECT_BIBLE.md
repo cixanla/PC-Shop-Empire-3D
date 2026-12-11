@@ -5,9 +5,13 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığı/kayıt katmanının 544 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığı/kayıt katmanının 553 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
-## Güncel geliştirme — Issue #151 özel PC teklif kaydı
+## Güncel geliştirme — Issue #153 iş emri ve fiziksel fiş
+
+Oyuncunun özel PC fişi, kayıttan açıldığında aynı teklif ve seri numaralı parçalarla tezgâhına döner. Ödenmiş eski iş ile aynı tezgâhtaki yeni iş birlikte korunur. Mac üzerinde 10 hedefli test ve 972 EditMode testi geçti. Sonraki oynanış bağlantısı, yarım montajın parça konumlarını ve teslim kayıtlarını geri yüklemektir. [Karar ve testler](Docs/ADR-0081-CUSTOM-PC-WORK-ORDER-RESTORE.md).
+
+## Önceki geliştirme — Issue #151 özel PC teklif kaydı
 
 Ödeme öncesinde ve sonrasında on parçalı teklif dosyadan doğru stok ve görüşmeye bağlanır. Kaynağın nesneleri ve yanlış ziyaret, revizyon veya maliyet reddedilir. İş emri bağının geri yüklenmesi sıradadır. [Karar kaydı](Docs/ADR-0080-CUSTOM-PC-QUOTE-SNAPSHOT.md).
 

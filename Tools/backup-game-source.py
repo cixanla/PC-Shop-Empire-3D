@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Preserve changed game source and Git history in a verified private release."""
 import argparse
+import collections
 import datetime
 import fcntl
 import hashlib
@@ -12,6 +13,8 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
 
 GAME = Path(__file__).resolve().parents[1]
 PRIVATE_REPO = "cixanla/PC-Shop-Empire-3D-Backup"
@@ -98,6 +101,87 @@ def store_and_read_back(gh, tag, asset, directory):
     return result
 
 
+def publish_validation_signal(gh):
+    # The validation worker may only use a commit already present on the game remote.
+    branch = git("branch", "--show-current").decode().strip()
+    if not branch:
+        return
+    game_url = "https://github.com/cixanla/PC-Shop-Empire-3D.git"
+    ref = "refs/heads/" + branch
+    listing = output("git", "ls-remote", "--refs", game_url, ref).decode().splitlines()
+    matches = [line.split("\t")[0] for line in listing if line.endswith("\t" + ref)]
+    if len(matches) != 1 or not re.fullmatch(r"[a-f0-9]{40}", matches[0]):
+        return
+    verify_destination(gh)
+    signal = {"head": matches[0], "sent": int(datetime.datetime.now(datetime.timezone.utc).timestamp())}
+    run(gh, "variable", "set", "PCSHOP_GAME_SIGNAL", "--repo", PRIVATE_REPO,
+        "--body", json.dumps(signal, separators=(",", ":")))
+
+
+def receive_cloud_proposals(gh):
+    inbox = SUPPORT / "cloud-inbox"
+    inbox.mkdir(exist_ok=True)
+    workflow = ".github/workflows/mac-offline-validation.yml"
+    endpoint = "repos/" + PRIVATE_REPO + "/actions/artifacts?per_page=100"
+    pages = json.loads(output(gh, "api", "--paginate", "--slurp", endpoint))
+    for page in pages:
+        for artifact in page["artifacts"]:
+            match = re.fullmatch(r"(return|generated|draft)-(?:drill-|offline-)([a-f0-9]{40})", artifact["name"])
+            if not match or artifact["expired"]:
+                continue
+            tested = match.group(1) != "draft"
+            head = match.group(2)
+            names = ({"base.txt", "candidate.patch", "source-receipt.json", "portable-domain.trx", "SHA256SUMS"}
+                     if tested else {"base.txt", "candidate.patch", "receipt.json"})
+            artifact_id = int(artifact["id"])
+            destination = inbox / str(artifact_id)
+            if destination.exists():
+                continue
+            run_id = int(artifact["workflow_run"]["id"])
+            status = json.loads(output(gh, "api", f"repos/{PRIVATE_REPO}/actions/runs/{run_id}"))
+            if status["path"] != workflow or status["head_branch"] != "main" or status["conclusion"] != "success":
+                continue
+            if not 0 < artifact["size_in_bytes"] <= 8 * 1024 * 1024:
+                raise RuntimeError("Bulut dönüş paketinin boyutu geçersiz.")
+            with tempfile.TemporaryDirectory(dir=inbox) as temp:
+                stage = Path(temp)
+                archive_path = stage / "return.zip"
+                with archive_path.open("wb") as stream:
+                    run(gh, "api", f"repos/{PRIVATE_REPO}/actions/artifacts/{artifact_id}/zip", stdout=stream)
+                if "sha256:" + sha(archive_path) != artifact["digest"]:
+                    raise RuntimeError("Sunucudan indirilen önerinin özeti uyuşmuyor.")
+                with zipfile.ZipFile(archive_path) as archive:
+                    if (collections.Counter(archive.namelist()) != collections.Counter(names)
+                            or sum(row.file_size for row in archive.infolist()) > 32 * 1024 * 1024):
+                        raise RuntimeError("Bulut dönüş paketi beklenen dosyaları içermiyor.")
+                    for name in names:
+                        (stage / name).write_bytes(archive.read(name))
+                if (stage / "base.txt").read_text().strip() != head:
+                    raise RuntimeError("Bulut önerisinin taban sürümü farklı.")
+                digest = sha(stage / "candidate.patch")
+                result = {"artifact": artifact_id, "run": run_id, "base": head, "patch_sha256": digest,
+                          "archive_digest": artifact["digest"], "tested": tested}
+                if tested:
+                    hashes = {name: sha(stage / name) for name in names - {"SHA256SUMS"}}
+                    expected = sorted(value + "  " + name for name, value in hashes.items())
+                    if sorted((stage / "SHA256SUMS").read_text().splitlines()) != expected:
+                        raise RuntimeError("Bulut çıktılarının içerik doğrulaması başarısız.")
+                    receipt = json.loads((stage / "source-receipt.json").read_text())
+                    counts = ET.parse(stage / "portable-domain.trx").find(".//{*}Counters").attrib
+                    if (receipt["source_commit"] != head or not
+                            (int(counts["total"]) == int(counts["passed"]) == int(counts["executed"]) > 0)):
+                        raise RuntimeError("Bulut sürümü veya test sonucu doğrulanamadı.")
+                    result["passed"] = int(counts["passed"])
+                else:
+                    draft = json.loads((stage / "receipt.json").read_text())
+                    if draft["base"] != head or draft["patch_sha256"] != digest or draft["compiled"] is not False:
+                        raise RuntimeError("Taslak yamanın kaynağı doğrulanamadı.")
+                    result["model"] = draft["model"]
+                (stage / "readback.json").write_text(json.dumps(result, indent=2))
+                os.rename(stage, destination)
+                print("Bulut önerisi incelemeye hazır", json.dumps(result), flush=True)
+
+
 def backup(proposal):
     gh = shutil.which("gh") or str(Path.home() / ".local/bin/gh")
     age = SUPPORT / "bin/age"
@@ -174,4 +258,9 @@ if __name__ == "__main__":
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise SystemExit(0)
-        backup(options.proposal)
+        try:
+            gh = shutil.which("gh") or str(Path.home() / ".local/bin/gh")
+            publish_validation_signal(gh)
+            receive_cloud_proposals(gh)
+        finally:
+            backup(options.proposal)
