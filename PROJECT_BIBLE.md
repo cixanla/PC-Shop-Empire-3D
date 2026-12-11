@@ -7,7 +7,15 @@
 
 Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığının 456 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
-## Güncel geliştirme checkpoint'i — Issue #143 stok kapanışı temeli
+## Güncel geliştirme checkpoint'i — Issue #143 müşteri tahsilatı ve terminal geçmiş
+
+Özel PC müşteriye teslim edildikten sonra aynı teslim noktasında ilk etkileşim kabul edilmiş teklif tutarını gösterir, ikinci etkileşim exact nakit ödemeyi alır. Perakende ve özel PC tek ledger/transaction sırasını paylaşır. On parça ve rezervasyon tek Inventory revision'ı ile tüketilir; montaj terminal kapanır; teklif, iş, kit, montaj, kalite, paket ve teslim geçmişi korunur. Para üstü/kart/borç ayrı kapsamdır.
+
+Ödeme review'ı odak, duraklatma, dolu eller veya Inventory/Economy revision değişiminde sıfırlanır. Aynı işlem tekrar para/stok oluşturmaz. Aynı Inventory için ikinci ledger açılamaz; karışık perakende/özel-PC geçmişi her iki girişte doğrulanır. [Güncel teknik kanıt ve açık kapılar](Docs/Evidence/CUSTOM-PC-CASH-SETTLEMENT-2026-12-11.md).
+
+Güncel kaynak üzerinde tam Mac kapıları doğrulanıyor. Fiziksel Windows, insan girdisi ve kimliği doğrulanmış USB kabulü bu dilimde hâlâ açıktır; Issue #143 tamamlandı sayılmaz. Sıradaki ürün işi gerçek, sürümlü oyun kayıt/yüklemedir. Bulutta çalışan CI, otomatik bilgisayar-kopması kodlama devri değildir.
+
+## Önceki checkpoint — Issue #143 stok kapanışı temeli
 
 `codex/issue143-custom-pc-settlement` dalında Inventory'nin terminal tüketim planı ve değişmez geçmiş makbuzu eklendi. Tam allocation tek revision ile kapanır; stok ve rezervasyon kimlikleri yeniden kullanıma kapatılır. İş/kit tarihçesi korunurken aktif tezgâh ve kit bağlantıları serbest kalır. Canlı işlem yetkisi kapalı kalır; genel managed-claim tüketimine izin verilmez.
 

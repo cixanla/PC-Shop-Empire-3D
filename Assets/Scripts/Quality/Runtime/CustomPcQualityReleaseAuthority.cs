@@ -366,7 +366,8 @@ namespace PCShopEmpire3D.Quality
             PcPowerBudgetSnapshot budget = validationReceipt?.SourcePowerBudget;
             if (workOrder?.Lines == null || electrical == null || budget == null ||
                 workOrder.Lines.Count !=
-                    CustomPcQuoteAuthority.GraphicsFirstGamingLineCount)
+                    CustomPcQuoteAuthority.GraphicsFirstGamingLineCount ||
+                !_workOrders.HasHistoricalSerializedLines(workOrder))
             {
                 return false;
             }
@@ -384,11 +385,6 @@ namespace PCShopEmpire3D.Quality
 
             foreach (CustomPcBuildOrderLineSnapshot line in workOrder.Lines)
             {
-                if (!HasOwnedSerializedReservation(workOrder, line))
-                {
-                    return false;
-                }
-
                 switch (line.ComponentKind)
                 {
                     case PcComponentKind.Motherboard:
@@ -477,27 +473,6 @@ namespace PCShopEmpire3D.Quality
 
             return motherboard && processor && memory && storage && cooler &&
                    graphics && powerSupply && atx24 && eps12v && pcie;
-        }
-
-        private bool HasOwnedSerializedReservation(
-            CustomPcBuildOrderRecord workOrder,
-            CustomPcBuildOrderLineSnapshot line)
-        {
-            return line != null && !line.LineId.IsEmpty &&
-                   !line.ProductId.IsEmpty && !line.ItemId.IsEmpty &&
-                   !line.ReservationId.IsEmpty &&
-                   _workOrders.Inventory.TryGetSerializedItem(
-                       line.ItemId,
-                       out InventoryItemRecord item) &&
-                   item.ProductId == line.ProductId &&
-                   _workOrders.Inventory.TryGetReservation(
-                       line.ReservationId,
-                       out InventoryReservation reservation) &&
-                   reservation.TargetKind ==
-                       InventoryReservationTargetKind.SerializedItem &&
-                   reservation.ItemId == line.ItemId &&
-                   reservation.ClaimId == workOrder.InventoryClaimId &&
-                   reservation.Quantity == 1;
         }
 
         private static bool MatchesLine(

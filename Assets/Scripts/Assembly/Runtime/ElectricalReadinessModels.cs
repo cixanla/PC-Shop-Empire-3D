@@ -123,6 +123,37 @@ namespace PCShopEmpire3D.Assembly
         public long Eps12vPowerCableRevision { get; }
 
         public long PcieGpuPowerCableRevision { get; }
+
+        internal bool HasSameStateAs(ElectricalReadinessSnapshot other)
+        {
+            return other != null &&
+                   System.Collections.Generic.EqualityComparer<StableId<PcBuildIdScope>>.Default.Equals(BuildId, other.BuildId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ChassisIdScope>>.Default.Equals(ChassisId, other.ChassisId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(MotherboardItemId, other.MotherboardItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(ProcessorItemId, other.ProcessorItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(MemoryItemId, other.MemoryItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(StorageItemId, other.StorageItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(ProcessorCoolerItemId, other.ProcessorCoolerItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(GraphicsCardItemId, other.GraphicsCardItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(PowerSupplyItemId, other.PowerSupplyItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(Atx24PowerCableItemId, other.Atx24PowerCableItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(Eps12vPowerCableItemId, other.Eps12vPowerCableItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(PcieGpuPowerCableItemId, other.PcieGpuPowerCableItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(MotherboardSecureOperationId, other.MotherboardSecureOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(ProcessorRetainOperationId, other.ProcessorRetainOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(MemoryRetainOperationId, other.MemoryRetainOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(StorageSecureOperationId, other.StorageSecureOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(ProcessorCoolerRetainOperationId, other.ProcessorCoolerRetainOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(GraphicsCardRetainOperationId, other.GraphicsCardRetainOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(PowerSupplyRetainOperationId, other.PowerSupplyRetainOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(Atx24RouteOperationId, other.Atx24RouteOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(Eps12vRouteOperationId, other.Eps12vRouteOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(PcieGpuRouteOperationId, other.PcieGpuRouteOperationId) &&
+                   System.Collections.Generic.EqualityComparer<long>.Default.Equals(AssemblyRevision, other.AssemblyRevision) &&
+                   System.Collections.Generic.EqualityComparer<long>.Default.Equals(Atx24PowerCableRevision, other.Atx24PowerCableRevision) &&
+                   System.Collections.Generic.EqualityComparer<long>.Default.Equals(Eps12vPowerCableRevision, other.Eps12vPowerCableRevision) &&
+                   System.Collections.Generic.EqualityComparer<long>.Default.Equals(PcieGpuPowerCableRevision, other.PcieGpuPowerCableRevision);
+        }
     }
 
     public static class ElectricalReadinessFailures

@@ -387,6 +387,86 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(session.AssemblyBuild.Revision,
                 Is.EqualTo(assemblyRevision));
             Assert.That(session.ValidateInvariants().IsSuccess, Is.True);
+
+            // Review is a separate action after physical handover; held input cannot pay.
+            Assert.That(handover.PromptText, Does.Contain("TAHSİLAT TUTARINI İNCELE"));
+            InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(Key.E));
+            InputSystem.Update();
+            handover.ProcessInputFrame();
+            handover.ProcessInputFrame();
+            yield return null;
+            yield return null;
+            Assert.That(handover.IsReviewingPayment, Is.True);
+            Assert.That(session.TryGetPrototypeCustomPcSettlement(out _), Is.False);
+            InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            InputSystem.Update();
+            yield return null;
+            Assert.That(handover.PromptText, Does.Contain("NAKİT TAHSİL ET"));
+            marker.PlayerMotor.SetPaused(true);
+            handover.ProcessInputFrame();
+            Assert.That(handover.IsReviewingPayment, Is.False);
+            marker.PlayerMotor.SetPaused(false);
+            yield return null;
+            PressInteract(keyboard, handover.ProcessInputFrame);
+            yield return null;
+            MovePlayerAndAim(marker, marker.PlayerMotor.transform.position,
+                marker.PlayerMotor.transform.position + Vector3.forward * 3f);
+            handover.ProcessInputFrame();
+            Assert.That(handover.IsReviewingPayment, Is.False);
+            Assert.That(session.TryGetPrototypeCustomPcSettlement(out _), Is.False);
+            MovePlayerToFixedStation(marker, handover.transform, handover.InteractionCollider, 1.45f);
+            yield return null;
+            PressInteract(keyboard, handover.ProcessInputFrame);
+            yield return null;
+            var looseBox = Object.FindObjectsByType<PhysicalItemProjection>(FindObjectsSortMode.None)
+                .Single(item => item.CarryProfile == PhysicalCarryProfile.LargeBox);
+            Require(marker.PlayerCarry.TryPickup(looseBox));
+            handover.ProcessInputFrame();
+            Assert.That(handover.IsReviewingPayment, Is.False);
+            Assert.That(handover.PromptText, Does.Contain("ELLERİNİ BOŞALT"));
+            Require(marker.PlayerCarry.TryLoadHeldItem(marker.TransportCart));
+            yield return null;
+
+            // A retail posting between review and confirmation invalidates the old review.
+            Require(session.AcceptArrivedDelivery());
+            Require(session.TransferItem(session.ShelfContainerId));
+            Require(session.PublishShelfOffer());
+            Require(session.ReservePrototypeCustomerBasket());
+            Require(session.BeginPrototypeCheckout());
+            PressInteract(keyboard, handover.ProcessInputFrame);
+            yield return null;
+            Assert.That(handover.IsReviewingPayment, Is.True);
+            Require(session.SettlePrototypeCashCheckout());
+            long beforePayment = session.Inventory.Revision;
+            int itemsBeforePayment = session.Inventory.SerializedItemCount;
+            PressGamepadInteract(gamepad, handover.ProcessInputFrame);
+            yield return null;
+            Assert.That(session.TryGetPrototypeCustomPcSettlement(out _), Is.False);
+            Assert.That(handover.IsReviewingPayment, Is.True, "Stale confirm may only open a fresh review");
+            Assert.That(session.Inventory.Revision, Is.EqualTo(beforePayment));
+            PressGamepadInteract(gamepad, handover.ProcessInputFrame);
+            yield return null;
+            Assert.That(session.TryGetPrototypeCustomPcSettlement(out var payment), Is.True, handover.LastFailureCode);
+            Assert.That(payment.Delivery, Is.SameAs(delivery));
+            Assert.That(payment.GrossMinorUnits,
+                Is.EqualTo(package.SourceQualityReleaseReceipt.WorkOrder.SourceQuote.TotalPrice.MinorUnits));
+            Assert.That(session.Inventory.Revision, Is.EqualTo(beforePayment + 1));
+            Assert.That(session.Inventory.SerializedItemCount, Is.EqualTo(itemsBeforePayment - 10));
+            Assert.That(session.CheckoutSettlements.TotalSettlementCount, Is.EqualTo(2));
+            Assert.That(session.CheckoutSettlements.CustomPcSettlementCount, Is.EqualTo(1));
+            Assert.That(session.CheckoutSettlements.TransactionCount, Is.EqualTo(2));
+            Assert.That(session.AssemblyBuild.IsTerminalClosed, Is.True);
+            Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(assemblyRevision));
+            Assert.That(handover.IsPaid, Is.True);
+            Assert.That(handover.StatusText.text, Does.Contain("NAKİT ALINDI"));
+            Assert.That(marker.StockFlow.EconomyStatusText, Does.Contain("NAKİT +"));
+            Assert.That(session.SettlePrototypeCustomPcCash(payment.ExpectedEconomyRevision, payment.PaidAt).Value,
+                Is.SameAs(payment));
+            PressInteract(keyboard, handover.ProcessInputFrame);
+            yield return null;
+            Assert.That(session.Inventory.Revision, Is.EqualTo(beforePayment + 1));
+            Assert.That(session.CheckoutSettlements.TransactionCount, Is.EqualTo(2));
+            Assert.That(session.ValidateInvariants().IsSuccess, Is.True);
         }
 
         [UnityTest]

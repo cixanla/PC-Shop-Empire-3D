@@ -360,7 +360,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesSeatProcessorCooler(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesSeatProcessorCooler(
                         itemId,
                         slotId,
                         orientation,
@@ -485,7 +486,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesRetainProcessorCooler(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesRetainProcessorCooler(
                         itemId,
                         slotId,
                         bracketId,
@@ -552,7 +554,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesUnretainProcessorCooler(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesUnretainProcessorCooler(
                         itemId,
                         slotId,
                         bracketId,
@@ -618,7 +621,8 @@ namespace PCShopEmpire3D.Assembly
 
             if (_receipts.TryGetValue(operationId, out AssemblyOperationReceipt replay))
             {
-                return replay.MatchesRemoveProcessorCooler(
+                return (!IsTerminalClosed || ValidateInvariants().IsSuccess) &&
+                       replay.MatchesRemoveProcessorCooler(
                         itemId,
                         slotId,
                         sourceProcessorCoolerSeatOperationId,
@@ -1159,7 +1163,7 @@ namespace PCShopEmpire3D.Assembly
                 _processorCoolerSeatedByOperationId.IsEmpty ||
                 _processorCoolerTimState !=
                     ProcessorCoolerTimState.AppliedConsumed ||
-                !_inventory.TryGetSerializedItem(
+                !TryGetHistoricalAssemblyItem(
                     _processorCoolerItemId,
                     out InventoryItemRecord coolerItem) ||
                 coolerItem.ProductId != _processorCoolerProductId ||
@@ -1273,7 +1277,7 @@ namespace PCShopEmpire3D.Assembly
         private bool HasConsumedProcessorCoolerTim(
             StableId<ItemInstanceIdScope> itemId)
         {
-            return _inventory.TryGetSerializedItem(
+            return TryGetHistoricalAssemblyItem(
                        itemId,
                        out InventoryItemRecord item) &&
                    (item.StateFlags &

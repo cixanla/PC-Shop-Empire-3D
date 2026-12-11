@@ -2007,7 +2007,7 @@ namespace PCShopEmpire3D.Orders
                     CustomPcWorkOrderFailures.BuildKitOperationInvalid);
             }
 
-            if (!_workOrders.TryGetOwnedInventoryAllocation(
+            if (!_workOrders.TryGetOwnedInventoryAllocationHistory(
                     workOrder,
                     out InventorySerializedReservationWorkOrderAllocationReceipt allocation))
             {
@@ -2108,6 +2108,9 @@ namespace PCShopEmpire3D.Orders
                     : OperationResult<CustomPcBuildKitReceipt>.Fail(
                         CustomPcWorkOrderFailures.BuildKitIdentityConflict);
             }
+
+            if (!_workOrders.TryGetOwnedInventoryAllocation(workOrder, out allocation))
+                return OperationResult<CustomPcBuildKitReceipt>.Fail(CustomPcWorkOrderFailures.BuildKitWorkOrderInvalid);
 
             var orderComponentKey = new CustomPcBuildKitOrderComponentKey(
                 workOrder.Id,
@@ -3063,7 +3066,7 @@ namespace PCShopEmpire3D.Orders
                 pickup.Stage != expectedPickupStage ||
                 pickup.InventoryAppliedRevision !=
                     registration.InventoryPickupReceipt?.AppliedRevision ||
-                !_workOrders.TryGetOwnedInventoryAllocation(
+                !_workOrders.TryGetOwnedInventoryAllocationHistory(
                     pickup.BuildOrder,
                     out InventorySerializedReservationWorkOrderAllocationReceipt allocation) ||
                 !MatchesInventoryReceiptIdentity(
@@ -3071,7 +3074,7 @@ namespace PCShopEmpire3D.Orders
                     allocation,
                     expectedBuildKitAccess,
                     pickup) ||
-                !_inventory.OwnsWorkOrderBuildKitReceipt(
+                !_inventory.OwnsWorkOrderBuildKitReceiptHistory(
                     registration.InventoryPickupReceipt) ||
                 !_registrationsByOperation.TryGetValue(
                     pickup.OperationId,
@@ -3260,7 +3263,7 @@ namespace PCShopEmpire3D.Orders
                     allocation,
                     expectedBuildKitAccess,
                     placement) &&
-                _inventory.OwnsWorkOrderBuildKitReceipt(
+                _inventory.OwnsWorkOrderBuildKitReceiptHistory(
                     registration.InventoryPlacementReceipt);
             if (!placementIsOwned)
             {
@@ -3318,7 +3321,7 @@ namespace PCShopEmpire3D.Orders
                        handoff.OperationId,
                        out CustomPcBuildKitRegistration byAssemblyOperation) &&
                    ReferenceEquals(registration, byAssemblyOperation) &&
-                   _inventory.OwnsWorkOrderBuildKitAssemblyHandoffReceipt(
+                   _inventory.OwnsWorkOrderBuildKitAssemblyHandoffReceiptHistory(
                        inventoryHandoff);
         }
 

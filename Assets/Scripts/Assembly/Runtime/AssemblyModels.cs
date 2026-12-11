@@ -1308,10 +1308,73 @@ namespace PCShopEmpire3D.Assembly
         public PowerSupplyMountOrientation PowerSupplyMountOrientation { get; }
 
         public long Revision { get; }
+
+        internal bool HasSameStateAs(AssemblyBuildSnapshot other)
+        {
+            return other != null &&
+                   System.Collections.Generic.EqualityComparer<StableId<PcBuildIdScope>>.Default.Equals(BuildId, other.BuildId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ChassisIdScope>>.Default.Equals(ChassisId, other.ChassisId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblySlotIdScope>>.Default.Equals(MotherboardSlotId, other.MotherboardSlotId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyFastenerIdScope>>.Default.Equals(MotherboardFastenerId, other.MotherboardFastenerId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ContainerIdScope>>.Default.Equals(HandsContainerId, other.HandsContainerId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ContainerIdScope>>.Default.Equals(WorkbenchContainerId, other.WorkbenchContainerId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblySlotIdScope>>.Default.Equals(ProcessorSlotId, other.ProcessorSlotId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyRetentionIdScope>>.Default.Equals(ProcessorRetentionId, other.ProcessorRetentionId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ContainerIdScope>>.Default.Equals(ProcessorSocketContainerId, other.ProcessorSocketContainerId) &&
+                   System.Collections.Generic.EqualityComparer<MotherboardFormFactor>.Default.Equals(SupportedMotherboardFormFactor, other.SupportedMotherboardFormFactor) &&
+                   System.Collections.Generic.EqualityComparer<CpuSocketFamily>.Default.Equals(SupportedCpuSocketFamily, other.SupportedCpuSocketFamily) &&
+                   System.Collections.Generic.EqualityComparer<AssemblySeatState>.Default.Equals(MotherboardSeatState, other.MotherboardSeatState) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(MotherboardItemId, other.MotherboardItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ProductDefinitionIdScope>>.Default.Equals(MotherboardProductId, other.MotherboardProductId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(InstalledByOperationId, other.InstalledByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(SecuredByOperationId, other.SecuredByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<ProcessorSocketState>.Default.Equals(ProcessorSocketState, other.ProcessorSocketState) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(ProcessorItemId, other.ProcessorItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ProductDefinitionIdScope>>.Default.Equals(ProcessorProductId, other.ProcessorProductId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(ProcessorSeatedByOperationId, other.ProcessorSeatedByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(ProcessorRetainedByOperationId, other.ProcessorRetainedByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<DimmSlotDefinition>.Default.Equals(MemorySlotDefinition, other.MemorySlotDefinition) &&
+                   System.Collections.Generic.EqualityComparer<MemorySlotState>.Default.Equals(MemorySlotState, other.MemorySlotState) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(MemoryItemId, other.MemoryItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ProductDefinitionIdScope>>.Default.Equals(MemoryProductId, other.MemoryProductId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(MemorySeatedByOperationId, other.MemorySeatedByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(MemoryRetainedByOperationId, other.MemoryRetainedByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<M2SlotDefinition>.Default.Equals(StorageSlotDefinition, other.StorageSlotDefinition) &&
+                   System.Collections.Generic.EqualityComparer<StorageSlotState>.Default.Equals(StorageSlotState, other.StorageSlotState) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(StorageItemId, other.StorageItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ProductDefinitionIdScope>>.Default.Equals(StorageProductId, other.StorageProductId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(StorageSeatedByOperationId, other.StorageSeatedByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(StorageSecuredByOperationId, other.StorageSecuredByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<ProcessorCoolerSlotDefinition>.Default.Equals(ProcessorCoolerSlotDefinition, other.ProcessorCoolerSlotDefinition) &&
+                   System.Collections.Generic.EqualityComparer<ProcessorCoolerSlotState>.Default.Equals(ProcessorCoolerSlotState, other.ProcessorCoolerSlotState) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(ProcessorCoolerItemId, other.ProcessorCoolerItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ProductDefinitionIdScope>>.Default.Equals(ProcessorCoolerProductId, other.ProcessorCoolerProductId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(ProcessorCoolerSeatedByOperationId, other.ProcessorCoolerSeatedByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(ProcessorCoolerRetainedByOperationId, other.ProcessorCoolerRetainedByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<ProcessorCoolerMountOrientation>.Default.Equals(ProcessorCoolerMountOrientation, other.ProcessorCoolerMountOrientation) &&
+                   System.Collections.Generic.EqualityComparer<ProcessorCoolerTimState>.Default.Equals(ProcessorCoolerTimState, other.ProcessorCoolerTimState) &&
+                   System.Collections.Generic.EqualityComparer<GraphicsCardSlotDefinition>.Default.Equals(GraphicsCardSlotDefinition, other.GraphicsCardSlotDefinition) &&
+                   System.Collections.Generic.EqualityComparer<GraphicsCardSlotState>.Default.Equals(GraphicsCardSlotState, other.GraphicsCardSlotState) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(GraphicsCardItemId, other.GraphicsCardItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ProductDefinitionIdScope>>.Default.Equals(GraphicsCardProductId, other.GraphicsCardProductId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(GraphicsCardSeatedByOperationId, other.GraphicsCardSeatedByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(GraphicsCardRetainedByOperationId, other.GraphicsCardRetainedByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<GraphicsCardMountOrientation>.Default.Equals(GraphicsCardMountOrientation, other.GraphicsCardMountOrientation) &&
+                   System.Collections.Generic.EqualityComparer<PowerSupplyBayDefinition>.Default.Equals(PowerSupplyBayDefinition, other.PowerSupplyBayDefinition) &&
+                   System.Collections.Generic.EqualityComparer<PowerSupplyBayState>.Default.Equals(PowerSupplyBayState, other.PowerSupplyBayState) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ItemInstanceIdScope>>.Default.Equals(PowerSupplyItemId, other.PowerSupplyItemId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<ProductDefinitionIdScope>>.Default.Equals(PowerSupplyProductId, other.PowerSupplyProductId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(PowerSupplySeatedByOperationId, other.PowerSupplySeatedByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<StableId<AssemblyOperationIdScope>>.Default.Equals(PowerSupplyRetainedByOperationId, other.PowerSupplyRetainedByOperationId) &&
+                   System.Collections.Generic.EqualityComparer<PowerSupplyMountOrientation>.Default.Equals(PowerSupplyMountOrientation, other.PowerSupplyMountOrientation) &&
+                   System.Collections.Generic.EqualityComparer<long>.Default.Equals(Revision, other.Revision);
+        }
     }
 
     public static class AssemblyFailures
     {
+        public static readonly Failure TerminalClosed = Failure.FromCode("assembly.terminal-closed");
+        public static readonly Failure TerminalClosureInvalid = Failure.FromCode("assembly.terminal-closure-invalid");
         public static readonly Failure MissingComponentCatalog =
             Failure.FromCode("assembly.component-catalog.missing");
         public static readonly Failure MissingInventoryAuthority =

@@ -8,6 +8,8 @@ using PCShopEmpire3D.Retail;
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PCShopEmpire3D.EditModeTests")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Presentation")]
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Economy")]
+
 namespace PCShopEmpire3D.Orders
 {
     /// <summary>
@@ -72,7 +74,7 @@ namespace PCShopEmpire3D.Orders
                 new Dictionary<StableId<CustomPcWorkOrderOperationIdScope>,
                     CustomPcWorkOrderIssueResult>();
         private readonly Dictionary<StableId<ContainerIdScope>,
-            CustomPcWorkOrderIssueResult> _issuesByWorkbench =
+            CustomPcWorkOrderIssueResult> _latestIssuesByWorkbench =
                 new Dictionary<StableId<ContainerIdScope>,
                     CustomPcWorkOrderIssueResult>();
         private readonly Dictionary<StableId<CustomPcBuildOrderIdScope>,
@@ -184,7 +186,8 @@ namespace PCShopEmpire3D.Orders
                 _issuesByTicket.ContainsKey(workTicketId) ||
                 _issuesByQuote.ContainsKey(quote.Id) ||
                 _issuesByClaim.ContainsKey(quote.InventoryClaimId) ||
-                _issuesByWorkbench.ContainsKey(_workbenchContainerId))
+                (_latestIssuesByWorkbench.TryGetValue(_workbenchContainerId, out var prior) &&
+                 !HasTerminalConsumption(prior.BuildOrder)))
             {
                 return OperationResult<CustomPcWorkOrderIssueResult>.Fail(
                     CustomPcWorkOrderFailures.IdentityConflict);
@@ -227,7 +230,7 @@ namespace PCShopEmpire3D.Orders
             _issuesByQuote.Add(quote.Id, issue);
             _issuesByClaim.Add(quote.InventoryClaimId, issue);
             _issuesByOperation.Add(operationId, issue);
-            _issuesByWorkbench.Add(_workbenchContainerId, issue);
+            _latestIssuesByWorkbench[_workbenchContainerId] = issue;
             _allocationsByOrder.Add(workOrderId, allocation.Value);
             Revision++;
             return OperationResult<CustomPcWorkOrderIssueResult>.Success(issue);
@@ -333,6 +336,25 @@ namespace PCShopEmpire3D.Orders
             return false;
         }
 
+        internal bool TryGetOwnedInventoryAllocationHistory(CustomPcBuildOrderRecord workOrder,
+            out InventorySerializedReservationWorkOrderAllocationReceipt allocation)
+        {
+            allocation = null;
+            return workOrder != null && _issuesByOrder.TryGetValue(workOrder.Id, out var issue) &&
+                   ReferenceEquals(issue.BuildOrder, workOrder) && OwnsIssue(issue) &&
+                   _allocationsByOrder.TryGetValue(workOrder.Id, out allocation) &&
+                   _inventory.OwnsSerializedReservationWorkOrderAllocationHistory(allocation);
+        }
+
+        public bool HasTerminalConsumption(CustomPcBuildOrderRecord workOrder) =>
+            TryGetOwnedInventoryAllocationHistory(workOrder, out var allocation) &&
+            _inventory.TryGetWorkOrderConsumption(allocation, out _);
+
+        /// <summary>Validates the entire canonical quote/allocation once, including exact
+        /// line identity, product, cost and live or consumed reservation ownership.</summary>
+        public bool HasHistoricalSerializedLines(CustomPcBuildOrderRecord workOrder) =>
+            TryGetOwnedInventoryAllocationHistory(workOrder, out _);
+
         public bool TryGetWorkOrderForQuote(
             StableId<CustomPcQuoteIdScope> quoteId,
             out CustomPcBuildOrderRecord workOrder)
@@ -382,7 +404,7 @@ namespace PCShopEmpire3D.Orders
                 _issuesByQuote.Count != count ||
                 _issuesByClaim.Count != count ||
                 _issuesByOperation.Count != count ||
-                _issuesByWorkbench.Count != count ||
+                _latestIssuesByWorkbench.Count != (count == 0 ? 0 : 1) ||
                 _allocationsByOrder.Count != count)
             {
                 return OperationResult.Fail(
@@ -413,7 +435,7 @@ namespace PCShopEmpire3D.Orders
                 return CustomPcWorkOrderFailures.InputInvalid;
             }
 
-            if (!_quotes.TryGetOwnedReservationSet(quote, out _))
+            if (!_quotes.TryGetOwnedReservationSetHistory(quote, out _))
             {
                 return CustomPcWorkOrderFailures.QuoteReservationDrift;
             }
@@ -437,7 +459,7 @@ namespace PCShopEmpire3D.Orders
                 issue.BuildOrder.WorkbenchContainerId != _workbenchContainerId ||
                 !issue.BuildOrder.IssuedAt.IsAtOrAfter(
                     issue.BuildOrder.SourceQuote.QuotedAt) ||
-                !_quotes.TryGetOwnedReservationSet(
+                !_quotes.TryGetOwnedReservationSetHistory(
                     issue.BuildOrder.SourceQuote,
                     out _) ||
                 !HasExactQuoteLines(issue.BuildOrder) ||
@@ -456,13 +478,13 @@ namespace PCShopEmpire3D.Orders
                 !_issuesByOperation.TryGetValue(
                     issue.BuildOrder.OperationId,
                     out CustomPcWorkOrderIssueResult byOperation) ||
-                !_issuesByWorkbench.TryGetValue(
+                !_latestIssuesByWorkbench.TryGetValue(
                     issue.BuildOrder.WorkbenchContainerId,
                     out CustomPcWorkOrderIssueResult byWorkbench) ||
                 !_allocationsByOrder.TryGetValue(
                     issue.BuildOrder.Id,
                     out InventorySerializedReservationWorkOrderAllocationReceipt allocation) ||
-                !_inventory.OwnsSerializedReservationWorkOrderAllocation(allocation) ||
+                !_inventory.OwnsSerializedReservationWorkOrderAllocationHistory(allocation) ||
                 allocation.AppliedRevision !=
                     issue.BuildOrder.InventoryAllocationRevision)
             {
@@ -474,7 +496,7 @@ namespace PCShopEmpire3D.Orders
                    ReferenceEquals(issue, byQuote) &&
                    ReferenceEquals(issue, byClaim) &&
                    ReferenceEquals(issue, byOperation) &&
-                   ReferenceEquals(issue, byWorkbench);
+                   (ReferenceEquals(issue, byWorkbench) || _inventory.TryGetWorkOrderConsumption(allocation, out _));
         }
 
         private static IReadOnlyList<CustomPcBuildOrderLineSnapshot> CopyQuoteLines(

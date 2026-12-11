@@ -4,7 +4,11 @@
   "references": [
     "PSE.Core",
     "PSE.Inventory",
-    "PSE.Retail"
+    "PSE.Retail",
+    "PSE.Assembly",
+    "PSE.Orders",
+    "PSE.Quality",
+    "PSE.Fulfillment"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

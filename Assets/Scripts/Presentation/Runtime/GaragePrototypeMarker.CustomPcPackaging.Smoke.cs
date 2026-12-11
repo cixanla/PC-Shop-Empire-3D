@@ -23,7 +23,8 @@ namespace PCShopEmpire3D.Presentation
             "cart=hands-cart-hands dispatch=staged custody=append-only " +
             "handover-review=keyboard delivery=gamepad customer=exact " +
             "package-terminal=hidden custody-receipts=6 replay=ok " +
-            "upstream=unchanged invariants=ok";
+            "handover-upstream=unchanged payment-review=keyboard payment-confirm=gamepad " +
+            "cash=exact stock-consumed=10 assembly=terminal replay-payment=ok invariants=ok";
 
         public const string CustomPcPackagingSmokeSuccessMarker =
             CustomPcCustomerHandoverSmokeSuccessMarker;
@@ -362,6 +363,50 @@ namespace PCShopEmpire3D.Presentation
                 {
                     LogCustomPcPackagingSmokeFailure(
                         "smoke.delivery-replay-mutation-or-invariant-mismatch");
+                    yield break;
+                }
+
+                int stockBeforePayment = session.Inventory.SerializedItemCount;
+                InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState(Key.E));
+                yield return null;
+                InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
+                yield return null;
+                if (!customPcCustomerHandover.IsReviewingPayment ||
+                    session.TryGetPrototypeCustomPcSettlement(out _) ||
+                    session.Inventory.Revision != inventoryRevision)
+                {
+                    LogCustomPcPackagingSmokeFailure("smoke.payment-review-mismatch");
+                    yield break;
+                }
+                InputSystem.QueueStateEvent(smokeGamepad,
+                    new GamepadState { buttons = 1u << (int)GamepadButton.South });
+                yield return null;
+                InputSystem.QueueStateEvent(smokeGamepad, new GamepadState());
+                yield return null;
+                if (!session.TryGetPrototypeCustomPcSettlement(out var payment) ||
+                    !ReferenceEquals(payment.Delivery, deliveryReceipt) ||
+                    payment.GrossMinorUnits != packageReceipt.SourceQualityReleaseReceipt.WorkOrder.SourceQuote.TotalPrice.MinorUnits ||
+                    session.Inventory.Revision != inventoryRevision + 1 ||
+                    session.Inventory.SerializedItemCount != stockBeforePayment - 10 ||
+                    session.CheckoutSettlements.CustomPcSettlementCount != 1 ||
+                    session.CheckoutSettlements.TransactionCount != 1 ||
+                    !session.AssemblyBuild.IsTerminalClosed ||
+                    !customPcCustomerHandover.IsPaid ||
+                    session.ValidateInvariants().IsFailure)
+                {
+                    LogCustomPcPackagingSmokeFailure("smoke.payment-commit-mismatch:" + customPcCustomerHandover.LastFailureCode);
+                    yield break;
+                }
+                var paymentReplay = session.SettlePrototypeCustomPcCash(payment.ExpectedEconomyRevision, payment.PaidAt);
+                InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState(Key.E));
+                yield return null;
+                InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
+                yield return null;
+                if (paymentReplay.IsFailure || !ReferenceEquals(paymentReplay.Value, payment) ||
+                    session.Inventory.Revision != inventoryRevision + 1 ||
+                    session.CheckoutSettlements.TransactionCount != 1 || session.ValidateInvariants().IsFailure)
+                {
+                    LogCustomPcPackagingSmokeFailure("smoke.payment-replay-mismatch");
                     yield break;
                 }
             }

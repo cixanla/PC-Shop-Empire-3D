@@ -915,8 +915,13 @@ namespace PCShopEmpire3D.Inventory
                 handoff);
         }
 
-        internal bool OwnsWorkOrderBuildKitReceipt(
-            InventorySerializedReservationWorkOrderBuildKitReceipt receipt)
+        internal bool OwnsWorkOrderBuildKitReceipt(InventorySerializedReservationWorkOrderBuildKitReceipt receipt) =>
+            OwnsWorkOrderBuildKitReceiptCore(receipt, false);
+
+        internal bool OwnsWorkOrderBuildKitReceiptHistory(InventorySerializedReservationWorkOrderBuildKitReceipt receipt) =>
+            OwnsWorkOrderBuildKitReceiptCore(receipt, true);
+
+        private bool OwnsWorkOrderBuildKitReceiptCore(InventorySerializedReservationWorkOrderBuildKitReceipt receipt, bool history)
         {
             if (receipt == null ||
                 !ReferenceEquals(receipt.Owner, this) ||
@@ -926,7 +931,7 @@ namespace PCShopEmpire3D.Inventory
                     receipt.OperationId,
                     out InventorySerializedReservationWorkOrderBuildKitRegistration
                         registration) ||
-                !OwnsWorkOrderBuildKitRegistration(registration))
+                !(history ? OwnsWorkOrderBuildKitRegistrationHistory(registration) : OwnsWorkOrderBuildKitRegistration(registration)))
             {
                 return false;
             }
@@ -939,8 +944,13 @@ namespace PCShopEmpire3D.Inventory
                       ReferenceEquals(receipt, registration.PlacementReceipt);
         }
 
-        internal bool OwnsWorkOrderBuildKitAssemblyHandoffReceipt(
-            InventorySerializedReservationWorkOrderBuildKitAssemblyHandoffReceipt receipt)
+        internal bool OwnsWorkOrderBuildKitAssemblyHandoffReceipt(InventorySerializedReservationWorkOrderBuildKitAssemblyHandoffReceipt receipt) =>
+            OwnsWorkOrderBuildKitAssemblyHandoffReceiptCore(receipt, false);
+
+        internal bool OwnsWorkOrderBuildKitAssemblyHandoffReceiptHistory(InventorySerializedReservationWorkOrderBuildKitAssemblyHandoffReceipt receipt) =>
+            OwnsWorkOrderBuildKitAssemblyHandoffReceiptCore(receipt, true);
+
+        private bool OwnsWorkOrderBuildKitAssemblyHandoffReceiptCore(InventorySerializedReservationWorkOrderBuildKitAssemblyHandoffReceipt receipt, bool history)
         {
             return receipt != null &&
                    ReferenceEquals(receipt.Owner, this) &&
@@ -951,7 +961,7 @@ namespace PCShopEmpire3D.Inventory
                        out InventorySerializedReservationWorkOrderBuildKitRegistration
                            registration) &&
                    ReferenceEquals(receipt, registration.AssemblyHandoffReceipt) &&
-                   OwnsWorkOrderBuildKitRegistration(registration);
+                   (history ? OwnsWorkOrderBuildKitRegistrationHistory(registration) : OwnsWorkOrderBuildKitRegistration(registration));
         }
 
         internal bool TryGetWorkOrderBuildKitReceipt(

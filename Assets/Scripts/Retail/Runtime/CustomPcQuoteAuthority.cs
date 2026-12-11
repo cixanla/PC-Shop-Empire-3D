@@ -172,6 +172,15 @@ namespace PCShopEmpire3D.Retail
                 return OperationResult.Fail(CustomPcQuoteFailures.UnknownRequest);
             }
 
+            if (_quotes.TryGetValue(quoteId, out CustomPcQuoteRecord existing))
+            {
+                if (!MatchesFrozenQuoteDraft(existing, request, inventoryClaimId, lines, quotedAt))
+                    return OperationResult.Fail(CustomPcQuoteFailures.QuoteIdentityConflict);
+                return HasValidQuote(existing) && HasExactReservationHistory(existing)
+                    ? OperationResult.Success()
+                    : OperationResult.Fail(CustomPcQuoteFailures.InventoryReservationDrift);
+            }
+
             OperationResult<CustomPcQuoteRecord> preparedQuote = PrepareQuoteSnapshot(
                 quoteId,
                 request,
@@ -186,17 +195,6 @@ namespace PCShopEmpire3D.Retail
             }
 
             CustomPcQuoteRecord candidate = preparedQuote.Value;
-            if (_quotes.TryGetValue(quoteId, out CustomPcQuoteRecord existing))
-            {
-                return existing.HasExactIdentity(candidate) &&
-                       HasExactLiveReservations(existing)
-                    ? OperationResult.Success()
-                    : OperationResult.Fail(
-                        existing.HasExactIdentity(candidate)
-                            ? CustomPcQuoteFailures.InventoryReservationDrift
-                            : CustomPcQuoteFailures.QuoteIdentityConflict);
-            }
-
             if (_quotesByRequest.ContainsKey(requestId))
             {
                 return OperationResult.Fail(CustomPcQuoteFailures.RequestAlreadyQuoted);
@@ -230,6 +228,26 @@ namespace PCShopEmpire3D.Retail
             return OperationResult.Success();
         }
 
+        private static bool MatchesFrozenQuoteDraft(CustomPcQuoteRecord quote, CustomPcRequestRecord request,
+            StableId<InventoryClaimIdScope> claim, IReadOnlyList<CustomPcQuoteLineDraft> lines,
+            SimulationTimestamp quotedAt)
+        {
+            if (!ReferenceEquals(quote.Request, request) || quote.InventoryClaimId != claim ||
+                quote.QuotedAt != quotedAt || lines == null || quote.Lines.Count != lines.Count) return false;
+            var ids = new HashSet<StableId<CustomPcBomLineIdScope>>();
+            foreach (var draft in lines)
+            {
+                if (draft == null || !ids.Add(draft.LineId)) return false;
+                bool matched = false;
+                foreach (var saved in quote.Lines)
+                    if (saved.LineId == draft.LineId && saved.ProductId == draft.ProductId &&
+                        saved.ItemId == draft.ItemId && saved.ReservationId == draft.ReservationId &&
+                        saved.UnitPrice == draft.UnitPrice) matched = true;
+                if (!matched) return false;
+            }
+            return true;
+        }
+
         internal static StableId<InventorySerializedReservationSetOperationIdScope>
             CreateInventoryReservationSetOperationId(
                 StableId<CustomPcQuoteIdScope> quoteId)
@@ -259,15 +277,20 @@ namespace PCShopEmpire3D.Retail
             return _quotesByRequest.TryGetValue(requestId, out quote);
         }
 
-        internal bool TryGetOwnedReservationSet(
-            CustomPcQuoteRecord quote,
+        internal bool TryGetOwnedReservationSet(CustomPcQuoteRecord quote,
+            out InventorySerializedReservationSetAccess access) => TryGetOwnedReservationSetCore(quote, false, out access);
+
+        internal bool TryGetOwnedReservationSetHistory(CustomPcQuoteRecord quote,
+            out InventorySerializedReservationSetAccess access) => TryGetOwnedReservationSetCore(quote, true, out access);
+
+        private bool TryGetOwnedReservationSetCore(CustomPcQuoteRecord quote, bool history,
             out InventorySerializedReservationSetAccess reservationSetAccess)
         {
             reservationSetAccess = null;
             if (quote == null ||
                 !_quotes.TryGetValue(quote.Id, out CustomPcQuoteRecord owned) ||
                 !ReferenceEquals(quote, owned) ||
-                !HasExactLiveReservations(quote) ||
+                !(history ? HasExactReservationHistory(quote) : HasExactLiveReservations(quote)) ||
                 !_reservationSetsByQuote.TryGetValue(
                     quote.Id,
                     out InventorySerializedReservationSetAccess access))
@@ -397,7 +420,7 @@ namespace PCShopEmpire3D.Retail
                     !ReferenceEquals(quote, byClaim) ||
                     !_reservationSetsByQuote.ContainsKey(quote.Id) ||
                     !HasValidQuote(quote) ||
-                    !HasExactLiveReservations(quote))
+                    !HasExactReservationHistory(quote))
                 {
                     return OperationResult.Fail(
                         CustomPcQuoteFailures.InvariantViolation);
@@ -706,7 +729,11 @@ namespace PCShopEmpire3D.Retail
                 : Failure.None;
         }
 
-        internal bool HasExactLiveReservations(CustomPcQuoteRecord quote)
+        internal bool HasExactLiveReservations(CustomPcQuoteRecord quote) => HasExactReservations(quote, false);
+
+        internal bool HasExactReservationHistory(CustomPcQuoteRecord quote) => HasExactReservations(quote, true);
+
+        private bool HasExactReservations(CustomPcQuoteRecord quote, bool history)
         {
             if (quote == null ||
                 quote.Lines == null ||
@@ -717,11 +744,12 @@ namespace PCShopEmpire3D.Retail
                 access.ManagedClaimId != quote.InventoryClaimId ||
                 access.Requests == null ||
                 access.Requests.Count != quote.Lines.Count ||
-                !_inventory.OwnsManagedSerializedReservationSet(access))
+                !(history ? _inventory.OwnsManagedSerializedReservationSetHistory(access) : _inventory.OwnsManagedSerializedReservationSet(access)))
             {
                 return false;
             }
 
+            bool live = _inventory.OwnsManagedSerializedReservationSet(access);
             var requests = new Dictionary<StableId<ReservationIdScope>,
                 InventorySerializedReservationRequest>();
             for (int index = 0; index < access.Requests.Count; index++)
@@ -740,14 +768,19 @@ namespace PCShopEmpire3D.Retail
             for (int index = 0; index < quote.Lines.Count; index++)
             {
                 CustomPcQuoteLineSnapshot line = quote.Lines[index];
+                InventoryItemRecord item = null;
+                InventoryReservation reservation = null;
+                bool resolved = line != null && (live
+                    ? _inventory.TryGetSerializedItem(line.ItemId, out item) &&
+                      _inventory.TryGetReservation(line.ReservationId, out reservation)
+                    : _inventory.TryGetHistoricalReservationLine(access, line.ReservationId, line.ItemId,
+                        out item, out reservation));
                 if (line == null ||
                     !requests.TryGetValue(
                         line.ReservationId,
                         out InventorySerializedReservationRequest request) ||
                     request.ItemId != line.ItemId ||
-                    !_inventory.TryGetReservation(
-                        line.ReservationId,
-                        out InventoryReservation reservation) ||
+                    !resolved ||
                     reservation.TargetKind !=
                         InventoryReservationTargetKind.SerializedItem ||
                     reservation.ClaimId != quote.InventoryClaimId ||
@@ -755,10 +788,7 @@ namespace PCShopEmpire3D.Retail
                     reservation.Quantity != 1 ||
                     reservation.ReleasePolicy !=
                         InventoryReservationReleasePolicy.Releasable ||
-                    !_inventory.TryGetSerializedItem(
-                        line.ItemId,
-                        out InventoryItemRecord item) ||
-                    item.ProductId != line.ProductId)
+                    item.ProductId != line.ProductId || item.UnitCost != line.UnitCost)
                 {
                     return false;
                 }

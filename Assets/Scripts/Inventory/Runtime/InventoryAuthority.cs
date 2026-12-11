@@ -4,6 +4,7 @@ using PCShopEmpire3D.Catalog;
 using PCShopEmpire3D.Core.Primitives;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Retail")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Economy")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Assembly")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Orders")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PCShopEmpire3D.EditModeTests")]
@@ -536,6 +537,17 @@ namespace PCShopEmpire3D.Inventory
     /// </summary>
     public sealed partial class InventoryAuthority
     {
+        // One accounting owner per stock aggregate; no static registry or second ledger.
+        internal object SettlementOwner { get; private set; }
+
+        internal bool TryBindSettlementOwner(object owner)
+        {
+            if (owner == null || (SettlementOwner != null && !ReferenceEquals(SettlementOwner, owner)))
+                return false;
+            SettlementOwner = owner;
+            return true;
+        }
+
         private sealed class ReservationConsumptionSelection
         {
             public ReservationConsumptionSelection(

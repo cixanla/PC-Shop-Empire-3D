@@ -365,6 +365,40 @@ namespace PCShopEmpire3D.Inventory
             return lines == _consumedWorkOrderItems.Count;
         }
 
+        internal bool TryGetWorkOrderConsumption(Allocation allocation,
+            out InventoryWorkOrderConsumptionReceipt receipt)
+        {
+            receipt = null;
+            if (allocation == null || !_workOrderConsumptionsByClaim.TryGetValue(allocation.ClaimId, out var owned) ||
+                !ReferenceEquals(owned.Allocation, allocation) || !OwnsWorkOrderConsumption(owned)) return false;
+            receipt = owned;
+            return true;
+        }
+
+        internal bool TryGetHistoricalReservationLine(InventorySerializedReservationSetAccess access,
+            StableId<ReservationIdScope> reservationId, StableId<ItemInstanceIdScope> itemId,
+            out InventoryItemRecord item, out InventoryReservation reservation)
+        {
+            item = null;
+            reservation = null;
+            if (!OwnsManagedSerializedReservationSetHistory(access)) return false;
+            if (_workOrderConsumptionsByClaim.TryGetValue(access.ManagedClaimId, out var receipt))
+            {
+                // The history gate above validates this exact receipt and every frozen line.
+                foreach (var line in receipt.Lines)
+                {
+                    if (line.Item.Id != itemId || line.Reservation.Id != reservationId) continue;
+                    item = line.Item;
+                    reservation = line.Reservation;
+                    return true;
+                }
+                return false;
+            }
+            return _items.TryGetValue(itemId, out item) &&
+                   _reservations.TryGetValue(reservationId, out reservation) &&
+                   reservation.ClaimId == access.ManagedClaimId && reservation.ItemId == itemId;
+        }
+
         internal bool OwnsManagedSerializedReservationSetHistory(InventorySerializedReservationSetAccess access) =>
             OwnsManagedSerializedReservationSet(access) ||
             (OwnsManagedSerializedReservationSetRecord(access) &&

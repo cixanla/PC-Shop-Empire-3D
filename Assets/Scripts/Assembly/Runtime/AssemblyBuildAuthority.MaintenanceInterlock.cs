@@ -39,7 +39,7 @@ namespace PCShopEmpire3D.Assembly
                     PcPowerStateFailures.AuthorityMismatch);
             }
 
-            if (_isElectricallyEnergized == energized)
+            if (IsTerminalClosed || _isElectricallyEnergized == energized)
             {
                 return OperationResult.Fail(
                     PcPowerStateFailures.InterlockRejected);
@@ -59,6 +59,7 @@ namespace PCShopEmpire3D.Assembly
 
         private Failure ValidateElectricalMaintenanceInterlock()
         {
+            if (IsTerminalClosed) return AssemblyFailures.TerminalClosed;
             return _isElectricallyEnergized
                 ? AssemblyFailures.ElectricalPowerOnMaintenanceBlocked
                 : Failure.None;

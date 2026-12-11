@@ -53,13 +53,29 @@ namespace PCShopEmpire3D.Economy
             StableId<EconomyLedgerTransactionIdScope> id,
             StableId<EconomyCheckoutSettlementIdScope> settlementId,
             SimulationTimestamp postedAt,
-            IReadOnlyList<EconomyLedgerEntryRecord> entries)
+            IReadOnlyList<EconomyLedgerEntryRecord> entries, long appliedRevision)
         {
             Id = id;
             SettlementId = settlementId;
             PostedAt = postedAt;
             Entries = entries;
+            AppliedRevision = appliedRevision;
         }
+
+        internal EconomyLedgerTransactionRecord(StableId<EconomyLedgerTransactionIdScope> id,
+            StableId<EconomyCustomPcSettlementIdScope> settlementId, SimulationTimestamp postedAt,
+            IReadOnlyList<EconomyLedgerEntryRecord> entries, long appliedRevision)
+        {
+            Id = id;
+            CustomPcSettlementId = settlementId;
+            PostedAt = postedAt;
+            Entries = entries;
+            AppliedRevision = appliedRevision;
+        }
+
+        public long AppliedRevision { get; }
+
+        public StableId<EconomyCustomPcSettlementIdScope> CustomPcSettlementId { get; }
 
         public StableId<EconomyLedgerTransactionIdScope> Id { get; }
 

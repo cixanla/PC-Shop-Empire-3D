@@ -1,7 +1,7 @@
 # ADR-0076 — Özel PC tahsilatı ve tarihçeyi koruyan stok kapanışı
 
 Tarih: 11 Aralık 2026<br>
-Durum: Inventory terminal tüketim temeli uygulandı; üst katman kapanışı ve tahsilat entegrasyonu sürüyor. Ödeme veya kayıt/yükleme tamamlandı kanıtı değildir.
+Durum: Inventory/Assembly terminal kapanışı, üst katman geçmişi, ortak ledger ve oyuncu tahsilatı uygulandı; güncel teknik kapılar doğrulanıyor. Save/load ve fiziksel Windows/insan/USB kabulü açık.
 
 ## Sorun
 
@@ -54,3 +54,15 @@ Mevcut input-binding preference kaydı oyun kaydı değildir. Oyun için sürüm
 - `CheckoutSettlementAuthority`: mevcut tek ledger koordinatörü ve dört hesaplı ödeme modeli.
 
 İki sınırlı salt-okunur yardımcı denetimin bulguları ana görevde değerlendirildi. Yardımcılar dosya değiştirmedi ve tamamlandıktan sonra kapatıldı.
+
+## Uygulama ayrıntısı — 11 Aralık 2026
+
+Inventory, yaşam süresi boyunca tek Economy owner bağlar; aynı checkout ile tekrar Create aynı authority'yi döndürür, başka checkout ile aynı stock aggregate üzerinde ikinci ledger reddedilir. Her iki satış türü tek transaction kimliği ve posting sırası kullanır. Transaction applied revision sıra konumuyla, custom-PC expected revision da aynı transaction ile eşleşir. Perakende ve özel PC replay/write yollarının ikisi de ortak geçmişi önceden doğrular.
+
+Assembly mekanik snapshot'ının 56 ve elektrik snapshot'ının 26 alanı kapanış kanıtıyla karşılaştırılır. Invariant item çözümlemesi yalnız exact terminal consumption receipt kullanır; canlı sorgular kapalı kalır. Teklif maliyeti frozen Inventory satırıyla karşılaştırılır; BuildKit pickup exact replay'i tarihsel yetkiyle, yeni pickup canlı yetkiyle kontrol edilir.
+
+Oyuncu teslim noktasında ödeme tutarını inceleyip yeni bir input edge ile onaylar. Review, teslim referansını, Inventory/Economy revision'larını ve ödeme zamanını dondurur. Ödeme zamanı simülasyon/iş-emri zamanlarının monoton alt sınırını kullanır; teslim makbuzunda henüz ayrı teslim timestamp'ı yoktur, dolayısıyla deliveredAt sonrası zaman kanıtı iddia edilmez. [Taze kanıt](Evidence/CUSTOM-PC-CASH-SETTLEMENT-2026-12-11.md).
+
+Quality, her satırda bütün owner/quote/allocation zincirini tekrar çözmek yerine tam kanonik seti bir kez doğrular; sonra on satırı validation electrical/budget lineage'ıyla eşler. Canlı teklif satırları tam-set ownership ön kontrolünden sonra doğrudan live item/reservation sorgularını kullanır. Terminal satırların frozen receipt doğrulaması korunur; kalıcı/şüpheli cache veya “eksikse tüketilmiştir” varsayımı yoktur.
+
+Economy artık doğrudan Core/Inventory/Retail yanında Orders/Assembly/Quality/Fulfillment sözleşmelerini tüketir; commit koordinatörü için bu aşağı-yönlü bağlar asmdef'te açıktır. Bu modüller Economy'ye geri bağlanmaz; Unity/Presentation bağımlılığı yoktur. Eski Economy→Orders yasağını içeren sınır testi yeni DAG sözleşmesine güncellendi; engine ve presentation yasağı korunur.

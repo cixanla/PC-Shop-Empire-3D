@@ -30,7 +30,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(71)]
-    public sealed class CustomPcCustomerHandoverProjection : MonoBehaviour
+    public sealed partial class CustomPcCustomerHandoverProjection : MonoBehaviour
     {
         public const float DefaultInteractionRange = 2.45f;
         public const float DefaultFocusDegrees = 28f;
@@ -93,7 +93,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
                 if (IsDelivered)
                 {
-                    return "MÜŞTERİ TESLİMATI TAMAMLANDI • PAKET TESLİM ALINDI";
+                    return PaymentPrompt(playerInput != null ? playerInput.InteractBindingPrompt : "E / A");
                 }
 
                 if (!IsPackageHeld())
@@ -160,7 +160,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
             ResetReviewIfContextChanged();
             if (playerInput == null || playerMotor == null ||
                 playerMotor.IsPaused || playerInput.PausePressedThisFrame ||
-                !IsFocused || !playerInput.TryConsumeInteractPressThisFrame())
+                !IsFocused || (IsDelivered && (playerCarry.IsCarrying || IsPaid)) ||
+                !playerInput.TryConsumeInteractPressThisFrame())
             {
                 return;
             }
@@ -191,8 +192,9 @@ namespace PCShopEmpire3D.Presentation.Interaction
             {
                 statusText.text =
                     "MÜŞTERİ TESLİMATI\n" +
-                    $"DELIVERED • REV {delivery.Revision}\n" +
-                    "PAKET TESLİM ALINDI";
+                    PaymentAmountText() + "\n" +
+                    (IsPaid ? "NAKİT ALINDI • SATIŞ TAMAMLANDI" :
+                        (_isReviewingPayment ? "TUTAR DOĞRULANDI • TAHSİLATI ONAYLA" : "PAKET TESLİM EDİLDİ • TAHSİLAT BEKLİYOR"));
                 return;
             }
 
@@ -223,9 +225,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
             if (IsDelivered)
             {
-                ResetReview();
-                return OperationResult.Fail(
-                    CustomPcCustomerHandoverFailures.AlreadyDelivered);
+                return TryReviewOrCollectPayment();
             }
 
             if (!IsPackageHeld())
@@ -341,6 +341,12 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
         private void ResetReviewIfContextChanged()
         {
+            if (_isReviewingPayment)
+            {
+                if (ValidateInteractionGate(requireFocus: true).IsFailure || !PaymentReviewIsCurrent())
+                    ResetReview();
+                return;
+            }
             if (!_isReviewing)
             {
                 return;
@@ -379,6 +385,11 @@ namespace PCShopEmpire3D.Presentation.Interaction
         private void ResetReview()
         {
             _isReviewing = false;
+            _isReviewingPayment = false;
+            _reviewedPaymentDelivery = null;
+            _reviewedEconomyRevision = -1;
+            _reviewedInventoryRevision = -1;
+            _reviewedPaymentTime = default;
             _reviewedDeliveryRevision = -1L;
             _reviewedPackageRevision = -1L;
         }

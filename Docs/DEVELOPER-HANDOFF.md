@@ -16,7 +16,20 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 Önceki Codex görevlerindeki tam kullanıcı/Codex yazışmaları veya tarihsel dosya değişiklikleri gerektiğinde `Docs/CodexHistory/README.md` indeksinden bulunur. Normal geliştirme yalnız `PC Shop Empire 3D — ANA GÖREV` adlı tek Codex görevi üzerinden sürdürülür.
 
-### Güncel checkpoint — Issue #143 Inventory terminal tüketim temeli
+### Güncel checkpoint — Issue #143 müşteri tahsilatı ve terminal geçmiş
+
+- Aynı branch ve draft PR #144: oyuncu handover noktasında teklif tutarı review → exact cash confirm. Domain coordinator mevcut `CheckoutSettlementAuthority`; Inventory başına tek bağlı owner; perakende/özel-PC ortak posting sırası.
+- Stock closure ve Assembly terminal proof birlikte commit edilir; geçmiş canlı item sorgusuna dönmeden frozen owner receipt ile doğrulanır. Yeni mekanik/güç işlemleri kapalıdır; exact tarihsel replay korunur.
+- Yanlış customer/tender/revision, ikinci ödeme, transaction çakışması ve geçmiş bozma testleri mevcut. UI pause/focus/hands/revision drift ile review'ı siler. Güncel tam kapılar doğrulanıyor; [kanıt ve sonuçlar](Evidence/CUSTOM-PC-CASH-SETTLEMENT-2026-12-11.md).
+- Sonraki kritik iş gerçek save/load. Test input-binding preference kaydını oyun kaydı sayma. Windows/human/USB kapıları ve Issue #143 açık; ProBuilder diff'i kullanıcıya aittir.
+
+### Sonraki uygulama — gerçek oyun kaydı
+
+Salt-okunur denetim mevcut input-binding deposunun oyun kaydı olmadığını doğruladı. İlk bağımsız dilim açık ve sürümlü DTO/envelope + checksum + bounded atomic file store olmalıdır; bilinmeyen sürüm, eksik bölüm ve kesintili yazma önceki sağlam kaydı bozmamalıdır. Tam session restore tamamlanmadan arayüz “oyun kaydedildi” dememelidir.
+
+Gerçek devam desteği için Inventory consumption/tombstone ve custody geçmişi, Assembly terminal proof, quote/work-order/delivery, retail/custom settlement ve ortak posting sırası aynı checkpoint'e aittir. Yalnız canlı item listesi ve ledger export'u yeterli değildir. Owner/source/reference bağları stable ID üzerinden tek kanonik nesne örneğine geri kurulmalı; çalışma zamanı capability'leri ilgili authority yeniden üretmelidir. Capture lazy getter ile yeni authority yaratmamalı; load ayrı aday session'da şema/kapsam ve tüm invariantları geçtikten sonra canlı oturuma uygulanmalıdır. Session dışında duran müşteri saati ve fiziksel yerleşim/taşıma durumları ayrıca kapsanmalıdır. Hatalı load sessizce yeni oyun başlatıp eski dosyanın üzerine yazamaz.
+
+### Önceki checkpoint — Issue #143 Inventory terminal tüketim temeli
 
 - Çalışma dalı `codex/issue143-custom-pc-settlement`; Issue #143 `In Progress`. [Yeni kanıt ve kalan işler](Evidence/INVENTORY-TERMINAL-CONSUMPTION-2026-12-11.md).
 - Inventory plan/commit, dondurulmuş item/reservation + custody geçmişi, kimliklerin yeniden kullanımını engelleyen indeksler, aktif tezgâh/kit bırakma ve ayrı canlı/tarihsel sahiplik kontrolleri uygulandı. 20 yeni test dahil portable 456/456 ve tam Unity EditMode 842/842 geçti.

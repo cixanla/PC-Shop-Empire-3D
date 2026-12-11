@@ -119,7 +119,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Inventory
         }
 
         [Test]
-        public void EconomyHasStableNameAndDependsDownstreamOnCoreInventoryAndRetailDomains()
+        public void EconomyCoordinatesRetailAndCustomPcDownstreamWithoutEngineOrPresentationDependencies()
         {
             string[] references = typeof(EconomyAssembly).Assembly
                 .GetReferencedAssemblies()
@@ -131,7 +131,10 @@ namespace PCShopEmpire3D.Tests.EditMode.Inventory
             Assert.That(references, Does.Contain("PSE.Core"));
             Assert.That(references, Does.Contain("PSE.Inventory"));
             Assert.That(references, Does.Contain("PSE.Retail"));
-            Assert.That(references, Does.Not.Contain("PSE.Orders"));
+            Assert.That(references, Does.Contain("PSE.Orders"));
+            Assert.That(references, Does.Contain("PSE.Assembly"));
+            Assert.That(references, Does.Contain("PSE.Quality"));
+            Assert.That(references, Does.Contain("PSE.Fulfillment"));
             Assert.That(references, Does.Not.Contain("PSE.Presentation"));
             AssertNoUnityReferences(references);
         }
