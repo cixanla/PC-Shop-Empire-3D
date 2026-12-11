@@ -1,8 +1,8 @@
 # Native başlangıç düzeltmesi ve bulut doğrulaması
 
-Tarih: 11 Aralık 2026  
-Oyun/test source: `526a722c00b3acf7c6b163cadb74f8ba3555448d`  
-Bulut araçları source: `577abc4a6bed270a49e8da1a8a1d5a2f3dd37b9c`  
+Tarih: 11 Aralık 2026<br>
+Oyun/test source: `526a722c00b3acf7c6b163cadb74f8ba3555448d`<br>
+Bulut araçları source: `577abc4a6bed270a49e8da1a8a1d5a2f3dd37b9c`<br>
 Branch: `codex/issue141-dispatch-bound-customer-handover`; draft PR #142, Issue #141 açık.
 
 ## Başlangıç hatasının kanıtı

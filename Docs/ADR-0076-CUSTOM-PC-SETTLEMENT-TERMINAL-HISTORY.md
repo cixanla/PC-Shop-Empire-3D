@@ -1,6 +1,6 @@
 # ADR-0076 — Özel PC tahsilatı ve tarihçeyi koruyan stok kapanışı
 
-Tarih: 11 Aralık 2026  
+Tarih: 11 Aralık 2026<br>
 Durum: Uygulama öncesi tasarım; ödeme veya kayıt/yükleme tamamlandı kanıtı değildir.
 
 ## Sorun
