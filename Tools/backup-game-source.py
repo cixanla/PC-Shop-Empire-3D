@@ -103,17 +103,23 @@ def store_and_read_back(gh, tag, asset, directory):
 
 def publish_validation_signal(gh):
     # The validation worker may only use a commit already present on the game remote.
-    branch = git("branch", "--show-current").decode().strip()
-    if not branch:
-        return
     game_url = "https://github.com/cixanla/PC-Shop-Empire-3D.git"
-    ref = "refs/heads/" + branch
-    listing = output("git", "ls-remote", "--refs", game_url, ref).decode().splitlines()
-    matches = [line.split("\t")[0] for line in listing if line.endswith("\t" + ref)]
-    if len(matches) != 1 or not re.fullmatch(r"[a-f0-9]{40}", matches[0]):
-        return
+    listing = output("git", "ls-remote", "--heads", game_url).decode().splitlines()
+    published = {line.split("\t", 1)[0] for line in listing}
+    ancestors = git("rev-list", "--first-parent", "HEAD").decode().splitlines()
+    head = next((oid for oid in ancestors if oid in published), None)
+    if not head:
+        # Keep the last published revision usable while a new branch is still local.
+        # A previously pushed tip can remain reachable after the upstream branch moves.
+        receipt = SUPPORT / "source-state.json"
+        if receipt.is_file():
+            last = json.loads(receipt.read_text()).get("head")
+            if last in published:
+                head = last
+    if not head or not re.fullmatch(r"[a-f0-9]{40}", head):
+        raise RuntimeError("Bulut işçisine verilecek yayımlanmış kaynak sürümü bulunamadı.")
     verify_destination(gh)
-    signal = {"head": matches[0], "sent": int(datetime.datetime.now(datetime.timezone.utc).timestamp())}
+    signal = {"head": head, "sent": int(datetime.datetime.now(datetime.timezone.utc).timestamp())}
     run(gh, "variable", "set", "PCSHOP_GAME_SIGNAL", "--repo", PRIVATE_REPO,
         "--body", json.dumps(signal, separators=(",", ":")))
 

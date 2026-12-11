@@ -122,7 +122,7 @@ namespace PCShopEmpire3D.Orders
     /// custody authority; this aggregate selects the canonical BOM role and maps exact
     /// Inventory receipts back to the customer job without starting AssemblyBuildAuthority.
     /// </summary>
-    public sealed class CustomPcBuildKitAuthority
+    public sealed partial class CustomPcBuildKitAuthority
     {
         private readonly CustomPcWorkOrderAuthority _workOrders;
         private readonly InventoryAuthority _inventory;

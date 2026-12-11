@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -111,6 +113,106 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
             Assert.That(replay, Is.SameAs(recovered));
             Assert.That(bench.Authority.WorkTicketCount, Is.EqualTo(1));
             Assert.That(Require(quotes.Inventory.CaptureSnapshot()).CopyBytes(), Is.EqualTo(inventoryBefore));
+        }
+
+        [Test]
+        public void BuildKitCapturePreservesHeldStagedAndHandedOffHistory()
+        {
+            var fixture = new Fixture();
+            var order = fixture.Issue(fixture.CreateQuote()).BuildOrder;
+            var orderAuthority = fixture.Creation.Authority;
+            var inventory = orderAuthority.Inventory;
+            var hands = Id<ContainerIdScope>("hands");
+            var floor = Id<ContainerIdScope>("floor");
+            var bins = Enumerable.Range(0, 10).Select(i => Id<ContainerIdScope>("kit." + i)).ToArray();
+            Ok(inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(hands, InventoryContainerKind.ActorHands, 1))));
+            foreach (var bin in bins)
+                Ok(inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(bin, InventoryContainerKind.BuildKit, 1))));
+            Require(inventory.ClaimManagedSerializedTransferContainer(order.WorkbenchContainerId));
+            var kit = Require(CustomPcBuildKitAuthority.Create(orderAuthority, floor, hands,
+                bins[0], bins[1], bins[2], bins[3], bins[4], bins[5], bins[6], bins[7], bins[8], bins[9]));
+            var steps = new List<CustomPcBuildKitReceipt>();
+
+            void Stage(
+                Func<StableId<CustomPcBuildKitOperationIdScope>, CustomPcBuildOrderRecord, OperationResult<CustomPcBuildKitReceipt>> pickup,
+                Func<CustomPcBuildKitReceipt, OperationResult<CustomPcBuildKitReceipt>> place)
+            {
+                var held = Require(pickup(Id<CustomPcBuildKitOperationIdScope>("pickup." + (20 - steps.Count)), order));
+                steps.Add(held);
+                if (steps.Count == 1)
+                    CheckBuildKitCapture(kit, order, steps);
+                steps.Add(Require(place(held)));
+            }
+
+            Stage(kit.PickupCanonicalMotherboard, kit.PlaceCanonicalMotherboard);
+            Stage(kit.PickupCanonicalProcessor, kit.PlaceCanonicalProcessor);
+            Stage(kit.PickupCanonicalMemoryModule, kit.PlaceCanonicalMemoryModule);
+            Stage(kit.PickupCanonicalStorage, kit.PlaceCanonicalStorage);
+            Stage(kit.PickupCanonicalProcessorCooler, kit.PlaceCanonicalProcessorCooler);
+            Stage(kit.PickupCanonicalGraphicsCard, kit.PlaceCanonicalGraphicsCard);
+            Stage(kit.PickupCanonicalPowerSupply, kit.PlaceCanonicalPowerSupply);
+            Stage(kit.PickupCanonicalAtx24PowerCable, kit.PlaceCanonicalAtx24PowerCable);
+            Stage(kit.PickupCanonicalEps12vPowerCable, kit.PlaceCanonicalEps12vPowerCable);
+            Stage(kit.PickupCanonicalPcieGpuPowerCable, kit.PlaceCanonicalPcieGpuPowerCable);
+            var handoff = Require(kit.ReleaseCanonicalMotherboardForAssembly(
+                Id<CustomPcBuildKitAssemblyOperationIdScope>("handoff"), order, order.WorkbenchContainerId,
+                kit.Revision, inventory.Revision));
+
+            CheckBuildKitCapture(kit, order, steps, handoff);
+        }
+
+        private static void CheckBuildKitCapture(CustomPcBuildKitAuthority kit, CustomPcBuildOrderRecord order,
+            IReadOnlyList<CustomPcBuildKitReceipt> steps,
+            CustomPcBuildKitAssemblyHandoffReceipt handoff = null)
+        {
+            var bytes = Require(kit.CaptureSnapshot());
+            using (var reader = Open(bytes))
+            {
+                int count = steps.Count + (handoff == null ? 0 : 1);
+                Assert.That(reader.ReadInt32(), Is.EqualTo(1));
+                Assert.That(reader.ReadInt64(), Is.EqualTo(count));
+                Assert.That(ReadText(reader), Is.EqualTo(order.WorkbenchContainerId.Value));
+                Assert.That(reader.ReadInt32(), Is.EqualTo(count));
+                for (int i = 0; i < steps.Count; i++)
+                    AssertBuildKitStep(reader, i % 2 + 1, steps[i].InventoryAppliedRevision, steps[i]);
+
+                if (handoff != null)
+                {
+                    AssertBuildKitStep(reader, 3, handoff.InventoryAppliedRevision, handoff.StagingReceipt);
+                    Assert.That(ReadText(reader), Is.EqualTo(handoff.OperationId.Value));
+                    Assert.That(ReadText(reader), Is.EqualTo(handoff.WorkbenchContainerId.Value));
+                }
+                Assert.That(reader.BaseStream.Position, Is.EqualTo(bytes.Length));
+            }
+            Assert.That(Require(kit.CaptureSnapshot()), Is.EqualTo(bytes));
+        }
+
+        private static void AssertBuildKitStep(BinaryReader reader, int kind, long revision, CustomPcBuildKitReceipt receipt)
+        {
+            Assert.That(reader.ReadInt32(), Is.EqualTo(kind));
+            Assert.That(reader.ReadInt64(), Is.EqualTo(revision));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.OperationId.Value));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.BuildOrder.Id.Value));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.Line.LineId.Value));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.SourceContainerId.Value));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.HandsContainerId.Value));
+            Assert.That(ReadText(reader), Is.EqualTo(receipt.BuildKitContainerId.Value));
+            Assert.That(reader.ReadInt32(), Is.EqualTo((int)receipt.Stage));
+        }
+
+        [Test]
+        public void CorruptWorkbenchFormatPreservesPendingOwnerForRetry()
+        {
+            var fixture = new Fixture();
+            var authority = fixture.Creation.Authority;
+            var bytes = Require(authority.CaptureSnapshot());
+            var quotes = fixture.LoadQuoteOwners();
+            var bad = (byte[])bytes.Clone();
+            bad[0] = 2;
+            Assert.That(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { bad }).IsFailure, Is.True);
+            Assert.That(quotes.RequiresWorkOrderPublisherRebind, Is.True);
+            var restored = Require(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { bytes }));
+            Assert.That(restored[authority.WorkbenchContainerId].Authority.WorkTicketCount, Is.Zero);
         }
 
         private static void AssertHeader(BinaryReader reader, CustomPcWorkOrderAuthority authority, int count)
