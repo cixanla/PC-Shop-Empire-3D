@@ -18,6 +18,57 @@ namespace PCShopEmpire3D.Tests.PlayMode
 {
     public sealed class CustomPcWorkTicketInputPlayModeTests : InputTestFixture
     {
+        [Test]
+        public void NativeSmokeDevicesCreatedInBackgroundAcceptInputWithoutChangingNormalPolicy()
+        {
+            object inputRuntime = typeof(InputTestFixture).GetProperty("runtime",
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).GetValue(this);
+            inputRuntime.GetType().GetProperty("runInBackground")
+                .SetValue(inputRuntime, true);
+            InputSystem.settings.backgroundBehavior =
+                InputSettings.BackgroundBehavior.ResetAndDisableNonBackgroundDevices;
+            inputRuntime.GetType().GetMethod("InvokePlayerFocusChanged")
+                .Invoke(inputRuntime, new object[] { false });
+            Assert.That(inputRuntime.GetType().GetProperty("isPlayerFocused")
+                .GetValue(inputRuntime), Is.False);
+            Keyboard normalKeyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse normalMouse = InputSystem.AddDevice<Mouse>();
+            Assert.That(normalKeyboard.enabled, Is.False,
+                $"normal background capability={normalKeyboard.canRunInBackground}");
+            Assert.That(normalMouse.enabled, Is.False);
+
+            Keyboard keyboard = GaragePrototypeMarker.AddNativeSmokeInputDevice<Keyboard>();
+            Mouse mouse = GaragePrototypeMarker.AddNativeSmokeInputDevice<Mouse>();
+            Gamepad gamepad = GaragePrototypeMarker.AddNativeSmokeInputDevice<Gamepad>();
+            Assert.That(keyboard.enabled && mouse.enabled && gamepad.enabled, Is.True);
+            Assert.That(keyboard.canRunInBackground && mouse.canRunInBackground &&
+                gamepad.canRunInBackground, Is.True);
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
+            InputSystem.QueueStateEvent(gamepad, new GamepadState
+            {
+                buttons = 1u << (int)GamepadButton.South
+            });
+            // Drive the fixture's player update explicitly: the parameterless
+            // InputSystem.Update chooses Editor updates while out of focus.
+            inputRuntime.GetType().GetMethod("Update")
+                .Invoke(inputRuntime, new object[] { InputUpdateType.Dynamic });
+            Assert.That(keyboard.eKey.isPressed, Is.True);
+            Assert.That(mouse.leftButton.isPressed, Is.True);
+            Assert.That(gamepad.buttonSouth.isPressed, Is.True);
+            Assert.That(normalKeyboard.enabled || normalMouse.enabled, Is.False,
+                $"focus={inputRuntime.GetType().GetProperty("isPlayerFocused").GetValue(inputRuntime)} " +
+                $"normal capabilities={normalKeyboard.canRunInBackground}/{normalMouse.canRunInBackground} " +
+                $"policy={InputSystem.settings.backgroundBehavior}");
+            Assert.That(InputSystem.settings.backgroundBehavior, Is.EqualTo(
+                InputSettings.BackgroundBehavior.ResetAndDisableNonBackgroundDevices));
+
+            inputRuntime.GetType().GetMethod("InvokePlayerFocusChanged")
+                .Invoke(inputRuntime, new object[] { true });
+        }
+
         [UnityTest]
         public IEnumerator KeyboardPostsOneVisibleWorkTicketWithoutMovingReservedParts()
         {

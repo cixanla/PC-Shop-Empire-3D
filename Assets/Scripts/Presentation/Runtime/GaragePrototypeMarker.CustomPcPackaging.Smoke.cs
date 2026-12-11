@@ -114,8 +114,8 @@ namespace PCShopEmpire3D.Presentation
             Gamepad smokeGamepad = null;
             try
             {
-                smokeKeyboard = InputSystem.AddDevice<Keyboard>();
-                smokeGamepad = InputSystem.AddDevice<Gamepad>();
+                smokeKeyboard = AddNativeSmokeInputDevice<Keyboard>();
+                smokeGamepad = AddNativeSmokeInputDevice<Gamepad>();
                 InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
                 InputSystem.QueueStateEvent(smokeGamepad, new GamepadState());
                 InputSystem.Update();
@@ -504,8 +504,15 @@ namespace PCShopEmpire3D.Presentation
             }
         }
 
-        private static void LogCustomPcPackagingSmokeFailure(string code)
+        private void LogCustomPcPackagingSmokeFailure(string code)
         {
+            Debug.Log("CUSTOM_PC_SMOKE_INPUT_DIAGNOSTIC " +
+                $"frame={Time.frameCount} focused={Application.isFocused} " +
+                $"paused={playerMotor?.IsPaused} " +
+                $"interact={playerInput?.InteractPressedThisFrame} " +
+                $"look={playerInput?.Look} " +
+                $"held={playerCarry?.HeldItem?.name} " +
+                $"devices={string.Join(",", InputSystem.devices.Select(device => device.name + ":" + device.enabled))}");
             Debug.LogError(
                 "GARAGE_CUSTOM_PC_CUSTOMER_HANDOVER_RUNTIME_SMOKE " +
                 "packaging-flow=failed code=" + code);

@@ -125,9 +125,9 @@ namespace PCShopEmpire3D.Presentation
             PcFictionalDriverInstallationReceipt driverReceipt = null;
             try
             {
-                smokeKeyboard = InputSystem.AddDevice<Keyboard>();
-                smokeMouse = InputSystem.AddDevice<Mouse>();
-                smokeGamepad = InputSystem.AddDevice<Gamepad>();
+                smokeKeyboard = AddNativeSmokeInputDevice<Keyboard>();
+                smokeMouse = AddNativeSmokeInputDevice<Mouse>();
+                smokeGamepad = AddNativeSmokeInputDevice<Gamepad>();
                 InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
                 InputSystem.QueueStateEvent(smokeMouse, new MouseState());
                 InputSystem.QueueStateEvent(smokeGamepad, new GamepadState());

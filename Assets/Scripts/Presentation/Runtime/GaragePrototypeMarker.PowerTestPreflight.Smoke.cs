@@ -232,8 +232,8 @@ namespace PCShopEmpire3D.Presentation
             string freshGamepadLineOfSight = string.Empty;
             try
             {
-                smokeKeyboard = InputSystem.AddDevice<Keyboard>();
-                smokeGamepad = InputSystem.AddDevice<Gamepad>();
+                smokeKeyboard = AddNativeSmokeInputDevice<Keyboard>();
+                smokeGamepad = AddNativeSmokeInputDevice<Gamepad>();
                 InputSystem.QueueStateEvent(
                     smokeKeyboard,
                     new KeyboardState());
