@@ -6,6 +6,10 @@
 **Draft PR:** [#142](https://github.com/cixanla/PC-Shop-Empire-3D/pull/142)  
 **Status:** Mac automated tests, universal build and native handover smoke passed; issue remains open for separate acceptance gates.
 
+## Sonraki doğrulama
+
+Başlangıç kararlılığı notunun kökü daha sonra kanıtlandı ve düzeltildi. Güncel `526a722` oyun/test source sonucu `822/822 + 198/198`, üç native koşu ve bulut hattı için [NATIVE-INPUT-CLOUD-2026-12-11.md](NATIVE-INPUT-CLOUD-2026-12-11.md) kaydını kullanın. Aşağıdaki sonuçlar önceki checkpoint tarihçesidir.
+
 ## Changes and observed defects
 
 - Resumed the preserved r69 worktree on the canonical Mac checkout.

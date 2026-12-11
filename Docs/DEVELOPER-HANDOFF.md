@@ -16,14 +16,14 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 Önceki Codex görevlerindeki tam kullanıcı/Codex yazışmaları veya tarihsel dosya değişiklikleri gerektiğinde `Docs/CodexHistory/README.md` indeksinden bulunur. Normal geliştirme yalnız `PC Shop Empire 3D — ANA GÖREV` adlı tek Codex görevi üzerinden sürdürülür.
 
-### Güncel checkpoint — Issue #141 r69 Mac teknik kapıları geçti; Windows/USB deferred
+### Güncel checkpoint — Issue #141 başlangıç düzeltmesi; Issue #143 sırada
 
-- Branch `codex/issue141-dispatch-bound-customer-handover`, technical source `617d80c1cd8c38f5f30f92ee3c90ea9a9808724e`, draft PR [#142](https://github.com/cixanla/PC-Shop-Empire-3D/pull/142), parent draft PR #140. Issue #141 açık tutulur.
-- Aynı mühürlü paketin dispatch pickup → müşteri dosyasını inceleme → teslim zinciri çalışır. Yetkili teslim kaydı terminal custody üretir; generic transfer veya doğrudan projection aktivasyonu teslimi taklit edemez/geri alamaz. Fiziksel yerleştirme hatası aynı nesneyi elde bırakır.
-- Taze targeted PlayMode `8/8`, full EditMode `822/822`, full PlayMode `197/197`, universal Mac `330941342` bayt ve native Apple M1/Metal 1280×720 teslim smoke PASS; altı custody kaydı, replay ve upstream invariants doğrulandı. [Kanıt kaydı](Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md), [ADR-0075](ADR-0075-DISPATCH-BOUND-CUSTOMER-HANDOVER.md).
-- Mac `Game` tek yazma hattıdır. Önceden mevcut ProBuilder diff'i unstaged kalır; Windows erişilemedi, USB kimliği doğrulanmadığı için yazılmadı. Fiziksel insan girdisi/Windows/USB ayrı kapılardır. UTM bunların yerine geçmez.
-- Sonraki dilimde ödeme ile birlikte exact serialized stok/rezervasyon kapanışı gerekir. `InventoryAuthority` managed custom-PC claim'lerinin generic consumption yolunu reddeder; bu korumayı kaldırmak veya yalnız kasa bakiyesi eklemek kabul edilmez. Tarihçe korunarak yetkili terminal kapanış tasarlanmalıdır. Bu dilimde henüz ödeme veya save/load uygulanmadı.
-- Son diagnostic-only source `6ee0bfb` üzerinde ilgili `2/2` test, build ve üç native senaryo geçti. Bir önceki native çalışma `work-ticket-missing` ile durmuş, aynı binary tekrarında geçmişti. Kök neden doğrulanmadı; kamera pitch/state eşleme ve focus/input tüketimi için kanıt kaydındaki dar tanı adımı açık kalır.
+- Branch `codex/issue141-dispatch-bound-customer-handover`, oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d`, draft PR [#142](https://github.com/cixanla/PC-Shop-Empire-3D/pull/142), parent draft PR #140.
+- Native başlangıç hatasının kökü odaksız sanal klavyenin devre dışı kalmasıdır. Yalnız smoke-owned aygıt layout'ları background input alır; normal oyuncu odak koruması ve motor pitch davranışı değişmez.
+- Taze targeted `8/8`, full EditMode `822/822`, full PlayMode `198/198`, universal Mac `330944237` bayt, codesign ve üç ardışık native handover smoke PASS. Yeni test tam koşuda keşfedildi. [Kanıt](Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md).
+- [Bulut hattı](CLOUD-CONTINUITY.md) on domain assembly ve 436 testi Linux/Windows işçilerinde denetler; Unity/human/physical-Windows kabulü değildir. Otomatik yerel→bulut kodlama devri kurulmuş değildir.
+- Mac `Game` tek entegrasyon/yazma hattıdır. ProBuilder diff'i unstaged kalır; Windows fiziksel doğrulaması ve USB identity/readback bekler. Issue #141 açık tutulur.
+- [Issue #143](https://github.com/cixanla/PC-Shop-Empire-3D/issues/143) ve [ADR-0076](ADR-0076-CUSTOM-PC-SETTLEMENT-TERMINAL-HISTORY.md), tahsilat + terminal stok geçmişi için sıradaki uygulamayı tanımlar. Generic managed consumption bypass yok; ikinci kasa/ledger yok. Sonra sürümlü gerçek oyun save/load. Henüz bu üç özellik tamamlanmadı.
 
 ### Önceki checkpoint — Issue #139 r68 Mac teknik kapıları geçti; Windows/USB deferred
 

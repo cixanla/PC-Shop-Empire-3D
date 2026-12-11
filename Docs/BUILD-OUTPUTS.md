@@ -2,6 +2,12 @@
 
 `../../Builds/Local/` yalnız yerel doğrulama buildleri içindir ve UVCS workspace'inin dışında kalır. Yayın buildleri ayrı, imzalı ve denetlenmiş bir süreçte üretilecektir.
 
+## Native başlangıç düzeltmesi — 11 Aralık 2026
+
+Oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d`: universal Mac Development/StrictMode, `arm64 + x86_64`, deep/strict codesign PASS, Unity report `330944237` bayt. Executable SHA-256 `ec09f8dbd4736fb137cb21c07a0e7d1423856ad0fae026137dff94190f1336fb`.
+
+Taze hedefli `8/8`, tam EditMode `822/822`, tam PlayMode `198/198` ve aynı binary ile üç ardışık native handover koşusu geçti; exit `0`. Normal oyuncu odak politikası korunur; background capability yalnız sentetik smoke aygıtlarındadır. [Kanıt ve sınırlamalar](Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md). Önceki build kaydı aşağıda tarihçe olarak korunmuştur.
+
 ## Stage B müşteri teslimi doğrulaması — 11 Aralık 2026
 
 Issue #141 gameplay source `617d80c1cd8c38f5f30f92ee3c90ea9a9808724e`, r69; yalnız iki native başarı mesajındaki renderer sayısını düzelten final build source `6ee0bfb7a39b4909c66869ced521f9979d1c46c3`:

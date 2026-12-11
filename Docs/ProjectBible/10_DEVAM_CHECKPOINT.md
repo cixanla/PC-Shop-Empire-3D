@@ -2,15 +2,14 @@
 
 **Tarih:** 11 Aralık 2026<br>
 **Durum:** Issue #141 r69 müşteri tesliminin Mac test/build/native kapıları geçti; draft PR #142 açık; Windows, insan girdisi ve USB kapıları ayrı bekliyor<br>
-**Authoritative kaynak:** private GitHub `cixanla/PC-Shop-Empire-3D`; tek yazma hattı Mac `Game`; technical source `617d80c1cd8c38f5f30f92ee3c90ea9a9808724e`; branch `codex/issue141-dispatch-bound-customer-handover`; parent draft PR #140, Epic #10 ve Steam 1.0 Goal açık
+**Authoritative kaynak:** GitHub `cixanla/PC-Shop-Empire-3D` (11 Aralık canlı kontrolünde public); tek yazma hattı Mac `Game`; branch `codex/issue141-dispatch-bound-customer-handover`; parent draft PR #140, Epic #10 ve Steam 1.0 Goal açık. Tam [Goal](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) sözleşmesi depoda bulunur.
 
 ## En yeni teknik checkpoint — Issue #141 / Epic #10
 
-- Dispatch alanından alınan aynı mühürlü paket, görünür müşteri teslim noktasında inceleme → teslim akışıyla doğru müşteriye verilir. Terminal `CustomerHandover` kaydı generic taşıma yolundan üretilemez; teslim edilmiş paket yeniden etkinleşmez.
-- Dispatch pickup geçmişi, paket/müşteri/iş kimliği, işlem kimlikleri ve revision sınırları fiziksel hareketten önce doğrulanır. Odak kaybı ve pause incelemeyi sıfırlar; fiziksel hata aynı paketi elde bırakır. Ortak bırakma yolu geçersiz konum/dönüş girdilerinde durum değiştirmez.
-- Hedefli PlayMode `8/8`, tam EditMode `822/822`, tam PlayMode `197/197`; başarısız/atlanmış/kararsız test `0`. Universal `arm64 + x86_64` Mac build `330941342` bayt, deep/strict codesign PASS. Apple M1/Metal 1280×720 native teslim smoke exit `0`; altı custody kaydı, tek terminal teslim ve upstream değişmezliği doğrulandı.
-- Technical Repository Guard [48746997211](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48746997211) PASS. [Ayrıntılı kanıt ve sınırlamalar](../Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md). ProBuilder kullanıcı değişikliği unstaged korunur; ProjectSettings değişmedi.
-- Sıradaki ürün adımı kabul edilmiş teklif ve teslim kaydına bağlı özel PC tahsilatı, stok/rezervasyon kapanışı ve görünür ödeme özetidir. Save/load, fatura, garanti ve açık dünya teslimatı ayrıca açıktır.
+- Oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d`. Dispatch-bound müşteri teslimi ve sanal smoke aygıtlarının odaksız başlangıç düzeltmesi birlikte doğrulandı.
+- Hedefli `8/8`, tam EditMode `822/822`, tam PlayMode `198/198`; failure/skip/inconclusive `0`. Universal Mac `330944237` bayt, codesign PASS; üç native teslim koşusu exit `0`.
+- [Ayrıntılı son kanıt](../Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md). Cloud CI, 436 domain testini Linux/Windows üzerinde çalıştırır. Normal oyuncu odak politikası ve ProjectSettings değişmedi; kullanıcı ProBuilder diff'i commit dışındadır.
+- Fiziksel Windows, insan ve USB kapıları ayrı bekler; Issue #141/PR #142 açık. Sıradaki [Issue #143](https://github.com/cixanla/PC-Shop-Empire-3D/issues/143) tahsilat + terminal stok kapanışıdır; [ADR-0076](../ADR-0076-CUSTOM-PC-SETTLEMENT-TERMINAL-HISTORY.md) uygulanacak sözleşmeyi tanımlar. Save/load ayrıca gereklidir.
 
 ## Önceki teknik checkpoint — Issue #139 / Epic #10
 

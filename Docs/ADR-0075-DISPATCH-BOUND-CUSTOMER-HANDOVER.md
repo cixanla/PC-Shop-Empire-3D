@@ -16,6 +16,10 @@ The r69 handover station is at `(1.20, 0, -4.12)`. The initial `(2.35, 0, -4.12)
 
 `PhysicalItemProjection.ReleaseInternal` rejects nonfinite positions, nonfinite or zero-length rotations before changing parent, ownership, physics or recovery state. This covers both ordinary drop and stable placement, including handover.
 
+## Native başlangıç güvenilirliği — 11 Aralık ek kararı
+
+Sonraki tanı çalışması, `work-ticket-missing` sırasında odak ve sanal klavyenin kapalı, etkileşim gate'inin açık olduğunu gösterdi. `Application.runInBackground` Input System aygıtını etkin tutmaya yetmez. Yalnız native smoke'un ürettiği Keyboard/Mouse/Gamepad aygıtları `runInBackground=enabled` özel layout'uyla oluşturulur. Normal oyuncu odak politikası, ProjectSettings ve motor pitch davranışı değiştirilmez. Regresyon testi, odaksız durumda bu aygıtların girdi aldığını ve normal klavye/farenin kapalı kaldığını doğrular. Başarısızlık logları neutral/press/check giriş durumunu saklar.
+
 ## Acceptance boundary
 
 Fresh Unity EditMode/PlayMode, build and native runtime evidence is required. Historical August passes do not cover the December changes. Windows x64 IL2CPP/D3D11 and physical human input remain separate gates. USB checkpoint completion requires renewed device identity and readback verification. Payment, invoice, warranty, persistence, courier vehicles and multiple concurrent custom-PC jobs remain outside this slice.

@@ -5,17 +5,19 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-## Güncel geliştirme checkpoint'i — Issue #141 r69 müşteri teslimi
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığının 436 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
-Technical source `617d80c1cd8c38f5f30f92ee3c90ea9a9808724e`, branch `codex/issue141-dispatch-bound-customer-handover`, draft PR [#142](https://github.com/cixanla/PC-Shop-Empire-3D/pull/142). Mühürlü özel PC paketi dispatch alanından alınır, müşteri teslim noktasında önce dosyası incelenir, ikinci etkileşimle teslim edilir. `CustomPcDeliveryAuthority`, aynı paket/müşteri/iş zincirine bağlı değişmez teslim kaydı üretir. Teslim edilmiş paket yeniden taşınamaz veya etkinleştirilemez.
+## Güncel geliştirme checkpoint'i — Issue #141 r69 ve başlangıç düzeltmesi
 
-Dispatch pickup geçmişi, işlem kimliği, güncel revision, odak ve duraklatma kapıları fiziksel hareketten önce kontrol edilir. Geçersiz bırakma pozisyonu nesnenin sahipliğini veya fizik durumunu değiştirmez. Başarısız teslim aynı paketi elde tutar; yeni ve eski ürün veya para üretmez. Teslim istasyonu, kabul alanındaki kolinin görüş ışınını kesmediği `(1.20, 0, -4.12)` konumuna alındı.
+Mühürlü özel PC paketi dispatch alanından alınır, müşteri dosyası incelenir ve ikinci etkileşimle doğru müşteriye teslim edilir. `CustomPcDeliveryAuthority`, aynı paket/müşteri/iş zincirine bağlı değişmez terminal kayıt üretir. Yanlış müşteri, tekrar teslim, eski revision, geçersiz fiziksel poz ve işlem kimliği çakışması durumu bozmadan reddedilir.
 
-Güncel doğrulama durumu ve ham kanıt konumu [Issue #141 kanıt kaydında](Docs/Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md) tutulur. Hedefli PlayMode `8/8`, tam EditMode `822/822`, tam PlayMode `197/197`, universal Mac build (`330941342` bayt) ve Apple M1/Metal 1280×720 native müşteri teslim smoke geçti. Altı custody kaydı, tek terminal teslim, aynı instance replay ve upstream değişmezliği doğrulandı. Fiziksel Windows, insan girdisi ve USB kapıları ayrı bekliyor; Issue #141 ve draft PR #142 açık tutulur. Önceden mevcut ProBuilder ayarı commit dışındadır.
+Son oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d`, branch `codex/issue141-dispatch-bound-customer-handover`, draft PR [#142](https://github.com/cixanla/PC-Shop-Empire-3D/pull/142). Native başlangıçtaki `work-ticket-missing` hatasında odaksız sanal klavyenin kapalı olduğu kanıtlandı. Yalnız smoke-owned Keyboard/Mouse/Gamepad aygıtlarının background yeteneği düzeltildi; normal oyuncu odak politikası ve ProjectSettings değişmedi.
 
-Sıradaki ürün adımı, kabul edilmiş teklif tutarını müşteri teslim kaydına bağlayan özel PC tahsilatı ve görünür ödeme özetidir. Bunun için stok/rezervasyon sahipliğinin geçmişi bozmadan nihai kapanışı da gerekir. Yalnız kasaya para eklemek yeterli değildir. Save/load, fatura, garanti ve açık dünya teslimatı bu dilimde tamamlanmış sayılmaz.
+Taze hedefli PlayMode **8/8**, tam EditMode **822/822**, tam PlayMode **198/198**, universal Mac build **330944237 bayt**, deep/strict codesign ve art arda üç native teslim senaryosu geçti. Yeni background regresyon testi tam koşuda keşfedildi ve geçti. [Son kanıt ve sınırlar](Docs/Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md); [teslim davranışının önceki kanıtı](Docs/Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md).
 
-Son source `6ee0bfb7a39b4909c66869ced521f9979d1c46c3` yalnız iki native başarı mesajındaki eski renderer sayılarını düzeltir; ilgili `2/2` test, build ve üç native senaryo tekrar geçti. Aynı binary'nin bir önceki çalışması iş emri başlangıç girdisinde durmuştu; kök neden henüz kanıtlanmadı. Bu otomatik senaryo kararlılığı notu ve gerekli dar tanı adımı kanıt kaydında açıktır; Issue #141 kapanmış sayılmaz.
+GitHub Linux ve Windows işçileri ayrıca 436 oyun mantığı testini çalıştırır. Bu Unity/Windows grafik veya insan kabulü değildir; otomatik bulut kodlama devri de kurulmuş sayılmaz. Fiziksel Windows, insan girdisi ve USB kapıları açık kaldığından Issue #141/PR #142 kapatılmadı. ProBuilder kullanıcı değişikliği unstaged korunur.
+
+Sıradaki ürün adımı [Issue #143](https://github.com/cixanla/PC-Shop-Empire-3D/issues/143): kabul edilmiş teklif ve teslim kaydına bağlı özel PC tahsilatı, tarihçeyi koruyan exact stok/rezervasyon kapanışı ve görünür ödeme özeti. [ADR-0076](Docs/ADR-0076-CUSTOM-PC-SETTLEMENT-TERMINAL-HISTORY.md) uygulama öncesi sözleşmedir; ödeme henüz uygulanmış sayılmaz. Ardından gerçek oyun save/load zinciri gerekir.
 
 ## Önceki geliştirme checkpoint'i — Issue #139 r68 quality-bound physical packaging ve dispatch custody Mac teknik kapıları tamamlandı; fiziksel Windows ve USB bekliyor
 
@@ -541,7 +543,7 @@ Monotonluğu azaltma ilkeleri:
 | Faz | Hedef | Durum |
 |---:|---|---|
 | 0 | Keşif, ortak anlayış, kaynak güvenliği | Tamamlandı |
-| A | Unity/paket/build/VCS teknik kurulum | Tamamlandı; private GitHub authoritative, UVCS beklemede |
+| A | Unity/paket/build/VCS teknik kurulum | Tamamlandı; GitHub authoritative, UVCS beklemede |
 | 1 | Proje temeli ve graybox etkileşim | Devam ediyor; hareket, küçük kutu pickup/drop/placement/rotation/istif, güvenli büyük-kutu taşıma, yüklü platform arabası ve ilk görsel benchmark tamam |
 | 2 | Temel mağaza döngüsü | Tamamlandı; Catalog/Inventory, purchase-order receiving, fiziksel teslimat/raf, offer, basket, deterministic müşteri ziyareti + runtime NavMesh, consultation-gated stale-safe `Buy/Leave` ve `AwaitingCheckout`-gated fiziksel kasa üzerinden exact-cash `PSE.Economy` settlement kaynak/test/build/runtime/CI/USB kapılarıyla kapandı; Epic #9 Done |
 | 3 | PC toplama teknik prototipi | Devam ediyor; anakart/fastener, CPU, DIMM, M.2, cooler, GPU, PSU, ATX24, EPS12V ve PCIe/GPU 6+2 fiziksel authority akışları ile accepted request→immutable quote/BOM→10 exact reservation→immutable build order/physical work ticket sınırı uygulandı. BuildKit component staging r44'te canonical PCIe/GPU cable ile `10/10` oldu ve exact technical source Guard + Mac/Windows test/build/native kapılarından geçti; component installation/retention ve electrical readiness henüz ayrı bağımlı işlerdir. Issue #87 source/docs/Guard/USB/insan/idari, Issue #77/#81/#83/#85 ayrı insan/lifecycle ve Issue #63–#64 tarihsel fiziksel lifecycle kapıları ayrı izleniyor |
@@ -567,7 +569,7 @@ Ayrıntılı bağımlılık, zorluk, risk ve kabul ölçütleri: [`Docs/ProjectB
 | Unity Stage A | Unity 6000.3.21f1 URP, paket kilidi, macOS Universal smoke ve Windows x64 Mono cross-build |
 | VCS | Private [`cixanla/PC-Shop-Empire-3D`](https://github.com/cixanla/PC-Shop-Empire-3D), `main` ve Stage A etiketi; UVCS ikinci authoritative sistem değil |
 | İş birliği/devir | Yaşayan Bible, governance, issue/PR şablonları, repo guard, 22 epic ve [private Project](https://github.com/users/cixanla/projects/2) |
-| Legacy repository referansı | 26 canonical dosya private repoda byte-exact snapshot + SHA-256 manifest olarak korunuyor |
+| Legacy repository referansı | 26 canonical dosya Git deposunda byte-exact snapshot + SHA-256 manifest olarak korunuyor |
 | Core assembly | `PSE.Core` `noEngineReferences`; Unity/Editor bağımlılık testi |
 | Kimlik/sonuç | `StableId<TScope>`, `Failure.Code`, `OperationResult` |
 | Zaman/olay | Integer açık-adımlı `SimulationClock`, pause güvenliği, event ID/type/sequence/schema zarfı |
@@ -671,7 +673,7 @@ Riskler [`Docs/ProjectBible/06_PROJE_HAFIZASI.md`](Docs/ProjectBible/06_PROJE_HA
 
 ## 19. Repository gerçeği
 
-Authoritative remote private [`cixanla/PC-Shop-Empire-3D`](https://github.com/cixanla/PC-Shop-Empire-3D), authoritative dal `main`, yerel çalışma kökü ise bu Unity Git deposudur. Codex'te yanlışlıkla oluşturulan ayrı `Game` proje kaydı 13 Ağustos 2026'da kaldırıldı; kaynak klasörü, `.git` ve GitHub remote'u değişmedi. Günlük konuşma mevcut ana `PC Shop Empire Similator` projesinde sürer. Kaynak türleri:
+Authoritative remote [`cixanla/PC-Shop-Empire-3D`](https://github.com/cixanla/PC-Shop-Empire-3D), 11 Aralık 2026 canlı kontrolünde `PUBLIC` görünür; özel sohbet/credential arşivi buraya yüklenmez. Kabul dalı `main`, güncel geliştirme dalı yukarıdaki checkpoint'te belirtilir. 26 Ağustos konsolidasyonuyla tek ana Codex görevi `Game` projesine bağlanmıştır; tek Unity/Git yazma kökü `/Users/cixanla/Developer/PCShopEmpire3D/Game`dir. Eski `PC Shop Empire Similator` proje yönlendirmesi güncel çalışma talimatı değildir. Kaynak türleri:
 
 - **Canlı:** Unity kaynakları, root `PROJECT_BIBLE.md`, `Docs/`, `SourceAssets/`, `Tools/`.
 - **Salt okunur geçmiş:** `LegacyReference/PC-Shop-Empire-1.1.6/Source/`; manifest değişmeden korunur.

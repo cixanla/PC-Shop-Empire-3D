@@ -15,9 +15,9 @@ Bu zincir eğlenceli, anlaşılır, performanslı ve kayıt güvenli olmadan ça
 
 ### Güncel üretim checkpoint'i
 
-Issue #141 r69, technical source `617d80c1cd8c38f5f30f92ee3c90ea9a9808724e`, draft PR #142 üzerinde müşteri teslimini ekledi. Aynı mühürlü paket dispatch alanından alınır, doğru müşteri/iş dosyası incelenir ve ikinci etkileşimde terminal teslim kaydı üretilir. Taze hedefli PlayMode `8/8`, tam EditMode `822/822`, tam PlayMode `197/197`, universal Mac build ve Apple M1/Metal native teslim smoke geçti. [Kanıt ve açık kapılar](../Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md). Windows, insan girdisi ve USB doğrulaması ayrı bekler; Issue #141 açık, PR #142 draft'tır.
+Issue #141 r69, müşteri teslimi ve native başlangıçtaki odaksız sanal aygıt sorununu oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d` üzerinde doğruladı. Hedefli `8/8`, tam EditMode `822/822`, PlayMode `198/198`, universal Mac ve üç native teslim senaryosu geçti. [Kanıt](../Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md). Windows fiziksel/grafik, insan girdisi ve USB kapıları bekler; PR #142 draft ve Issue #141 açıktır.
 
-İlk garaj döngüsünde sıradaki eksik bağlantı, teslim edilmiş özel PC'nin kabul edilmiş teklif üzerinden tahsilatı ve stok/rezervasyon sahipliğinin geçmişi bozmadan kapanışıdır. Ardından kalıcı save/load zinciri gerekir. Kurye, açık dünya, garanti, çalışanlar ve çoklu eşzamanlı işler bu Mac kabulüyle tamamlanmış sayılmaz.
+[Issue #143](https://github.com/cixanla/PC-Shop-Empire-3D/issues/143) sıradaki tahsilat ve tarihçeyi koruyan stok/rezervasyon kapanışını kapsar; [ADR-0076](../ADR-0076-CUSTOM-PC-SETTLEMENT-TERMINAL-HISTORY.md) test/işlem bütünlüğü sözleşmesidir. Ardından gerçek oyun save/load gerekir. 436 testlik Linux/Windows bulut hattı bu ilerlemeyi destekler; Unity/insan kapılarının yerine geçmez.
 
 ### Önceki üretim checkpoint'i
 

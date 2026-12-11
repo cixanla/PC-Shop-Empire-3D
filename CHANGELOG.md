@@ -6,6 +6,10 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- Native başlangıç `work-ticket-missing` tanısında odaksız sanal klavyenin kapanması doğrulandı; yalnız smoke aygıtları için background layout eklendi. Hedefli `8/8`, tam `822/822 + 198/198`, universal Mac ve üç native koşu geçti. [Kanıt](Docs/Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md).
+- 10 domain assembly ve 436 mevcut testi Unity lisansı olmadan çalıştıran bounded portable doğrulama aracı; exact-head Linux/Windows GitHub CI, kaynak makbuzu/geri okuma, minimum test sayısı ve süreç sonlandırma sınırları eklendi.
+- Tam güncel Goal, bulutta devam sözleşmesi ve proje içi ajan doğrulama yeteneği sürümlendi. Eski proje/remote görünürlüğü yönlendirmeleri düzeltildi. Issue #143 ve ADR-0076 tahsilat/terminal stok için hazırlandı; save/load uygulanmış sayılmaz.
+
 - Issue #141 r69, dispatch alanından alınan aynı mühürlü özel PC paketine iki adımlı müşteri teslimi ve değişmez terminal teslim kaydı ekledi. Yanlış müşteri, tekrar teslim, eski revision ve yeniden kullanılan işlem kimliği fiziksel hareketten önce reddedilir.
 - Odak kaybı ve duraklatma teslim incelemesini sıfırlar; fiziksel yerleştirme başarısızsa paket elde kalır. Teslim edilmiş paket yeniden etkinleştirilemez. Ortak fiziksel bırakma yolu NaN, sonsuz konum ve geçersiz dönüşleri durum değiştirmeden reddeder.
 - Teslim istasyonunun koli tarafından kapanan görüş hattı düzeltildi; r69 renderer bütçesi retail `479/508`, retail hariç assembly `474/499` oldu. [Güncel Mac doğrulama kanıtı](Docs/Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md); Windows, insan girdisi ve USB kabulü ayrı bekler.
