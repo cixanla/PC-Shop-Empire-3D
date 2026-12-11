@@ -14,4 +14,6 @@ Teknik kaynak `e8a497dce1100fd7e551f96b7c693902558f4e0d`. Mac’te 10 hedefli te
 
 Mac, Linux ve Windows üzerinde taşınabilir testlerin 553’ü geçti. İki uzak işçinin TRX dosyası indirildi. Her işçide 190 kaynak özeti Mac kopyasıyla eşleşti. [CI koşusu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48853919129).
 
+Universal Mac uygulaması imza denetimini geçti. İlk arka plan çalıştırmasında pencere odağı yoktu, motor durakladı ve PCIe parçasına etkileşim başarısız oldu. Aynı uygulama macOS üzerinden ön planda açılınca 72 saniyede müşteri teslimi ve tahsilat tamamlandı. Log bir kez `cash=exact stock-consumed=10 assembly=terminal replay-payment=ok invariants=ok` yazdı. 308 uygulama dosyasının özetleri alındı. Bu senaryo otomatik oynatıldı.
+
 Oyuncu menüsünden yarım montajı sürdürmek için eldeki, kitteki ve montaja teslim edilmiş parçaların da aynı fişe yeniden bağlanması gerekiyor. Fiziksel Windows testi, insan oynanışı ve USB kontrolü açık.
