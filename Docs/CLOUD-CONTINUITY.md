@@ -17,7 +17,7 @@ Bu kontroller otomatik kod yazan bir ajan değildir. Unity PlayMode, sahne, fizi
 
 ## Bulut ajanı sınırı ve devam sözleşmesi
 
-11 Aralık incelemesinde hesapta çalıştırılabilir `Default environment` görüldü; bağlı repo listesi boştu. Bu yerel oturumun erişilebilir görev oluşturma aracı yalnız yerel proje/worktree hedefi sundu; CLI'da `cloud` alt komutu yoktu. Bu nedenle aktif bir bulut kodlama görevi, otomatik bağlantı-kopma devri veya kesintisiz 24/7 çalışma kurulmuş gibi raporlanmaz.
+11 Aralık 2026'da kurulu istemcinin `codex exec --cloud --env asenvcfg_base` seçeneğiyle ayrı sunucu görevi başlatıldı. Kayıtlı ortamın otomatik bağlanan depo listesi boş olduğundan göreve herkese açık oyun deposu ve tam teknik commit verildi. İlk incelemenin kapsamı #153 iş emri yüklemesi. Bulut görevi ayrı çalışma alanında öneri üretir. Mac'e dönüşte öneriyi ana görev inceler. Yeni görev başlatmak Mac'in kapanma anını algılayan bir mekanizma gerektirir. Mevcut beş dakikalık yerel hizmet kaynak yedeklemesini yapar.
 
 Destekli bir Codex Cloud görevi başlatıldığında şu sözleşmeyle ilerler:
 
@@ -48,3 +48,12 @@ Tam özel arşiv aktarımı ancak erişim sınırı ve byte/SHA readback'i doğr
 Yerel kurtarma araçları, özel anahtar ve son başarılı aktarım kaydı kullanıcının `~/Library/Application Support/PCShopEmpire3D/Recovery/` klasöründedir. Şifreli paketleri açmak için `keys/recovery.agekey` gerekir. Bu anahtarı Git'e veya aynı bulut deposuna koymayın. Mac yeniden bağlandığında paketi ayrı geçici dizinde açıp manifesti kontrol edin ve çalışma ağacıyla karşılaştırın. Kaynak aracı içerik karşılaştırması yapar ve birleştirme kararını ana göreve bırakır.
 
 Mac oturumu açıkken kullanıcıya ait `com.cixanla.pcshop.source-backup` hizmeti değişiklikleri beş dakikada bir kontrol eder. İlk zamanlanmış işlem başarıyla bitti. Kaynak değişmediyse yeni paket oluşturmaz. Geçmiş arşivleri ayrıca alınır. Game projesine bağlı 91 sohbetin 92 yerel dosyası, daha eski kayıt ara noktalarındaki 26.247 dosya ve eski doğrulama çıktıları özel depodan indirilerek kontrol edildi. [Güncel teknik doğrulama](Evidence/CUSTOMER-VISIT-SNAPSHOT-2026-12-11.md).
+
+
+11 Aralık tarihli tarihçe paketlerinde 3.355.581.124 şifreli bayt, dokuz dosya halinde indirildi ve doğrulandı. Bunlar eski kayıt ara noktalarını, konsolidasyon paketini, 91 Game sohbetinin kesitini, geliştirme çıktıları ve test kanıtlarını içerir. Paketin ayrı SHA-256 dökümü ve geri okuma sonuçları özel kurtarma dizinindedir. En son `089e0a6` teknik kaynak paketinde 1.415 dosya ve 48 dal/etiket doğrulandı.
+
+Kurtarma anahtarının ikinci yerel kopyası kullanıcının paylaşılmayan iCloud Drive klasörüne yazıldı. Son kontrolde iCloud sunucusu yüklemeyi teyit etmemişti. Çalışan bulut görevi oyunun sürümlenmiş kaynağına GitHub üzerinden erişir.
+
+## Bağımsız bulut çalışmasının ilk sonucu
+
+11 Aralık'ta `6b1c4342-e1ac-83ed-89d4-ca43f2c7406a` görevinden sonuç alındı. Bulut görevi `089e0a65a44fb80e1768b6a66de884e2e16211c9` sürümünü doğruladı ve kendi çalışma alanında 549/549 taşınabilir testin ve depo denetiminin geçtiğini raporladı. #153 için ikinci iş emri bozukken tezgâhın ilk kayıt tarafından sahiplenilmesini önleyecek bir tekrar deneme testi tasarladı. Bu bulgu Mac'teki ana göreve aktarıldı. Aynı sunucu görevi `codex exec resume --cloud` ile sürdürülebilir. GitHub'ın iki CI işçisinden alınan TRX dosyaları ayrı kanıtlardır.
