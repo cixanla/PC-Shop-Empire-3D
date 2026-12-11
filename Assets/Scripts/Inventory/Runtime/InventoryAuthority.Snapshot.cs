@@ -277,6 +277,18 @@ namespace PCShopEmpire3D.Inventory
             r.Id<ContainerIdScope>(), r.Id<ContainerIdScope>(), r.Id<ContainerIdScope>(), (KitStage)r.Int(), r.Long());
 
         // Restore consumers must rebind the canonical objects; allocating new lookalikes breaks ownership.
+        internal bool HasPublishedSnapshotAllocations(ISet<StableId<InventorySerializedReservationWorkOrderIdScope>> orders)
+        {
+            // A bare allocation can survive interrupted publication. Kit custody or settlement
+            // requires a published ticket and must not disappear from the Orders section.
+            if (!_restoredFromSnapshot) return false;
+            foreach (var registration in _serializedReservationWorkOrderBuildKitsByOperation.Values)
+                if (!orders.Contains(registration.PickupReceipt.Allocation.WorkOrderId)) return false;
+            foreach (var receipt in _workOrderConsumptionsByOperation.Values)
+                if (!orders.Contains(receipt.Allocation.WorkOrderId)) return false;
+            return true;
+        }
+
         internal bool TryResolveSnapshotAllocation(StableId<InventorySerializedReservationWorkOrderIdScope> id, out Allocation allocation)
         {
             allocation = null;

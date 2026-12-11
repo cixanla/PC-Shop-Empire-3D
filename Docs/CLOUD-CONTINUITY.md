@@ -4,12 +4,12 @@
 
 [Tam Steam 1.0 hedefi](GOAL-OBJECTIVE.md), kullanıcının 11 Aralık 2026'da güncellediği Goal dosyasının tam kopyasıdır. Bu kopya bulut ortamında yerel attachment yoluna erişim gerektirmeden okunabilir. Yeni kullanıcı kararı veya Goal değişirse ana görev bu kopyayı da günceller. Eski Issue numarası veya kısa checkpoint, ürün hedefinin yerine geçmez.
 
-Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue151-quote-snapshot` (parent draft PR #150). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
+Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue153-work-order-restore` (parent draft PR #152). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
 
 ## Şu anda kurulmuş olan
 
 - Kaynak, asset, sahne, paket kilidi, proje ayarları ve sürümlenmiş tasarım/kanıt belgeleri Git'te bulunur. Gönderilmiş commit'ler bilgisayardan bağımsız erişilebilir. Commit edilmemiş dosyalar, dışarıdaki build/kanıt arşivleri ve ham sohbet geçmişi bunun kapsamına kendiliğinden girmez.
-- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; mevcut 40 test/destek dosyasındaki en az 549 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
+- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; manifestteki en az 553 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
 - Koşu beş dakikayla; CI işi sekiz dakikayla sınırlıdır. Yeni koşu eski aynı-dal CI işini iptal eder. Kaynak SHA dökümü ve TRX çıktısı 30 gün CI artifact olarak saklanır. Kalıcı kabul kanıtı ayrıca sürümlenmiş belge ve yerel arşivde tutulmalıdır.
 - `Repository Guard` kaynak/legacy bütünlüğünü ayrıca denetler. Her iki kontrol de Mac kapandıktan sonra sunucuda tamamlanabilir.
 
@@ -57,3 +57,26 @@ Kurtarma anahtarının ikinci yerel kopyası kullanıcının paylaşılmayan iCl
 ## Bağımsız bulut çalışmasının ilk sonucu
 
 11 Aralık'ta `6b1c4342-e1ac-83ed-89d4-ca43f2c7406a` görevinden sonuç alındı. Bulut görevi `089e0a65a44fb80e1768b6a66de884e2e16211c9` sürümünü doğruladı ve kendi çalışma alanında 549/549 taşınabilir testin ve depo denetiminin geçtiğini raporladı. #153 için ikinci iş emri bozukken tezgâhın ilk kayıt tarafından sahiplenilmesini önleyecek bir tekrar deneme testi tasarladı. Bu bulgu Mac'teki ana göreve aktarıldı. Aynı sunucu görevi `codex exec resume --cloud` ile sürdürülebilir. GitHub'ın iki CI işçisinden alınan TRX dosyaları ayrı kanıtlardır.
+
+## Mac'e geri alınan ilk bulut yaması
+
+Aynı bulut görevi #153 için çalışan bir NUnit regresyonu yazdı. Mac ana görevi yamayı inceleyip uyguladı. Bulut görevi ve Mac ayrı ayrı 550/550 taşınabilir testi geçti. Güncel dal `codex/issue153-work-order-restore`, teknik sürüm `e21ba840e5b6aa335e29c1acf69459cd9aede172`. [Buluttan dönen test](https://github.com/cixanla/PC-Shop-Empire-3D/pull/154). Yükleyici daha sonra tamamlandı. [İş fişi kaydı](ADR-0081-CUSTOM-PC-WORK-ORDER-RESTORE.md).
+
+Otomatik devir denemesinde Mac deneme sinyalini özel depoya yazdı. Bulut oturumu bu depoyu ve sinyali okuyamadı. Oturumda çalışan zamanlama aracı belirli bir bulut ortamında gelecekte yürütmeyi doğrulayamadı. Deneme sinyali kaldırıldı. Ayrı sunucuda kod yazımı, test ve Mac'e yama dönüşü doğrulandı. Fiziksel bağlantıyı kesme deneyi yapılmadı. Bu ilk denemede otomatik devir kurulamadı.
+
+## Mac bağlantısı kesilince çalışan doğrulama
+
+Özel kurtarma deposundaki saatlik iş, Mac’in beş dakikada bir gönderdiği son uzak Git sürümünü ve zamanı okur. Son bildirimin üzerinden en az 20 dakika geçmişse o sürümün kaynaklarını indirir, depo denetimini ve taşınabilir testleri çalıştırır. Bağlantı sağlıklıysa test işi açılmaz. Aynı başarılı sürümün sonuç paketi sunucuda durduğu sürece tekrar çalıştırılmaz. Sonuç paketleri 90 gün saklanır. `PCSHOP_OFFLINE_CHECKS` değişkeni `enabled` değerinden çıkarılınca yeni denetimler durur.
+
+Mac açıkken yapılan bağlantı denetimi gereksiz çalışmayı atladı. Ayrı bir kesinti tatbikatında sunucu `e8a497d` kaynağında 553 testi geçti. Mac’e indirilen TRX ile 190 kaynak özeti doğrulandı. [Çevrimiçi deneme](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48854416039) ve [kesinti tatbikatı](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48854503475).
+
+Kaynak sürümüne bağlanmış bir ajan yaması varsa aynı sunucu yamayı geçici kopyaya uygular ve testleri yeniden çalıştırır. Sonuçta yama, kaynak özeti, test dosyası ve taban commit paketlenir. Mac hizmeti başarılı paketleri kendi kurtarma dizinindeki `cloud-inbox` klasörüne alır. Ana görev yerel oyun koduna uygulamadan önce sürüm ve içerik farkını inceler. Yeni bir Codex bulut görevini bağlantı kaybında kendiliğinden başlatacak zamanlama bu oturumda doğrulanamadı.
+
+
+Montaj kiti için `e8a497d` tabanına bağlı 12.958 baytlık öneri iki kez elde edildi. Sunucu geçici kopyada 554/554 testi geçti. Mac hizmeti yama ile test sonucunu indirdi ve SHA-256 `7e0907cb1d084c2afee429dbed4dead67139c841af3929368c6214b8f8c53f43` eşliğini doğruladı. İstemcinin bulut sohbeti akışı kesildikten sonra aynı sohbet yeniden açılarak aynı yama geri alındı. Bu deney sırasında Mac’in ağ bağlantısı açık kaldı. [Yamayı sınayan koşu](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48855923122).
+
+## Bilgisayar olmadan yeni kayıt testi üretme
+
+Aynı iş akışında çalışan küçük kod modeli, eksik sürüm veya revizyon testini seçen sınırlı bir iş kuyruğuyla çalışır. Sabitlenmiş Qwen2.5-Coder-1.5B modelinin ve çalıştırıcısının SHA-256 değerleri indirmeden sonra kontrol edilir. Model, dosya biçiminde değiştirilecek baytı önerir. İşçi bundan bir NUnit testi oluşturur ve geçici oyun kopyasında derler. İsimle bulunan yeni test ve bütün taşınabilir paket başarılı olunca öneri Mac’in inceleme klasörüne döner. İki kayıt testi ana kaynağa girdikten sonra bu kuyruk durur. Yeni oyun özellikleri için ana görev ve ayrıca başlatılan Codex bulut ajanı çalışır.
+
+İlk serbest metin denemesi eksik metotla sonuçlandı. Daha dar denemede model geçerli onaltılık bayt yazdı ve ilk ayrıştırıcı bunu reddetti. Onaltılık biçim desteğinden sonra sunucu yeni testi çalıştırdı. Mac, 554 başarılı test içeren paketi doğruladı. Kod taslağı taban commit üzerinde otomatik derlendi. Mac’in bekleyen dosyalarıyla birleştirme ve Unity kontrolleri ana göreve aittir. [Başarılı kod üretme, test ve geri dönüş tatbikatı](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48857257928).
