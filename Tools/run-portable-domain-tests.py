@@ -67,12 +67,12 @@ def main():
         output = Path(tempfile.mkdtemp(prefix="pse-portable-domain-"))
     print(f"PORTABLE_DOMAIN_OUTPUT={output}", flush=True)
     manifest_path = ROOT / "Tools/portable-domain-tests.json"
-    manifest = json.loads(manifest_path.read_text())
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     definitions = {}
     sources = []
     for asmdef in sorted((ROOT / "Assets/Scripts").rglob("*.asmdef")):
-        definition = json.loads(asmdef.read_text())
+        definition = json.loads(asmdef.read_text(encoding="utf-8"))
         if definition.get("noEngineReferences") is True:
             definitions[definition["name"]] = (asmdef, definition)
     if sorted(definitions) != sorted(manifest["assemblies"]):
@@ -93,7 +93,8 @@ def main():
     for source in selected:
         if not source.is_file() or ROOT not in source.resolve().parents:
             raise RuntimeError(f"Invalid portable test path: {source}")
-        blockers = [term for term in TEST_BLOCKERS if term in source.read_text()]
+        blockers = [term for term in TEST_BLOCKERS
+                    if term in source.read_text(encoding="utf-8")]
         if blockers:
             raise RuntimeError(f"Portable fixture gained unsupported dependency: {source}: {blockers}")
     excluded = {str(p.relative_to(ROOT)): "Outside explicit portable fixture allowlist"
@@ -115,7 +116,8 @@ def main():
             p.read_bytes()).hexdigest() for p in sources},
         "scope": "Portable domain subset; NOT Unity EditMode/PlayMode or platform QA",
     }
-    (output / "source-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    (output / "source-receipt.json").write_text(
+        json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     print(f"assemblies={len(definitions)} test_files={len(selected)} "
           f"excluded_test_files={len(excluded)}", flush=True)
     env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1",

@@ -4,7 +4,7 @@ Bu UVCS kontrollü klasör proje dışı, tekrar üretilebilir yardımcı araçl
 
 ## Taşınabilir oyun mantığı testleri
 
-Python 3 ve .NET 10 SDK bulunan Mac/Linux veya bulut işçisinde:
+Python 3 ve .NET 10 SDK bulunan Mac/Linux/Windows veya bulut işçisinde:
 
 ```bash
 python3 Tools/run-portable-domain-tests.py
