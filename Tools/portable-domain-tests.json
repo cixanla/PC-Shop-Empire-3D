@@ -9,7 +9,8 @@
     "PSE.Inventory",
     "PSE.Orders",
     "PSE.Quality",
-    "PSE.Retail"
+    "PSE.Retail",
+    "PSE.Save"
   ],
   "test_files": [
     "Assets/Tests/EditMode/Actors/CustomerConsultationAuthorityTests.cs",
@@ -45,7 +46,10 @@
     "Assets/Tests/EditMode/Retail/CustomerOfferDecisionEvaluatorTests.cs",
     "Assets/Tests/EditMode/Retail/RetailBasketAuthorityTests.cs",
     "Assets/Tests/EditMode/Retail/RetailCheckoutAuthorityTests.cs",
-    "Assets/Tests/EditMode/Retail/ShelfOfferAuthorityTests.cs"
+    "Assets/Tests/EditMode/Retail/ShelfOfferAuthorityTests.cs",
+    "Assets/Tests/EditMode/Save/AtomicSaveStoreTests.cs",
+    "Assets/Tests/EditMode/Save/SaveSnapshotCodecTests.cs",
+    "Assets/Tests/EditMode/Save/SaveTestData.cs"
   ],
-  "minimum_test_count": 456
+  "minimum_test_count": 505
 }

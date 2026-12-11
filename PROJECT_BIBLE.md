@@ -7,7 +7,13 @@
 
 Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Oyun mantığının 456 testi GitHub sunucusunda da çalışır; bu CI hattı özerk bulut kodlama ajanı veya Unity/Windows kabulü değildir.
 
-## Güncel geliştirme checkpoint'i — Issue #143 müşteri tahsilatı ve terminal geçmiş
+## Güncel geliştirme — Issue #145 sürümlü oyun kayıt dosyası
+
+Unity-bağımsız `PSE.Save` ilk katmanı eklendi: sürümlü ve boyutu sınırlı binary snapshot zarfı, tüm header/payload checksum'ı, çağıranın sağladığı build/catalog fingerprint eşliği ve tam bölüm kümesi denetimi. Aynı dizinde temp→flush→readback→atomik yayınlama; önceki sağlam kopya ve eski yazıcıyı reddeden sıra/hash token'ı bulunur. Bozuk/eksik dosya için yedek sonucu açıkça belirtilir; uyumsuz yeni sürüm sessizce geri alınmaz. [ADR-0077](Docs/ADR-0077-VERSIONED-SNAPSHOT-ATOMIC-STORE.md).
+
+İlk 47 yeni test ve tam EditMode 909/909 geçti; bağımsız incelemedeki eşzamanlı dosya büyümesi sınır hatası düzeltildi ve iki yeni regresyon eklendi. Güncel 49 yeni test ve tam Unity/CI kapıları doğrulanıyor. Bu henüz oyunun kaydedilip devam edilebildiği anlamına gelmez: domain DTO/capture, katalog fingerprint üretimi, candidate-session restore, journal/migration ve oyuncu arayüzü sıradaki işlerdir. Ana Steam 1.0 hedefi değişmedi.
+
+## Önceki checkpoint — Issue #143 müşteri tahsilatı ve terminal geçmiş
 
 Özel PC müşteriye teslim edildikten sonra aynı teslim noktasında ilk etkileşim kabul edilmiş teklif tutarını gösterir, ikinci etkileşim exact nakit ödemeyi alır. Perakende ve özel PC tek ledger/transaction sırasını paylaşır. On parça ve rezervasyon tek Inventory revision'ı ile tüketilir; montaj terminal kapanır; teklif, iş, kit, montaj, kalite, paket ve teslim geçmişi korunur. Para üstü/kart/borç ayrı kapsamdır.
 

@@ -16,7 +16,14 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 Önceki Codex görevlerindeki tam kullanıcı/Codex yazışmaları veya tarihsel dosya değişiklikleri gerektiğinde `Docs/CodexHistory/README.md` indeksinden bulunur. Normal geliştirme yalnız `PC Shop Empire 3D — ANA GÖREV` adlı tek Codex görevi üzerinden sürdürülür.
 
-### Güncel checkpoint — Issue #143 müşteri tahsilatı ve terminal geçmiş
+### Güncel uygulama — Issue #145 kayıt dosyası temeli
+
+- Branch `codex/issue145-save-snapshot-store`, parent `8453e1e3646c405901301ca12cf7d179450f038f` / PR #144. `PSE.Save` yalnız Core'a bağlıdır; yeni dosya katmanı henüz gameplay consumer içermez.
+- Sürümlü bounded codec, caller-trusted tam section sözleşmesi ve fingerprint eşliği; atomik local store, previous-good ve optimistic revision token uygulandı. `SaveWriteResult` Committed/NotCommitted/Unknown ayrımı yapar. [ADR-0077](ADR-0077-VERSIONED-SNAPSHOT-ATOMIC-STORE.md).
+- İlk Unity hedefli 47/47, tam EditMode 909/909 ve portable 503/503 geçti. Salt-okunur incelemedeki P2 boyut yarışı düzeltildi; iki yeni regresyonla güncel 49 senaryo ve exact-source kapılar yeniden doğrulanıyor. Test fixture byte'ları bağımsız Python hesaplamasıyla eşleşir. Mevcut ProBuilder ve TestResults kullanıcı içeriği korunur.
+- Sıradaki ürün adımı: açık Inventory/Orders/Assembly/Quality/Fulfillment/Economy/Actors DTO'ları ve oyun zamanı/RNG/world state yakalama; sonra ayrı candidate session'a stable-ID bağlarını kurup bütün invariant'ları doğrulama. Bu tamamlanana kadar UI “oyun kaydedildi” diyemez. Input preferences save değildir.
+
+### Önceki checkpoint — Issue #143 müşteri tahsilatı ve terminal geçmiş
 
 - Aynı branch ve draft PR #144: oyuncu handover noktasında teklif tutarı review → exact cash confirm. Domain coordinator mevcut `CheckoutSettlementAuthority`; Inventory başına tek bağlı owner; perakende/özel-PC ortak posting sırası.
 - Stock closure ve Assembly terminal proof birlikte commit edilir; geçmiş canlı item sorgusuna dönmeden frozen owner receipt ile doğrulanır. Yeni mekanik/güç işlemleri kapalıdır; exact tarihsel replay korunur.
@@ -25,7 +32,7 @@ Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [
 
 ### Sonraki uygulama — gerçek oyun kaydı
 
-Salt-okunur denetim mevcut input-binding deposunun oyun kaydı olmadığını doğruladı. İlk bağımsız dilim açık ve sürümlü DTO/envelope + checksum + bounded atomic file store olmalıdır; bilinmeyen sürüm, eksik bölüm ve kesintili yazma önceki sağlam kaydı bozmamalıdır. Tam session restore tamamlanmadan arayüz “oyun kaydedildi” dememelidir.
+Salt-okunur denetim mevcut input-binding deposunun oyun kaydı olmadığını doğruladı. Issue #145 envelope + checksum + bounded atomic file store katmanını getirir; açık domain DTO'ları ve gerçek capture/restore ayrıca yapılacaktır. Bilinmeyen sürüm, eksik bölüm ve kesintili yazma önceki sağlam kaydı bozmamalıdır. Tam session restore tamamlanmadan arayüz “oyun kaydedildi” dememelidir.
 
 Gerçek devam desteği için Inventory consumption/tombstone ve custody geçmişi, Assembly terminal proof, quote/work-order/delivery, retail/custom settlement ve ortak posting sırası aynı checkpoint'e aittir. Yalnız canlı item listesi ve ledger export'u yeterli değildir. Owner/source/reference bağları stable ID üzerinden tek kanonik nesne örneğine geri kurulmalı; çalışma zamanı capability'leri ilgili authority yeniden üretmelidir. Capture lazy getter ile yeni authority yaratmamalı; load ayrı aday session'da şema/kapsam ve tüm invariantları geçtikten sonra canlı oturuma uygulanmalıdır. Session dışında duran müşteri saati ve fiziksel yerleşim/taşıma durumları ayrıca kapsanmalıdır. Hatalı load sessizce yeni oyun başlatıp eski dosyanın üzerine yazamaz.
 

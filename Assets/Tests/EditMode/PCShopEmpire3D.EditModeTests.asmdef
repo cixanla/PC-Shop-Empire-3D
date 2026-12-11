@@ -3,6 +3,7 @@
   "rootNamespace": "PCShopEmpire3D.Tests.EditMode",
   "references": [
     "PSE.Core",
+    "PSE.Save",
     "PSE.Catalog",
     "PSE.Assembly",
     "PSE.Quality",
