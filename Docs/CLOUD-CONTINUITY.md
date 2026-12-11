@@ -9,7 +9,7 @@ Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixa
 ## Şu anda kurulmuş olan
 
 - Kaynak, asset, sahne, paket kilidi, proje ayarları ve sürümlenmiş tasarım/kanıt belgeleri Git'te bulunur. Gönderilmiş commit'ler bilgisayardan bağımsız erişilebilir. Commit edilmemiş dosyalar, dışarıdaki build/kanıt arşivleri ve ham sohbet geçmişi bunun kapsamına kendiliğinden girmez.
-- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; manifestteki en az 555 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
+- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; manifestteki en az 556 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
 - Koşu beş dakikayla; CI işi sekiz dakikayla sınırlıdır. Yeni koşu eski aynı-dal CI işini iptal eder. Kaynak SHA dökümü ve TRX çıktısı 30 gün CI artifact olarak saklanır. Kalıcı kabul kanıtı ayrıca sürümlenmiş belge ve yerel arşivde tutulmalıdır.
 - `Repository Guard` kaynak/legacy bütünlüğünü ayrıca denetler. Her iki kontrol de Mac kapandıktan sonra sunucuda tamamlanabilir.
 

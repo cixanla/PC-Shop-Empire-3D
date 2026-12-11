@@ -215,6 +215,21 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
             Assert.That(restored[authority.WorkbenchContainerId].Authority.WorkTicketCount, Is.Zero);
         }
 
+        [Test]
+        public void CorruptWorkbenchRevisionPreservesPendingOwnerForRetry()
+        {
+            var fixture = new Fixture();
+            var authority = fixture.Creation.Authority;
+            var bytes = Require(authority.CaptureSnapshot());
+            var quotes = fixture.LoadQuoteOwners();
+            var bad = (byte[])bytes.Clone();
+            bad[4] = 2;
+            Assert.That(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { bad }).IsFailure, Is.True);
+            Assert.That(quotes.RequiresWorkOrderPublisherRebind, Is.True);
+            var restored = Require(CustomPcWorkOrderAuthority.RestoreSnapshots(quotes, new[] { bytes }));
+            Assert.That(restored[authority.WorkbenchContainerId].Authority.WorkTicketCount, Is.Zero);
+        }
+
         private static void AssertHeader(BinaryReader reader, CustomPcWorkOrderAuthority authority, int count)
         {
             Assert.That(CustomPcWorkOrderAuthority.SnapshotVersion, Is.EqualTo(1));
