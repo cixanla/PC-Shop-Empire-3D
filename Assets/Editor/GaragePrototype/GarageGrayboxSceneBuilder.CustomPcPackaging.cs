@@ -11,39 +11,53 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             public CustomPcPackagingBuildResult(
                 CustomPcPackagingStationProjection packagingStation,
                 CustomPcPackageDispatchProjection dispatchProjection,
+                CustomPcCustomerHandoverProjection customerHandoverProjection,
                 CustomPcPackagePhysicalBinding packageBinding,
                 PhysicalItemProjection packageItem,
                 Transform packagingAnchor,
                 Transform dispatchAnchor,
+                Transform customerHandoverAnchor,
                 Collider packagingFocusCollider,
                 Collider dispatchFocusCollider,
+                Collider customerHandoverFocusCollider,
                 TextMesh packagingStatusText,
                 TextMesh dispatchStatusText,
+                TextMesh customerHandoverStatusText,
                 TextMesh packageLabel)
             {
                 PackagingStation = packagingStation;
                 DispatchProjection = dispatchProjection;
+                CustomerHandoverProjection = customerHandoverProjection;
                 PackageBinding = packageBinding;
                 PackageItem = packageItem;
                 PackagingAnchor = packagingAnchor;
                 DispatchAnchor = dispatchAnchor;
+                CustomerHandoverAnchor = customerHandoverAnchor;
                 PackagingFocusCollider = packagingFocusCollider;
                 DispatchFocusCollider = dispatchFocusCollider;
+                CustomerHandoverFocusCollider =
+                    customerHandoverFocusCollider;
                 PackagingStatusText = packagingStatusText;
                 DispatchStatusText = dispatchStatusText;
+                CustomerHandoverStatusText = customerHandoverStatusText;
                 PackageLabel = packageLabel;
             }
 
             public CustomPcPackagingStationProjection PackagingStation { get; }
             public CustomPcPackageDispatchProjection DispatchProjection { get; }
+            public CustomPcCustomerHandoverProjection
+                CustomerHandoverProjection { get; }
             public CustomPcPackagePhysicalBinding PackageBinding { get; }
             public PhysicalItemProjection PackageItem { get; }
             public Transform PackagingAnchor { get; }
             public Transform DispatchAnchor { get; }
+            public Transform CustomerHandoverAnchor { get; }
             public Collider PackagingFocusCollider { get; }
             public Collider DispatchFocusCollider { get; }
+            public Collider CustomerHandoverFocusCollider { get; }
             public TextMesh PackagingStatusText { get; }
             public TextMesh DispatchStatusText { get; }
+            public TextMesh CustomerHandoverStatusText { get; }
             public TextMesh PackageLabel { get; }
         }
 
@@ -179,6 +193,82 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 "SEVK SAHNESİ\nMÜHÜRLÜ CUSTOM PC BEKLENİYOR";
             dispatchStatus.gameObject.layer = ignoreRaycast;
 
+            Transform customerHandover = new GameObject(
+                "CustomPcCustomerHandover").transform;
+            customerHandover.SetParent(parent, false);
+            // Keep the focus ray clear of the receiving parcel at x=2.55.
+            customerHandover.localPosition = new Vector3(1.20f, 0f, -4.12f);
+
+            CreateBeveledCube(
+                "CustomerHandoverPlatform",
+                customerHandover,
+                new Vector3(0f, 0.09f, 0f),
+                new Vector3(1.48f, 0.18f, 1.12f),
+                0.025f,
+                brushedSteel);
+            CreateDetailCube(
+                "CustomerHandoverMat",
+                customerHandover,
+                new Vector3(0f, 0.192f, 0f),
+                new Vector3(1.30f, 0.026f, 0.94f),
+                rubber);
+            CreateDetailCube(
+                "CustomerHandoverBoundaryStripe",
+                customerHandover,
+                new Vector3(0f, 0.205f, 0.47f),
+                new Vector3(1.34f, 0.030f, 0.08f),
+                accent);
+            CreateBeveledCube(
+                "CustomerHandoverSignBack",
+                customerHandover,
+                new Vector3(0f, 1.18f, -0.48f),
+                new Vector3(1.38f, 1.72f, 0.08f),
+                0.025f,
+                metal,
+                false);
+            CreateDetailCube(
+                "CustomerHandoverSignAccent",
+                customerHandover,
+                new Vector3(0f, 1.78f, -0.525f),
+                new Vector3(1.20f, 0.11f, 0.018f),
+                accent);
+
+            Transform customerHandoverAnchor = new GameObject(
+                "CustomPcCustomerHandoverPackageAnchor").transform;
+            customerHandoverAnchor.SetParent(customerHandover, false);
+            customerHandoverAnchor.localPosition = new Vector3(0f, 0.59f, 0f);
+            customerHandoverAnchor.localRotation =
+                Quaternion.Euler(0f, 180f, 0f);
+
+            GameObject customerHandoverFocus = new GameObject(
+                "CustomPcCustomerHandoverFocusTarget");
+            customerHandoverFocus.transform.SetParent(customerHandover, false);
+            customerHandoverFocus.transform.localPosition =
+                new Vector3(0f, 0.86f, 0.58f);
+            customerHandoverFocus.layer = interactable;
+            BoxCollider customerHandoverFocusCollider =
+                customerHandoverFocus.AddComponent<BoxCollider>();
+            customerHandoverFocusCollider.size =
+                new Vector3(1.45f, 1.55f, 0.10f);
+            customerHandoverFocusCollider.isTrigger = true;
+
+            TextMesh customerHandoverStatus = new GameObject(
+                "CustomPcCustomerHandoverStatusText").AddComponent<TextMesh>();
+            customerHandoverStatus.transform.SetParent(customerHandover, false);
+            customerHandoverStatus.transform.localPosition =
+                new Vector3(0f, 1.43f, -0.531f);
+            customerHandoverStatus.transform.localRotation =
+                Quaternion.Euler(0f, 180f, 0f);
+            customerHandoverStatus.anchor = TextAnchor.MiddleCenter;
+            customerHandoverStatus.alignment = TextAlignment.Center;
+            customerHandoverStatus.characterSize = 0.017f;
+            customerHandoverStatus.fontSize = 42;
+            customerHandoverStatus.lineSpacing = 0.86f;
+            customerHandoverStatus.color = new Color(0.86f, 0.96f, 0.90f);
+            customerHandoverStatus.text =
+                "MÜŞTERİ TESLİM NOKTASI\nMÜHÜRLÜ CUSTOM PC BEKLENİYOR";
+            customerHandoverStatus.gameObject.layer = ignoreRaycast;
+
             GameObject packageRoot = new GameObject("SealedCustomPcPackage");
             packageRoot.transform.SetParent(parent, false);
             packageRoot.transform.SetPositionAndRotation(
@@ -250,24 +340,33 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             CustomPcPackageDispatchProjection dispatchProjection =
                 dispatch.gameObject.AddComponent<
                     CustomPcPackageDispatchProjection>();
+            CustomPcCustomerHandoverProjection customerHandoverProjection =
+                customerHandover.gameObject.AddComponent<
+                    CustomPcCustomerHandoverProjection>();
 
             SetLayerRecursively(packaging.gameObject, ignoreRaycast);
             packagingFocus.layer = interactable;
             SetLayerRecursively(dispatch.gameObject, ignoreRaycast);
             dispatchFocus.layer = interactable;
+            SetLayerRecursively(customerHandover.gameObject, ignoreRaycast);
+            customerHandoverFocus.layer = interactable;
             packageRoot.SetActive(false);
 
             return new CustomPcPackagingBuildResult(
                 packagingStation,
                 dispatchProjection,
+                customerHandoverProjection,
                 packageBinding,
                 packageItem,
                 packagingAnchor,
                 dispatchAnchor,
+                customerHandoverAnchor,
                 packagingFocusCollider,
                 dispatchFocusCollider,
+                customerHandoverFocusCollider,
                 packagingStatus,
                 dispatchStatus,
+                customerHandoverStatus,
                 packageLabel);
         }
     }

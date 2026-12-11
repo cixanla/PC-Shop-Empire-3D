@@ -173,8 +173,8 @@ namespace PCShopEmpire3D.Presentation
             Mouse smokeMouse = null;
             try
             {
-                smokeKeyboard = InputSystem.AddDevice<Keyboard>();
-                smokeMouse = InputSystem.AddDevice<Mouse>();
+                smokeKeyboard = AddNativeSmokeInputDevice<Keyboard>();
+                smokeMouse = AddNativeSmokeInputDevice<Mouse>();
                 InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
                 InputSystem.QueueStateEvent(smokeMouse, new MouseState());
                 InputSystem.Update();

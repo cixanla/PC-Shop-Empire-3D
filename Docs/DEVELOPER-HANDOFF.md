@@ -4,6 +4,8 @@ Bu belge, projeyi hiç bilmeyen bir geliştiricinin mevcut sağlam checkpoint'te
 
 ## 1. Önce okuyun
 
+Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [bulutta devam sözleşmesini](CLOUD-CONTINUITY.md) de okuyun. Bulut CI, özerk bulut kodlama görevi veya Unity/Windows kabulü ile aynı şey değildir.
+
 1. Root `PROJECT_BIBLE.md`.
 2. `Docs/ProjectBible/00_OKU_BENI.md`.
 3. `Docs/ProjectBible/10_DEVAM_CHECKPOINT.md`.
@@ -14,7 +16,16 @@ Bu belge, projeyi hiç bilmeyen bir geliştiricinin mevcut sağlam checkpoint'te
 
 Önceki Codex görevlerindeki tam kullanıcı/Codex yazışmaları veya tarihsel dosya değişiklikleri gerektiğinde `Docs/CodexHistory/README.md` indeksinden bulunur. Normal geliştirme yalnız `PC Shop Empire 3D — ANA GÖREV` adlı tek Codex görevi üzerinden sürdürülür.
 
-### Güncel checkpoint — Issue #139 r68 Mac teknik kapıları geçti; Windows/USB deferred
+### Güncel checkpoint — Issue #141 başlangıç düzeltmesi; Issue #143 sırada
+
+- Branch `codex/issue141-dispatch-bound-customer-handover`, oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d`, draft PR [#142](https://github.com/cixanla/PC-Shop-Empire-3D/pull/142), parent draft PR #140.
+- Native başlangıç hatasının kökü odaksız sanal klavyenin devre dışı kalmasıdır. Yalnız smoke-owned aygıt layout'ları background input alır; normal oyuncu odak koruması ve motor pitch davranışı değişmez.
+- Taze targeted `8/8`, full EditMode `822/822`, full PlayMode `198/198`, universal Mac `330944237` bayt, codesign ve üç ardışık native handover smoke PASS. Yeni test tam koşuda keşfedildi. [Kanıt](Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md).
+- [Bulut hattı](CLOUD-CONTINUITY.md) on domain assembly ve 436 testi Linux/Windows işçilerinde denetler; Unity/human/physical-Windows kabulü değildir. Otomatik yerel→bulut kodlama devri kurulmuş değildir.
+- Mac `Game` tek entegrasyon/yazma hattıdır. ProBuilder diff'i unstaged kalır; Windows fiziksel doğrulaması ve USB identity/readback bekler. Issue #141 açık tutulur.
+- [Issue #143](https://github.com/cixanla/PC-Shop-Empire-3D/issues/143) ve [ADR-0076](ADR-0076-CUSTOM-PC-SETTLEMENT-TERMINAL-HISTORY.md), tahsilat + terminal stok geçmişi için sıradaki uygulamayı tanımlar. Generic managed consumption bypass yok; ikinci kasa/ledger yok. Sonra sürümlü gerçek oyun save/load. Henüz bu üç özellik tamamlanmadı.
+
+### Önceki checkpoint — Issue #139 r68 Mac teknik kapıları geçti; Windows/USB deferred
 
 - Technical head `79ea367af67549592a6ba58acd53afa74e7f25cb`, tree `12dabe0220ffe759750d73cc25e96e2c6774221d`, docs checkpoint `a2f74ec118b8de9021f4e400c1de961af0478ff7`, branch `codex/issue139-quality-bound-physical-packaging`; Repository Guard `33417330365` + `33418499473` PASS, draft PR #140 açık/mergeable, Issue/Roadmap `In Progress`.
 - Unity-independent `PSE.Fulfillment` içindeki `CustomPcPackageAuthority`, one exact current `ReadyForPackaging` quality receipt'inden exactly one sealed package üretir. Package identity/work order/ticket/customer/claim/build/chassis lineage'ı immutable'dır; Inventory, Assembly ve Quality authority'leri kopyalanmaz.

@@ -135,8 +135,8 @@ namespace PCShopEmpire3D.Presentation
             Gamepad smokeGamepad = null;
             try
             {
-                smokeMouse = InputSystem.AddDevice<Mouse>();
-                smokeGamepad = InputSystem.AddDevice<Gamepad>();
+                smokeMouse = AddNativeSmokeInputDevice<Mouse>();
+                smokeGamepad = AddNativeSmokeInputDevice<Gamepad>();
                 InputSystem.QueueStateEvent(smokeMouse, new MouseState());
                 InputSystem.QueueStateEvent(smokeGamepad, new GamepadState());
                 InputSystem.Update();

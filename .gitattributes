@@ -9,6 +9,7 @@ LegacyReference/PC-Shop-Empire-1.1.6/Source/** -text
 *.asmdef text eol=lf
 *.inputactions text eol=lf
 *.sh text eol=lf
+*.py text eol=lf
 *.ps1 text eol=crlf
 
 *.unity text eol=lf merge=unityyamlmerge

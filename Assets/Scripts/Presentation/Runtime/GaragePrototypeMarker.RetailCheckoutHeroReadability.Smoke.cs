@@ -22,7 +22,7 @@ namespace PCShopEmpire3D.Presentation
             "checkout-payment-receipt hero=ready " +
             "materials=dark-metal+brushed-steel+rubber+safety-accent+" +
             "label-paper light=focused shelf-authority=single " +
-            "legacy-starter-shelf=absent total-renderers=486 lights=5 cameras=1 " +
+            "legacy-starter-shelf=absent total-renderers=508 lights=5 cameras=1 " +
             "screenshots=3 glare=bounded glare-pixels<=256 " +
             "contrast=bounded contrast-ratio>=1.25 " +
             "ui=hud-suppressed world-text=preserved human=false";
@@ -804,8 +804,8 @@ namespace PCShopEmpire3D.Presentation
                 mismatches.Add("fill-light");
             }
 
-            if (activeRendererCount != 462 ||
-                totalRendererCount != 486 ||
+            if (activeRendererCount != 479 ||
+                totalRendererCount != 508 ||
                 lightCount != 5 ||
                 cameraCount != 1)
             {

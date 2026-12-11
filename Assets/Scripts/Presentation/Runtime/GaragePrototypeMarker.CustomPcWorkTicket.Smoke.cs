@@ -14,6 +14,29 @@ namespace PCShopEmpire3D.Presentation
 {
     public sealed partial class GaragePrototypeMarker
     {
+        // Only synthetic devices owned by native smoke coroutines use these layouts.
+        // Keep ordinary device focus policy intact: Application.runInBackground alone
+        // does not prevent Input System from disabling an unfocused Keyboard/Mouse.
+        internal static T AddNativeSmokeInputDevice<T>() where T : InputDevice
+        {
+            string baseLayout = typeof(T).Name;
+            if (typeof(T) != typeof(Keyboard) && typeof(T) != typeof(Mouse) &&
+                typeof(T) != typeof(Gamepad))
+            {
+                throw new System.ArgumentException("Unsupported native smoke device.");
+            }
+
+            string layoutName = "PseNativeSmoke" + baseLayout;
+            if (InputSystem.LoadLayout(layoutName) == null)
+            {
+                InputSystem.RegisterLayout(
+                    $"{{\"name\":\"{layoutName}\",\"extend\":\"{baseLayout}\"," +
+                    "\"runInBackground\":\"enabled\"}");
+            }
+
+            return (T)InputSystem.AddDevice(layoutName);
+        }
+
         public const string CustomPcWorkTicketSmokeSuccessMarker =
             "GARAGE_CUSTOM_PC_WORK_TICKET_RUNTIME_SMOKE " +
             "work-order=immutable ticket=visible reservation-set=10 " +
@@ -218,8 +241,8 @@ namespace PCShopEmpire3D.Presentation
                 yield break;
             }
 
-            Keyboard smokeKeyboard = InputSystem.AddDevice<Keyboard>();
-            Gamepad smokeGamepad = InputSystem.AddDevice<Gamepad>();
+            Keyboard smokeKeyboard = AddNativeSmokeInputDevice<Keyboard>();
+            Gamepad smokeGamepad = AddNativeSmokeInputDevice<Gamepad>();
             InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
             InputSystem.QueueStateEvent(smokeGamepad, new GamepadState());
             InputSystem.Update();
@@ -543,22 +566,44 @@ namespace PCShopEmpire3D.Presentation
         {
             MovePlayerToCustomPcWorkTicketStation(1.35f);
             customPcWorkTicketStation.RefreshPresentation();
+            string neutralDiagnostic = DescribeWorkTicketSmokeInput(keyboard);
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
 
             customPcWorkTicketStation.RefreshPresentation();
+            string pressDiagnostic = DescribeWorkTicketSmokeInput(keyboard);
             InputSystem.QueueStateEvent(
                 keyboard,
                 new KeyboardState(Key.E));
             yield return null;
 
-            captureFailure?.Invoke(
-                ResolveBuildKitWorkTicketPhysicalInputFailure(session));
+            string failure = ResolveBuildKitWorkTicketPhysicalInputFailure(session);
+            if (!string.IsNullOrEmpty(failure))
+            {
+                Debug.Log("WORK_TICKET_SMOKE_INPUT_DIAGNOSTIC " +
+                    $"neutral=[{neutralDiagnostic}] press=[{pressDiagnostic}] " +
+                    $"check=[{DescribeWorkTicketSmokeInput(keyboard)}]");
+            }
+            captureFailure?.Invoke(failure);
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
             customPcWorkTicketStation.RefreshPresentation();
+        }
+
+        private string DescribeWorkTicketSmokeInput(Keyboard keyboard)
+        {
+            InputAction interact = playerInput.Actions.FindAction("Player/Interact");
+            OperationResult gate =
+                customPcWorkTicketStation.InspectInteractionGateForTests();
+            return $"frame={Time.frameCount} focused={Application.isFocused} " +
+                $"paused={playerMotor.IsPaused} device={keyboard.enabled} " +
+                $"key={keyboard.eKey.isPressed} action={interact?.WasPressedThisFrame()} " +
+                $"available={playerInput.InteractPressedThisFrame} " +
+                $"gate={(gate.IsSuccess ? "ok" : gate.Error.Code)} " +
+                $"camera={customPcWorkTicketStation.PlayerCamera.transform.eulerAngles} " +
+                $"failure={customPcWorkTicketStation.LastFailureCode}";
         }
 
         private string ResolveBuildKitWorkTicketPhysicalInputFailure(

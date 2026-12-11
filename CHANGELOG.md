@@ -6,6 +6,15 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- Native başlangıç `work-ticket-missing` tanısında odaksız sanal klavyenin kapanması doğrulandı; yalnız smoke aygıtları için background layout eklendi. Hedefli `8/8`, tam `822/822 + 198/198`, universal Mac ve üç native koşu geçti. [Kanıt](Docs/Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md).
+- 10 domain assembly ve 436 mevcut testi Unity lisansı olmadan çalıştıran bounded portable doğrulama aracı; exact-head Linux/Windows GitHub CI, kaynak makbuzu/geri okuma, minimum test sayısı ve süreç sonlandırma sınırları eklendi.
+- Tam güncel Goal, bulutta devam sözleşmesi ve proje içi ajan doğrulama yeteneği sürümlendi. Eski proje/remote görünürlüğü yönlendirmeleri düzeltildi. Issue #143 ve ADR-0076 tahsilat/terminal stok için hazırlandı; save/load uygulanmış sayılmaz.
+
+- Issue #141 r69, dispatch alanından alınan aynı mühürlü özel PC paketine iki adımlı müşteri teslimi ve değişmez terminal teslim kaydı ekledi. Yanlış müşteri, tekrar teslim, eski revision ve yeniden kullanılan işlem kimliği fiziksel hareketten önce reddedilir.
+- Odak kaybı ve duraklatma teslim incelemesini sıfırlar; fiziksel yerleştirme başarısızsa paket elde kalır. Teslim edilmiş paket yeniden etkinleştirilemez. Ortak fiziksel bırakma yolu NaN, sonsuz konum ve geçersiz dönüşleri durum değiştirmeden reddeder.
+- Teslim istasyonunun koli tarafından kapanan görüş hattı düzeltildi; r69 renderer bütçesi retail `479/508`, retail hariç assembly `474/499` oldu. [Güncel Mac doğrulama kanıtı](Docs/Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md); Windows, insan girdisi ve USB kabulü ayrı bekler.
+- Native görsel kontrolün başarı mesajlarındaki eski renderer toplamları gerçek 499/508 bütçeleriyle eşlendi. Bu son düzeltme yalnız rapor metnidir; ilgili iki test ve build tekrar doğrulandı.
+
 - Issue #139 r68, Unity bağımsız `PSE.Fulfillment` assembly'si içinde exact current `ReadyForPackaging` quality receipt'ine bağlı ayrı `CustomPcPackageAuthority`, immutable sealed-package receipt'i ve append-only custody history'si ekledi.
 - Exactly one quality release → one package kuralı; exact package/work-order/ticket/customer/claim/build/chassis lineage'ı, revision/overflow, same-instance replay, changed-operation conflict ve replay-before-history tamper gate'leriyle fail-closed korunur. Inventory, Assembly ve Quality authority'leri kopyalanmaz.
 - Custody allowlist `PackagingWorkbench / ActorHands / WorldFloor / TransportCart / DispatchStaging` arasında yönlüdür. Her transfer stable operation/revision receipt'i üretir; player pickup/cart/drop/recovery/dispatch yolları preflight→physical move→domain commit ve explicit rollback uygular.

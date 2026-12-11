@@ -11,6 +11,8 @@ namespace PCShopEmpire3D.Presentation
         [SerializeField]
         private CustomPcPackageDispatchProjection customPcPackageDispatch;
         [SerializeField]
+        private CustomPcCustomerHandoverProjection customPcCustomerHandover;
+        [SerializeField]
         private CustomPcPackagePhysicalBinding customPcPackageBinding;
         [SerializeField]
         private PhysicalItemProjection customPcPackage;
@@ -20,6 +22,9 @@ namespace PCShopEmpire3D.Presentation
 
         public CustomPcPackageDispatchProjection CustomPcPackageDispatch =>
             customPcPackageDispatch;
+
+        public CustomPcCustomerHandoverProjection CustomPcCustomerHandover =>
+            customPcCustomerHandover;
 
         public CustomPcPackagePhysicalBinding CustomPcPackageBinding =>
             customPcPackageBinding;
@@ -48,14 +53,28 @@ namespace PCShopEmpire3D.Presentation
             customPcPackagingStation.PackageBinding == customPcPackageBinding &&
             customPcPackageDispatch.PackageBinding == customPcPackageBinding;
 
+        public bool HasCustomPcCustomerHandoverR69Runtime =>
+            HasCustomPcPackagingR68Runtime &&
+            customPcCustomerHandover != null &&
+            customPcCustomerHandover.StockFlow == stockFlow &&
+            customPcCustomerHandover.PlayerInput == playerInput &&
+            customPcCustomerHandover.PlayerMotor == playerMotor &&
+            customPcCustomerHandover.PlayerCarry == playerCarry &&
+            customPcCustomerHandover.PackageBinding == customPcPackageBinding &&
+            customPcCustomerHandover.InteractionCollider != null &&
+            customPcCustomerHandover.HandoverAnchor != null &&
+            customPcCustomerHandover.StatusText != null;
+
         public void ConfigureCustomPcPackaging(
             CustomPcPackagingStationProjection packagingStation,
             CustomPcPackageDispatchProjection dispatchProjection,
+            CustomPcCustomerHandoverProjection customerHandoverProjection,
             CustomPcPackagePhysicalBinding packageBinding,
             PhysicalItemProjection packageProjection)
         {
             customPcPackagingStation = packagingStation;
             customPcPackageDispatch = dispatchProjection;
+            customPcCustomerHandover = customerHandoverProjection;
             customPcPackageBinding = packageBinding;
             customPcPackage = packageProjection;
         }

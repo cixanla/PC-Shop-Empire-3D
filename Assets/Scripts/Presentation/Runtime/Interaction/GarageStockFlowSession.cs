@@ -2669,6 +2669,16 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 }
             }
 
+            if (_customPcDeliveries != null)
+            {
+                OperationResult customPcDeliveryResult =
+                    _customPcDeliveries.ValidateReceiptHistory();
+                if (customPcDeliveryResult.IsFailure)
+                {
+                    return customPcDeliveryResult;
+                }
+            }
+
             OperationResult actionResult = CustomerOfferActions.ValidateInvariants();
             return actionResult.IsFailure
                 ? actionResult

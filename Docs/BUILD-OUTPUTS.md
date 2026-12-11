@@ -2,6 +2,21 @@
 
 `../../Builds/Local/` yalnız yerel doğrulama buildleri içindir ve UVCS workspace'inin dışında kalır. Yayın buildleri ayrı, imzalı ve denetlenmiş bir süreçte üretilecektir.
 
+## Native başlangıç düzeltmesi — 11 Aralık 2026
+
+Oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d`: universal Mac Development/StrictMode, `arm64 + x86_64`, deep/strict codesign PASS, Unity report `330944237` bayt. Executable SHA-256 `ec09f8dbd4736fb137cb21c07a0e7d1423856ad0fae026137dff94190f1336fb`.
+
+Taze hedefli `8/8`, tam EditMode `822/822`, tam PlayMode `198/198` ve aynı binary ile üç ardışık native handover koşusu geçti; exit `0`. Normal oyuncu odak politikası korunur; background capability yalnız sentetik smoke aygıtlarındadır. [Kanıt ve sınırlamalar](Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md). Önceki build kaydı aşağıda tarihçe olarak korunmuştur.
+
+## Stage B müşteri teslimi doğrulaması — 11 Aralık 2026
+
+Issue #141 gameplay source `617d80c1cd8c38f5f30f92ee3c90ea9a9808724e`, r69; yalnız iki native başarı mesajındaki renderer sayısını düzelten final build source `6ee0bfb7a39b4909c66869ced521f9979d1c46c3`:
+
+- macOS Development/StrictMode, universal `arm64 + x86_64`, deep/strict codesign PASS; Unity report `330941342` bayt. Final executable SHA-256 `78af9a3cf89d0a3448d85bdbf283b33909ce8250b22c0cc0fd2aa42aa074859b`.
+- Gameplay source'ta hedefli PlayMode `8/8`, tam EditMode `822/822`, tam PlayMode `197/197`; failure/skip/inconclusive `0`. Yalnız rapor mesajlarını değiştiren final source'ta ilgili iki PlayMode testi `2/2` ve build tekrar geçti; tam testler gereksiz yere tekrarlanmadı.
+- Apple M1/Metal 1280×720 native paketleme → taşıma arabası → dispatch → pickup → müşteri incelemesi → teslim smoke exit `0`. Aynı paket, doğru müşteri, altı custody kaydı, terminal hidden projection, replay ve upstream invariants doğrulandı. Girdiler test tarafından üretilmiştir; insan oynanış kabulü değildir.
+- Çıktı: `../Builds/Local/macOS/PC Shop Empire 3D.app` (Game klasörüne göre). [Kalıcı kanıt ve açık platform kapıları](Evidence/DISPATCH-BOUND-CUSTOMER-HANDOVER-2026-12-11.md). Windows build, USB checkpoint ve Steam release iddiası yoktur.
+
 ## Stage B quality-bound physical packaging ve dispatch custody doğrulaması — 31 Ağustos 2026
 
 Issue #139 technical source `79ea367af67549592a6ba58acd53afa74e7f25cb`, tree `12dabe0220ffe759750d73cc25e96e2c6774221d` Mac üzerinde doğrulandı:

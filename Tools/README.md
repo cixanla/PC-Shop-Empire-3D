@@ -2,6 +2,18 @@
 
 Bu UVCS kontrollü klasör proje dışı, tekrar üretilebilir yardımcı araçların kaynakları içindir. Üçüncü taraf binary veya gizli anahtar burada tutulmaz.
 
+## Taşınabilir oyun mantığı testleri
+
+Python 3 ve .NET 10 SDK bulunan Mac/Linux/Windows veya bulut işçisinde:
+
+```bash
+python3 Tools/run-portable-domain-tests.py
+```
+
+Araç Unity checkout'u dışında benzersiz sonuç dizini oluşturur; on `noEngineReferences` assembly'yi asmdef referans sınırlarını koruyarak derler. `portable-domain-tests.json` içindeki 33 mevcut NUnit dosyası en az 436 test üretmelidir; sıfır/eksik/atlanan/başarısız test veya koşu sırasında kaynak değişikliği başarı sayılmaz. TRX ve kaynak SHA makbuzu sonuç dizininde bulunur. Test kümesine ekleme/çıkarma açık manifest değişikliğidir; Unity bağımlılığı eklenen bir fixture sessizce atlanmaz.
+
+Beş dakikalık süre sınırında yalnız kendi başlattığı süreç ağacını kapatır; derleyici sunucuları devre dışıdır. `--output` ile yeni ve checkout dışındaki bir dizin belirtilebilir. Unity Editor, PlayMode, native grafik veya Windows ürün kabulü yerine geçmez. Ayrıntı: [bulutta devam sözleşmesi](../Docs/CLOUD-CONTINUITY.md).
+
 ## Checkpoint package verification
 
 `verify-checkpoint-package.sh`, yerel staging, USB `.incoming-*` ve atomik olarak adlandırılmış final milestone ağacını değiştirmeden denetler. Manifest, exact Git blob/path/size eşliği, dışarıdaki canonical evidence dizini, forbidden/cache/credential yolları, secret imzaları ve AppleDouble sidecar kapıları birlikte geçmeden başarı üretmez. Final ad üzerinde çalıştırıldığında aynı parent altındaki kalan `.incoming-*`, `._.incoming-*` ve exact final `._<package-name>` sidecar sayılarını sıfır zorlar; ilgisiz eski milestone sidecar'larına dokunmaz. Incoming ad üzerindeki ilk readback bu final-only residue kapısını bilinçli olarak atlar.

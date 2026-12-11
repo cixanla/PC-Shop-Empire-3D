@@ -1,0 +1,38 @@
+# Bilgisayardan bağımsız devam
+
+## Hedef ve tek kaynak
+
+[Tam Steam 1.0 hedefi](GOAL-OBJECTIVE.md), kullanıcının 11 Aralık 2026'da güncellediği Goal dosyasının tam kopyasıdır. Bu kopya bulut ortamında yerel attachment yoluna erişim gerektirmeden okunabilir. Yeni kullanıcı kararı veya Goal değişirse ana görev bu kopyayı da günceller. Eski Issue numarası veya kısa checkpoint, ürün hedefinin yerine geçmez.
+
+Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue141-dispatch-bound-customer-handover`dır. `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
+
+## Şu anda kurulmuş olan
+
+- Kaynak, asset, sahne, paket kilidi, proje ayarları ve sürümlenmiş tasarım/kanıt belgeleri Git'te bulunur. Gönderilmiş commit'ler bilgisayardan bağımsız erişilebilir. Commit edilmemiş dosyalar, dışarıdaki build/kanıt arşivleri ve ham sohbet geçmişi bunun kapsamına kendiliğinden girmez.
+- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; mevcut 33 test dosyasındaki en az 436 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır.
+- Koşu beş dakikayla; CI işi sekiz dakikayla sınırlıdır. Yeni koşu eski aynı-dal CI işini iptal eder. Kaynak SHA dökümü ve TRX çıktısı 30 gün CI artifact olarak saklanır. Kalıcı kabul kanıtı ayrıca sürümlenmiş belge ve yerel arşivde tutulmalıdır.
+- `Repository Guard` kaynak/legacy bütünlüğünü ayrıca denetler. Her iki kontrol de Mac kapandıktan sonra sunucuda tamamlanabilir.
+
+Bu kontroller otomatik kod yazan bir ajan değildir. Unity PlayMode, sahne, fizik, gerçek grafik, Windows IL2CPP/D3D11 ve insan girdisi kapılarının yerine geçmez.
+
+## Bulut ajanı sınırı ve devam sözleşmesi
+
+11 Aralık incelemesinde hesapta çalıştırılabilir `Default environment` görüldü. Bu yerel oturumun erişilebilir görev oluşturma aracı yalnız yerel proje/worktree hedefi sundu; CLI'da `cloud` alt komutu yoktu. Bu nedenle aktif bir bulut kodlama görevi, otomatik bağlantı-kopma devri veya kesintisiz 24/7 çalışma kurulmuş gibi raporlanmaz.
+
+Destekli bir Codex Cloud görevi başlatıldığında şu sözleşmeyle ilerler:
+
+1. Aynı `Game` proje bağını kullan; tam hedefi, `DEVELOPER-HANDOFF.md`, güncel Issue/ADR ve bu belgeyi oku. Uzak geliştirme dalını ve son CI sonuçlarını doğrula.
+2. Mac'in bağlantısının kesilmesini mevcut çalışma ağacının temiz olduğu şeklinde yorumlama. Ana dala veya Mac çalışma ağacına doğrudan yazma; bağımsız, kapsamı sınırlı bulgular ya da uygulanabilir patch/ayrı taslak PR üret. Kaynak SHA'yı ve değiştirilen dosyaları belirt. Uzak ana dalı force-push etme.
+3. Mevcut kritik sıra: başlangıç smoke düzeltmesini doğrulama → özel PC tahsilatı ve tarihçeyi koruyan exact stok/rezervasyon kapanışı → gerçek oyun kayıt/yükleme. Aynı alan üzerinde iki ajanı yazara dönüştürme.
+4. Kaynak ortamında `python3 Tools/run-portable-domain-tests.py` ve `bash Tools/verify-repository.sh` çalıştır. Unity yoksa bunu açıkça belirt. Çalışmamış bir testi, insan/Windows senaryosunu veya eski commit sonucunu geçerli kabul kanıtı sayma.
+5. Sonucu kalıcı commit/PR veya indirilebilir patch olarak koru; yalnız konuşma belleğine ya da geçici ortamın kalıcılığına güvenme. Mac tekrar bağlandığında ana görev yerel değişiklikleri koruyarak farkı inceler, entegre eder ve yerel tam kapıları çalıştırır. Kör `pull`, `reset --hard` veya son-yazan-kazan eşitlemesi yoktur.
+
+## Veri kapsamı
+
+Depo inceleme tarihinde herkese açıktır. Ham özel sohbetler, hesap bilgileri, credential/licence dosyaları ve makinenin ilgisiz içeriği bu depoya eklenmez. `Library`, `Temp`, `Logs`, `obj/bin`, yeniden üretilebilir önbellekler oyun kaynak yedeği değildir. Geçmiş commit'ler, sürümlenmiş kaynaklar ve içerik korunur; bütün eski build'lerin ve dış arşivlerin buluta yüklendiği iddia edilmez.
+
+Tam özel arşiv aktarımı ancak erişim sınırı ve byte/SHA readback'i doğrulanmış özel depolama üzerinde tamamlanmış sayılır. USB yoksa veya kimliği doğrulanmamışsa USB yazma kapısı açık kalır.
+
+## Resmî çalışma modeli
+
+[Codex Cloud](https://learn.chatgpt.com/docs/cloud) ayrı bir bulut görevinde bilgisayar uyurken çalışabilir. [Ortamların kalıcılık kuralları](https://learn.chatgpt.com/docs/environments/cloud-environments#reuse-and-update-saved-state), önemli çıktıları commit etmeyi önerir; kayıtlı ortam sürüm kontrolünün yerine geçmez. Bu ürün imkânı, yukarıda kurulamadığı belirtilen otomatik yerel→bulut devrinin bu projede gerçekleştiği anlamına gelmez.

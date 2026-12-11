@@ -9,6 +9,8 @@ namespace PCShopEmpire3D.Presentation
         private CustomPcPackagingStationProjection customPcPackagingStation;
         [SerializeField]
         private CustomPcPackageDispatchProjection customPcPackageDispatch;
+        [SerializeField]
+        private CustomPcCustomerHandoverProjection customPcCustomerHandover;
 
         public CustomPcPackagingStationProjection CustomPcPackagingStation =>
             customPcPackagingStation;
@@ -16,17 +18,30 @@ namespace PCShopEmpire3D.Presentation
         public CustomPcPackageDispatchProjection CustomPcPackageDispatch =>
             customPcPackageDispatch;
 
+        public CustomPcCustomerHandoverProjection CustomPcCustomerHandover =>
+            customPcCustomerHandover;
+
         public void ConfigureCustomPcPackage(
             CustomPcPackagingStationProjection packagingStation,
-            CustomPcPackageDispatchProjection dispatchProjection)
+            CustomPcPackageDispatchProjection dispatchProjection,
+            CustomPcCustomerHandoverProjection customerHandoverProjection)
         {
             customPcPackagingStation = packagingStation;
             customPcPackageDispatch = dispatchProjection;
+            customPcCustomerHandover = customerHandoverProjection;
         }
 
         private string ResolveCustomPcPackagePrompt()
         {
-            string prompt = customPcPackageDispatch != null
+            string prompt = customPcCustomerHandover != null
+                ? customPcCustomerHandover.PromptText
+                : string.Empty;
+            if (!string.IsNullOrEmpty(prompt))
+            {
+                return prompt;
+            }
+
+            prompt = customPcPackageDispatch != null
                 ? customPcPackageDispatch.PromptText
                 : string.Empty;
             return string.IsNullOrEmpty(prompt) &&

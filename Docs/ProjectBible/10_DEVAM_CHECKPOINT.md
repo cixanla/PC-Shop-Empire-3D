@@ -1,10 +1,17 @@
 # PC Shop Empire 3D — Devam ve Kullanım Güvenliği Checkpoint'i
 
-**Tarih:** 31 Ağustos 2026<br>
-**Durum:** Issue #139 quality-bound physical custom-PC packaging ve dispatch custody r68 source, exact current quality release, stable package/seal identity, append-only four-receipt custody history, history-before-replay tamper gate, physical move/domain commit rollback, keyboard+mouse+gamepad player path, full Mac regression, universal Mac native ve Apple M1/Metal player smoke kapıları geçti; draft PR #140 açık, Issue/Roadmap `In Progress`; fiziksel Windows ve USB kapıları ertelendi<br>
-**Authoritative kaynak:** private GitHub `cixanla/PC-Shop-Empire-3D`; parent Issue #137 docs head `e3f4e662daef437582e08c4d2919c5d1c0d41654`; technical source `79ea367af67549592a6ba58acd53afa74e7f25cb`, tree `12dabe0220ffe759750d73cc25e96e2c6774221d`; docs checkpoint `a2f74ec118b8de9021f4e400c1de961af0478ff7`, Repository Guard `33418499473` PASS; draft PR #140; Mac source/tests/build/native PASS, physical Windows/USB DEFERRED; parent Assembly Epic #10 ve Steam 1.0 Goal açık
+**Tarih:** 11 Aralık 2026<br>
+**Durum:** Issue #141 r69 müşteri tesliminin Mac test/build/native kapıları geçti; draft PR #142 açık; Windows, insan girdisi ve USB kapıları ayrı bekliyor<br>
+**Authoritative kaynak:** GitHub `cixanla/PC-Shop-Empire-3D` (11 Aralık canlı kontrolünde public); tek yazma hattı Mac `Game`; branch `codex/issue141-dispatch-bound-customer-handover`; parent draft PR #140, Epic #10 ve Steam 1.0 Goal açık. Tam [Goal](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) sözleşmesi depoda bulunur.
 
-## En yeni teknik checkpoint — Issue #139 / Epic #10
+## En yeni teknik checkpoint — Issue #141 / Epic #10
+
+- Oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d`. Dispatch-bound müşteri teslimi ve sanal smoke aygıtlarının odaksız başlangıç düzeltmesi birlikte doğrulandı.
+- Hedefli `8/8`, tam EditMode `822/822`, tam PlayMode `198/198`; failure/skip/inconclusive `0`. Universal Mac `330944237` bayt, codesign PASS; üç native teslim koşusu exit `0`.
+- [Ayrıntılı son kanıt](../Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md). Cloud CI, 436 domain testini Linux/Windows üzerinde çalıştırır. Normal oyuncu odak politikası ve ProjectSettings değişmedi; kullanıcı ProBuilder diff'i commit dışındadır.
+- Fiziksel Windows, insan ve USB kapıları ayrı bekler; Issue #141/PR #142 açık. Sıradaki [Issue #143](https://github.com/cixanla/PC-Shop-Empire-3D/issues/143) tahsilat + terminal stok kapanışıdır; [ADR-0076](../ADR-0076-CUSTOM-PC-SETTLEMENT-TERMINAL-HISTORY.md) uygulanacak sözleşmeyi tanımlar. Save/load ayrıca gereklidir.
+
+## Önceki teknik checkpoint — Issue #139 / Epic #10
 
 - Unity-independent `PSE.Fulfillment` içindeki separate `CustomPcPackageAuthority`, exact current owner quality release/work order/ticket/claim chain'ine bağlanır. Receipt stable package/seal identity, exact source release ve package revision'ını immutable taşır; ikinci Inventory, Orders, Assembly, Quality veya Economy gameplay authority yoktur.
 - Tek fiziksel `LargeBox` paket, exact on serialized reservation'daki yedi component ve üç typed cable projection'ını seal sonrasında gizler. Source item identity'leri ve upstream receipt/history değişmez; package iş için tek fiziksel custody nesnesi olur.

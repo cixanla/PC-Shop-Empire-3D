@@ -2,7 +2,7 @@
 
 **Belge durumu:** Ön üretim yol haritası 0.1  
 **Tarih:** 10 Ağustos 2026  
-**Son bütünlük QA güncellemesi:** 31 Ağustos 2026<br>
+**Son bütünlük QA güncellemesi:** 11 Aralık 2026<br>
 **Planlama ufku:** Araştırma → teknik prototip → vertical slice → üretim → test → Steam/Windows 1.0 → sonradan macOS.
 
 ## Yönetici özeti
@@ -14,6 +14,12 @@ Bu proje büyük ölçeklidir. En güvenli üretim sırası, bütün özellikler
 Bu zincir eğlenceli, anlaşılır, performanslı ve kayıt güvenli olmadan çalışan, şube, yüzlerce ürün veya servis merkezi eklenmeyecek.
 
 ### Güncel üretim checkpoint'i
+
+Issue #141 r69, müşteri teslimi ve native başlangıçtaki odaksız sanal aygıt sorununu oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d` üzerinde doğruladı. Hedefli `8/8`, tam EditMode `822/822`, PlayMode `198/198`, universal Mac ve üç native teslim senaryosu geçti. [Kanıt](../Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md). Windows fiziksel/grafik, insan girdisi ve USB kapıları bekler; PR #142 draft ve Issue #141 açıktır.
+
+[Issue #143](https://github.com/cixanla/PC-Shop-Empire-3D/issues/143) sıradaki tahsilat ve tarihçeyi koruyan stok/rezervasyon kapanışını kapsar; [ADR-0076](../ADR-0076-CUSTOM-PC-SETTLEMENT-TERMINAL-HISTORY.md) test/işlem bütünlüğü sözleşmesidir. Ardından gerçek oyun save/load gerekir. 436 testlik Linux/Windows bulut hattı bu ilerlemeyi destekler; Unity/insan kapılarının yerine geçmez.
+
+### Önceki üretim checkpoint'i
 
 Issue #139 Quality-Bound Physical Custom-PC Packaging and Dispatch Custody r68 technical head `79ea367af67549592a6ba58acd53afa74e7f25cb`, tree `12dabe0220ffe759750d73cc25e96e2c6774221d` üzerinde Mac-ready durumdadır. Unity-independent `PSE.Fulfillment`, exact current `ReadyForPackaging` quality release'ini tek stable package/seal identity'sine ve append-only custody history'sine bağlar. PackagingWorkbench → ActorHands → WorldFloor/TransportCart/DispatchStaging geçişleri immutable receipt'lerle doğrulanır; history-before-replay, same-instance replay, changed-reuse conflict, revision/overflow/tamper fail-closed ve physical-move/domain-commit rollback korunur.
 

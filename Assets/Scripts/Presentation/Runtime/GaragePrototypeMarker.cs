@@ -21,7 +21,7 @@ namespace PCShopEmpire3D.Presentation
     {
         public const string ScenePath = "Assets/Scenes/Prototypes/GarageGraybox.unity";
         public const string Version =
-            "garage-quality-bound-physical-packaging-r68-v1";
+            "garage-dispatch-bound-customer-handover-r69-v1";
         public const string ProcessorCoolerR27Marker =
             ProcessorCoolerRuntimeGeometry.RuntimeMarker;
         public const string PowerSupplyR29Marker =
@@ -1337,6 +1337,7 @@ namespace PCShopEmpire3D.Presentation
                 $"validation={(HasValidationR66Runtime ? "ready" : "missing")} " +
                 $"quality-release={(HasQualityReleaseR67Runtime ? "ready" : "missing")} " +
                 $"custom-pc-packaging={(HasCustomPcPackagingR68Runtime ? "ready" : "missing")} " +
+                $"customer-handover={(HasCustomPcCustomerHandoverR69Runtime ? "ready" : "missing")} " +
                 $"retail-checkout-hero={(hasRetailCheckoutHeroReadability ? "ready" : "missing")} " +
                 $"lookdev={(hasLookdevCorner && hasLookdevVolume && hasTaskLight ? "ok" : "missing")}");
 
@@ -1436,7 +1437,9 @@ namespace PCShopEmpire3D.Presentation
             bool runQualityReleaseSmoke =
                 HasCommandLineArgument("-pse-quality-release-smoke");
             bool runCustomPcPackagingSmoke =
-                HasCommandLineArgument("-pse-custom-pc-packaging-smoke");
+                HasCommandLineArgument("-pse-custom-pc-packaging-smoke") ||
+                HasCommandLineArgument(
+                    "-pse-custom-pc-customer-handover-smoke");
             bool runAssemblyWorkbenchHeroReadabilitySmoke =
                 HasCommandLineArgument(
                     "-pse-assembly-workbench-hero-readability-smoke");
