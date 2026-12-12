@@ -2396,6 +2396,14 @@ namespace PCShopEmpire3D.Presentation.Interaction
             UpdateDimmSlotFocus();
             UpdateProcessorSocketFocus();
             UpdateMotherboardFastenerFocus();
+            // The broad latch cone also covers the loose SSD on the bench below the board.
+            // A direct, unobstructed hit wins. Aim assistance alone must not steal a latch.
+            if ((IsDimmSlotFocused || HasDimmSlotContext) && IsLookingAtLooseStorage())
+            {
+                ResetDimmSlotFocus();
+                ResetProcessorSocketFocus();
+                ResetMotherboardFastenerFocus();
+            }
             SelectAssemblyInteractionTarget();
             if (IsDimmSlotFocused)
             {
@@ -3893,11 +3901,11 @@ namespace PCShopEmpire3D.Presentation.Interaction
             return result;
         }
 
-        private void SetHandsState(VisibleHandsState state, bool gripMotherboard = false)
+        private void SetHandsState(VisibleHandsState state, SmallItemGrip grip = SmallItemGrip.Default)
         {
             if (hands != null)
             {
-                hands.SetState(state, gripMotherboard);
+                hands.SetState(state, grip);
             }
         }
 
@@ -3905,11 +3913,18 @@ namespace PCShopEmpire3D.Presentation.Interaction
         {
             bool carryingLarge = HeldItem != null &&
                                  HeldItem.CarryProfile == PhysicalCarryProfile.LargeBox;
+            var grip = SmallItemGrip.Default;
+            if (HeldItem != null)
+            {
+                if (motherboardAssemblyBinding != null && HeldItem == motherboardAssemblyBinding.PhysicalItem)
+                    grip = SmallItemGrip.Motherboard;
+                else if (dimmAssemblyBinding != null && HeldItem == dimmAssemblyBinding.PhysicalItem)
+                    grip = SmallItemGrip.MemoryModule;
+            }
             SetHandsState(carryingLarge
                 ? (blocked ? VisibleHandsState.LargeDropBlocked : VisibleHandsState.CarryingLargeItem)
                 : (blocked ? VisibleHandsState.DropBlocked : VisibleHandsState.CarryingSmallItem),
-                gripMotherboard: HeldItem != null && motherboardAssemblyBinding != null &&
-                                 HeldItem == motherboardAssemblyBinding.PhysicalItem);
+                grip);
         }
 
         private static InventoryItemWorldBinding GetInventoryBinding(PhysicalItemProjection item)

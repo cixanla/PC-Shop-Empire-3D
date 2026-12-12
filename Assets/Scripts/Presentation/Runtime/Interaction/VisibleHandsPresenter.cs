@@ -15,6 +15,13 @@ namespace PCShopEmpire3D.Presentation.Interaction
         DrivingTransportCart = 7
     }
 
+    public enum SmallItemGrip
+    {
+        Default,
+        Motherboard,
+        MemoryModule
+    }
+
     [DisallowMultipleComponent]
     public sealed class VisibleHandsPresenter : MonoBehaviour
     {
@@ -37,7 +44,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             SetState(VisibleHandsState.Empty);
         }
 
-        public void SetState(VisibleHandsState state, bool gripMotherboard = false)
+        public void SetState(VisibleHandsState state, SmallItemGrip grip = SmallItemGrip.Default)
         {
             EnsureConfigured();
             State = state;
@@ -55,7 +62,16 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     break;
                 case VisibleHandsState.CarryingSmallItem:
                 case VisibleHandsState.DropBlocked:
-                    if (gripMotherboard)
+                    if (grip == SmallItemGrip.MemoryModule)
+                    {
+                        // Support the short edges, leaving the chips and the lower notch visible.
+                        leftOffset = new Vector3(0.085f, 0.083f, -0.052f);
+                        rightOffset = new Vector3(-0.085f, 0.083f, -0.052f);
+                        leftEuler = new Vector3(-32f, 42f, 24f);
+                        rightEuler = new Vector3(-32f, -42f, -24f);
+                        break;
+                    }
+                    if (grip == SmallItemGrip.Motherboard)
                     {
                         // Support the board by its edges without covering the socket.
                         leftOffset = new Vector3(0.072f, 0.04f, 0.105f);

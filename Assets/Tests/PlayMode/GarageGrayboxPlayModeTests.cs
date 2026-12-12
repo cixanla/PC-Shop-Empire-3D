@@ -4153,16 +4153,41 @@ namespace PCShopEmpire3D.Tests.PlayMode
                     pivot.localRotation = rotation;
                 }
 
+                void CheckMemoryGrip()
+                {
+                    if (!memory) return;
+                    var view = marker.PlayerMotor.GetComponentInChildren<Camera>(true);
+                    var ram = Part().transform;
+                    var center = view.transform.InverseTransformPoint(ram.position);
+                    Assert.That(center.z, Is.InRange(0.42f, 0.62f), "DIMM carry depth");
+                    Assert.That(view.WorldToViewportPoint(ram.position).y, Is.InRange(0.20f, 0.38f));
+                    Assert.That(Vector3.Dot(ram.forward, -view.transform.forward), Is.GreaterThan(0.95f));
+                    Assert.That(Vector3.Dot(ram.up, view.transform.up), Is.GreaterThan(0.95f));
+                    var grips = view.GetComponentInChildren<VisibleHandsPresenter>(true);
+                    Assert.That(grips.transform.childCount, Is.EqualTo(2));
+                    foreach (Transform glove in grips.transform)
+                    {
+                        float side = Mathf.Sign(glove.localPosition.x);
+                        var thumb = glove.TransformPoint(new Vector3(-side * 0.075f, -0.004f, 0.066f));
+                        var edge = ram.InverseTransformPoint(thumb);
+                        Assert.That(-side * edge.x, Is.InRange(0.055f, 0.075f));
+                        Assert.That(Mathf.Abs(edge.y), Is.LessThan(0.018f));
+                        Assert.That(edge.z, Is.InRange(0.006f, 0.022f));
+                    }
+                }
+
                 var part = Part();
                 var loosePose = new Pose(part.transform.position, part.transform.rotation);
                 AimPlayerAtItem(marker, part, -Vector3.forward);
                 InputFrame();
                 InputFrame(new KeyboardState(Key.E));
                 Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(part));
+                CheckMemoryGrip();
                 Assert.That(marker.StockFlow.CanSave, Is.False);
                 FocusSlot();
                 InputFrame(click: true);
                 InputFrame();
+                CheckMemoryGrip();
                 InputFrame(new KeyboardState(Key.G));
                 InputFrame();
                 CheckPose("before-save");
@@ -4236,6 +4261,25 @@ namespace PCShopEmpire3D.Tests.PlayMode
                     CheckPose("resume");
                     Assert.That(stock.CanSave, Is.True);
                     marker.PlayerMotor.SetPaused(false);
+                    if (memory)
+                    {
+                        // Looking down at the loose SSD also puts the DIMM in the wide latch cone.
+                        var storage = marker.StorageBinding.PhysicalItem;
+                        AimPlayerAtItem(marker, storage, -Vector3.forward);
+                        InputFrame();
+                        var direct = marker.PlayerMotor.GetComponent<PhysicalInteractionResolver>().Resolve();
+                        Assert.That(direct.IsSuccess && direct.Value == storage, Is.True, "Resolver missed SSD");
+                        Assert.That(marker.PlayerCarry.FocusedItem, Is.SameAs(storage), marker.PlayerCarry.PromptText);
+                        InputFrame(new KeyboardState(Key.E));
+                        Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+                        Assert.That(marker.StorageBinding.IsAuthorityInHands, Is.True);
+                        Assert.That(stock.CanSave, Is.False);
+                        Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+                        Assert.That(marker.StorageBinding.IsAuthorityLooseWorld, Is.True);
+                        Assert.That(stock.CanSave, Is.True);
+                        Assert.That(session.AssemblyBuild.ReceiptCount, Is.EqualTo(3 + pass));
+                        revision = session.Inventory.Revision;
+                    }
                     FocusSlot();
                     if (pass == 1)
                     {
@@ -4264,6 +4308,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
                 FocusSlot();
                 InputFrame(new KeyboardState(Key.E));
                 Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(part));
+                CheckMemoryGrip();
                 Assert.That(memory ? marker.DimmBinding.IsAuthorityInHands : marker.ProcessorBinding.IsAuthorityInHands, Is.True);
                 Assert.That(marker.StockFlow.CanSave, Is.False);
                 Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);

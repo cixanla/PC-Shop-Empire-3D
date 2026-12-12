@@ -428,6 +428,18 @@ namespace PCShopEmpire3D.Presentation.Interaction
             m2StorageSlot?.ResetFeedback();
         }
 
+        private bool IsLookingAtLooseStorage()
+        {
+            if (m2StorageAssemblyBinding == null || !m2StorageAssemblyBinding.IsAuthorityLooseWorld ||
+                resolver == null || resolver.Origin == null) return false;
+
+            var target = resolver.Resolve();
+            if (target.IsFailure || target.Value != m2StorageAssemblyBinding.PhysicalItem) return false;
+            var origin = resolver.Origin;
+            return Physics.Raycast(origin.position, origin.forward, out var hit, resolver.MaximumRange,
+                resolver.QueryMask, QueryTriggerInteraction.Ignore) && hit.rigidbody == target.Value.Body;
+        }
+
         private bool ProcessM2StorageSlotInput()
         {
             if (!IsM2StorageSlotFocused && !HasM2StorageSlotContext)

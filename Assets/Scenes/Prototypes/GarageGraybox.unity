@@ -38512,8 +38512,8 @@ MonoBehaviour:
   body: {fileID: 1049088368}
   carryHalfExtents: {x: 0.068, y: 0.018, z: 0.01}
   dropLocalCenter: {x: 0, y: 0, z: 0}
-  carryLocalPosition: {x: 0, y: -0.055, z: 0}
-  carryLocalEulerAngles: {x: 0, y: 180, z: 90}
+  carryLocalPosition: {x: 0, y: -0.01, z: -0.83}
+  carryLocalEulerAngles: {x: 0, y: 180, z: 0}
   recoveryFloorY: -20
 --- !u!54 &1049088368
 Rigidbody:

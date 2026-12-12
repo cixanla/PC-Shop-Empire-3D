@@ -2134,8 +2134,8 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 GarageStockFlowSession.MemoryDisplayName,
                 memoryBody,
                 new Vector3(0.068f, 0.018f, 0.010f),
-                new Vector3(0f, -0.055f, 0f),
-                new Vector3(0f, 180f, 90f),
+                new Vector3(0f, -0.01f, -0.83f),
+                new Vector3(0f, 180f, 0f),
                 PhysicalCarryProfile.PcComponent);
             DimmAssemblyItemBinding dimmBinding =
                 memoryRoot.AddComponent<DimmAssemblyItemBinding>();

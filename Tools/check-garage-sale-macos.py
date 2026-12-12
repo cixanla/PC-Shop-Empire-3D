@@ -154,25 +154,35 @@ def bench_aim(frame, target):
     return max(-1900, min(1900, x)), max(-490, min(490, y))
 
 
+def read_bench_prompt(evidence, name):
+    """Measure the visible action before sending input or comparing glyphs."""
+    with Image.open(evidence / (name + ".png")) as image:
+        require(image.size == (1280, 776), "Tezgâh görüntüsü değişti")
+        pixels = image.load()
+        mask = {}
+        for x in range(143, 1152):
+            for y in range(711, 744):
+                level = min(pixels[x, y][:3])
+                if level >= 178:
+                    mask[x, y] = level
+    text = {p for p, v in mask.items() if v > 178}
+    require(len(text) > 1000, "Eylem metni yok " + name)
+    xs = [x for x, _ in text]
+    return max(xs) - min(xs) + 1, (text, mask)
+
+
+def require_bench_prompt(evidence, name, width):
+    actual, glyphs = read_bench_prompt(evidence, name)
+    require(abs(actual - width) <= 4, f"Beklenmeyen eylem {name} ({actual} px)")
+    return glyphs
+
+
 def check_bench_prompts(evidence, resume_mount=False, resume_processor=False, resume_memory=False):
     """Compare visible prompts on the standard Turkish development HUD."""
     # Bounding widths are calibrated to the 1280 × 720 game view. Also compare
     # the glyph masks within this run to catch missing transitions or a lost key.
     def prompt(name, width):
-        with Image.open(evidence / (name + ".png")) as image:
-            require(image.size == (1280, 776), "Tezgâh görüntüsü değişti")
-            pixels = image.load()
-            mask = {}
-            for x in range(143, 1152):
-                for y in range(711, 744):
-                    level = min(pixels[x, y][:3])
-                    if level >= 178:
-                        mask[x, y] = level
-        text = {p for p, v in mask.items() if v > 178}
-        require(len(text) > 1000, "Eylem metni yok " + name)
-        xs = [x for x, _ in text]
-        require(abs(max(xs) - min(xs) + 1 - width) <= 4, "Beklenmeyen eylem " + name)
-        return text, mask
+        return require_bench_prompt(evidence, name, width)
 
     def matches(expected, actual):
         # A one-level rounding difference at an antialiased edge can cross 178.
@@ -180,8 +190,20 @@ def check_bench_prompts(evidence, resume_mount=False, resume_processor=False, re
         a, levels_a = expected
         b, levels_b = actual
         edges = a ^ b
-        return len(edges) <= 2 and all(
-            abs(levels_a.get(p, 0) - levels_b.get(p, 0)) == 1 for p in edges)
+        if len(edges) > 4 or any(
+                abs(levels_a.get(p, 0) - levels_b.get(p, 0)) != 1 for p in edges):
+            return False
+        if len(edges) <= 2:
+            return True
+        # A horizontal stroke can round as a unit over a translucent HUD.
+        # Only accept a single contiguous edge backed by the same solid stroke.
+        x, y = min(edges)
+        if edges != {(x + i, y) for i in range(len(edges))}:
+            return False
+        return any(all(
+            min(levels_a.get((i, y + dy), 0), levels_b.get((i, y + dy), 0)) >= 240
+            and (i, y - dy) not in a and (i, y - dy) not in b
+            for i, _ in edges) for dy in (-1, 1))
 
     carrying = prompt("held", 460)
     prompt("aligned", 365)
@@ -322,7 +344,18 @@ def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=F
         look(-517, 460)
         look(0, 464)
         capture("cpufocus")
+        # A slightly shorter walk can put the adjacent DIMM under the reticle.
+        # Correct that one known offset once, then fail closed before picking up.
+        width, _ = read_bench_prompt(evidence, "cpufocus")
+        adjust = abs(width - 324) <= 4
+        if adjust:
+            print("RAM odakta, işlemciye yöneliniyor")
+            look(-80, 120)
+            capture("cpufocus")
+        require_bench_prompt(evidence, "cpufocus", 381)
         act("e", "cpuheld")
+        if adjust:
+            look(80, -120)
         look(517, -460)
         look(0, -464)
         look(45, 12)
@@ -334,6 +367,7 @@ def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=F
         look(-379, 481)
         look(0, 481)
         capture("ramfocus")
+        require_bench_prompt(evidence, "ramfocus", 324)
         act("e", "ramheld")
         look(211, -487)
         look(0, -487)
