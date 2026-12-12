@@ -19,7 +19,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
     {
         Default,
         Motherboard,
-        MemoryModule
+        MemoryModule,
+        M2Storage
     }
 
     [DisallowMultipleComponent]
@@ -62,6 +63,15 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     break;
                 case VisibleHandsState.CarryingSmallItem:
                 case VisibleHandsState.DropBlocked:
+                    if (grip == SmallItemGrip.M2Storage)
+                    {
+                        // Bring the 80 mm card closer. Keep its label and M-key visible between the thumbs.
+                        leftOffset = new Vector3(0.109f, 0.105f, -0.149f);
+                        rightOffset = new Vector3(-0.109f, 0.105f, -0.149f);
+                        leftEuler = new Vector3(-32f, 33f, 25f);
+                        rightEuler = new Vector3(-32f, -33f, -25f);
+                        break;
+                    }
                     if (grip == SmallItemGrip.MemoryModule)
                     {
                         // Support the short edges, leaving the chips and the lower notch visible.

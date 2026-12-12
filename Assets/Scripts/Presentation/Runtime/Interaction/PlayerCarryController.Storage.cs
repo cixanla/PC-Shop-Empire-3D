@@ -428,16 +428,30 @@ namespace PCShopEmpire3D.Presentation.Interaction
             m2StorageSlot?.ResetFeedback();
         }
 
-        private bool IsLookingAtLooseStorage()
+        private bool ProcessDirectLooseStoragePickup()
         {
-            if (m2StorageAssemblyBinding == null || !m2StorageAssemblyBinding.IsAuthorityLooseWorld ||
-                resolver == null || resolver.Origin == null) return false;
+            if (m2StorageAssemblyBinding == null || !m2StorageAssemblyBinding.isActiveAndEnabled ||
+                !m2StorageAssemblyBinding.IsAuthorityLooseWorld || resolver.Origin == null)
+                return false;
 
-            var target = resolver.Resolve();
-            if (target.IsFailure || target.Value != m2StorageAssemblyBinding.PhysicalItem) return false;
+            var drive = m2StorageAssemblyBinding.PhysicalItem;
             var origin = resolver.Origin;
-            return Physics.Raycast(origin.position, origin.forward, out var hit, resolver.MaximumRange,
-                resolver.QueryMask, QueryTriggerInteraction.Ignore) && hit.rigidbody == target.Value.Body;
+            if (drive == null || !drive.isActiveAndEnabled || drive.Body == null ||
+                drive.Ownership != PhysicalItemOwnership.World ||
+                !Physics.Raycast(origin.position, origin.forward, out var hit, resolver.MaximumRange,
+                    resolver.QueryMask, QueryTriggerInteraction.Ignore) || hit.rigidbody != drive.Body)
+                return false;
+
+            FocusedCart = null;
+            FocusedItem = drive;
+            SetHandsState(VisibleHandsState.TargetFocused);
+            if (input.TryConsumeInteractPressThisFrame())
+            {
+                input.TryConsumeRotatePlacementPressThisFrame();
+                input.TryConsumeDropPressThisFrame();
+                TryPickup(drive);
+            }
+            return true;
         }
 
         private bool ProcessM2StorageSlotInput()

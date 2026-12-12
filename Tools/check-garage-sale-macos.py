@@ -114,8 +114,17 @@ def player(executable, token, folder, phase):
             else:
                 raise RuntimeError("Garaj beklenen durumda açılmadı")
             time.sleep(0.8)
+            helper = folder / "garage-input"
+
+            def event(action):
+                subprocess.run([str(helper), str(proc.pid), action, str(executable.resolve())],
+                               check=True, timeout=5)
+
+            event("focus")
             yield proc
             require(proc.poll() is None, "Uygulama beklenmedik biçimde kapandı")
+            event("quit")
+            require(proc.wait(timeout=18) == 0, "Oyun normal kapanmadı")
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -177,7 +186,8 @@ def require_bench_prompt(evidence, name, width):
     return glyphs
 
 
-def check_bench_prompts(evidence, resume_mount=False, resume_processor=False, resume_memory=False):
+def check_bench_prompts(evidence, resume_mount=False, resume_processor=False,
+                        resume_memory=False, resume_storage=False):
     """Compare visible prompts on the standard Turkish development HUD."""
     # Bounding widths are calibrated to the 1280 × 720 game view. Also compare
     # the glyph masks within this run to catch missing transitions or a lost key.
@@ -185,25 +195,23 @@ def check_bench_prompts(evidence, resume_mount=False, resume_processor=False, re
         return require_bench_prompt(evidence, name, width)
 
     def matches(expected, actual):
-        # A one-level rounding difference at an antialiased edge can cross 178.
-        # Require the same glyphs and reject even one missing solid text pixel.
+        # A translucent HUD can round several independent stroke edges across
+        # the 178 threshold. Require a solid neighbour and a clear opposite
+        # side for each crossing. Never ignore a missing solid text pixel.
         a, levels_a = expected
         b, levels_b = actual
         edges = a ^ b
-        if len(edges) > 4 or any(
-                abs(levels_a.get(p, 0) - levels_b.get(p, 0)) != 1 for p in edges):
+        if len(edges) > 5:
             return False
-        if len(edges) <= 2:
-            return True
-        # A horizontal stroke can round as a unit over a translucent HUD.
-        # Only accept a single contiguous edge backed by the same solid stroke.
-        x, y = min(edges)
-        if edges != {(x + i, y) for i in range(len(edges))}:
-            return False
-        return any(all(
-            min(levels_a.get((i, y + dy), 0), levels_b.get((i, y + dy), 0)) >= 240
-            and (i, y - dy) not in a and (i, y - dy) not in b
-            for i, _ in edges) for dy in (-1, 1))
+        for x, y in edges:
+            if {levels_a.get((x, y)), levels_b.get((x, y))} != {178, 179}:
+                return False
+            if not any(
+                    min(levels_a.get((x + dx, y + dy), 0), levels_b.get((x + dx, y + dy), 0)) >= 240
+                    and (x - dx, y - dy) not in a and (x - dx, y - dy) not in b
+                    for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0))):
+                return False
+        return True
 
     carrying = prompt("held", 460)
     prompt("aligned", 365)
@@ -228,6 +236,18 @@ def check_bench_prompts(evidence, resume_mount=False, resume_processor=False, re
             locked = prompt("ramretained", 585)
             require(matches(unlocked, prompt("ramopen-return", 538)), "RAM açık mandallarla yüklenmedi")
             require(matches(locked, prompt("ramclosed-return", 585)), "RAM kilitli yüklenmedi")
+            if resume_storage:
+                prompt("ssd-aim", 414)
+                device = prompt("ssd-held", 530)
+                prompt("ssd-preview", 630)
+                loose_drive = prompt("ssd-installed", 502)
+                tight_drive = prompt("ssd-tight", 486)
+                require(matches(loose_drive, prompt("ssdopen-return", 502)), "Gevşek SSD geri gelmedi")
+                require(matches(tight_drive, prompt("ssdclosed-return", 486)), "Sıkılı SSD geri gelmedi")
+                require(matches(tight_drive, prompt("ssd-locked", 486)), "Sıkılı SSD yerinde kalmadı")
+                require(matches(loose_drive, prompt("ssd-undone", 502)), "SSD gevşemedi")
+                require(matches(device, prompt("ssd-extracted", 530)), "SSD ele alınamadı")
+                return
             require(matches(locked, prompt("ramblocked", 585)), "RAM kilidi sökmeyi engellemedi")
             require(matches(unlocked, prompt("ramunlatched", 538)), "RAM mandalları açılmadı")
             require(matches(module, prompt("ramremoved", 557)), "Aynı RAM ele alınamadı")
@@ -241,7 +261,8 @@ def check_bench_prompts(evidence, resume_mount=False, resume_processor=False, re
     require(matches(carrying, prompt("detached", 460)), "Anakart tekrar ele alınamadı")
 
 
-def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=False, resume_memory=False):
+def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=False,
+          resume_memory=False, resume_storage=False):
     executable = app / "Contents" / "MacOS" / NAME
     assembly = app / "Contents/Resources/Data/Managed/PSE.Presentation.dll"
     require(executable.is_file() and assembly.is_file(), "Mac geliştirme uygulaması bulunamadı")
@@ -374,6 +395,21 @@ def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=F
         act("click", "ramaligned")
         act("g", "ramseated")
 
+    def seat_storage():
+        # Return from A2 to the board centre, then aim down at the loose N4.
+        for x, y in ((123, 0), (52, 490), (0, 447), (0, 56)):
+            look(x, y)
+        capture("ssd-aim")
+        require_bench_prompt(evidence, "ssd-aim", 414)
+        act("e", "ssd-held")
+        require_bench_prompt(evidence, "ssd-held", 530)
+        for x, y in ((88, -490), (0, -490), (0, -62)):
+            look(x, y)
+        act("click", "ssd-preview")
+        require_bench_prompt(evidence, "ssd-preview", 630)
+        act("g", "ssd-installed")
+        require_bench_prompt(evidence, "ssd-installed", 502)
+
     def save_mount(phase, revision, prior):
         require(validate_save(files[0], revision - 1) == prior, "Kayıt erken değişti")
         act("esc", phase + "-menu")
@@ -460,17 +496,48 @@ def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=F
                         act("click", "ramretained")
                         fingerprint = save_mount("ramclosed", 6, fingerprint)
                         fingerprints.append(fingerprint)
+                    elif resume_storage:
+                        seat_storage()
+                        fingerprint = save_mount("ssdopen", 7, fingerprint)
+                        fingerprints.append(fingerprint)
                     else:
                         act("e", "ramblocked")
                         act("click", "ramunlatched")
                         act("e", "ramremoved")
-        check_bench_prompts(evidence, resume_mount, resume_processor, resume_memory)
+        if resume_storage:
+            for phase, state in (("ssdopen", "StorageDeviceSeatedUnsecured"),
+                                 ("ssdclosed", "StorageDeviceSecured")):
+                with player(executable, token, evidence, phase) as proc:
+                    wait_for_view(phase + "-opening")
+                    log = (evidence / (phase + ".log")).read_text(errors="replace")
+                    require(all(label in log for label in (
+                        "storage-state=" + state, "m2-identity=stable", "m2-captive-screw=ready",
+                        "m2-slot=ready", "assembly=ready", "processor-state=ProcessorRetained",
+                        "memory-state=MemoryModuleRetained", "motherboard-state=SeatedSecured")),
+                        "M.2 SSD veya önceki montaj yüklenmedi")
+                    walk_to_bench(phase + "-")
+                    look(8, -97)
+                    capture(phase + "-return")
+                    require_bench_prompt(evidence, phase + "-return", 502 if phase == "ssdopen" else 486)
+                    if phase == "ssdopen":
+                        act("click", "ssd-tight")
+                        require_bench_prompt(evidence, "ssd-tight", 486)
+                        fingerprint = save_mount("ssdclosed", 8, fingerprint)
+                        fingerprints.append(fingerprint)
+                    else:
+                        act("e", "ssd-locked")
+                        act("click", "ssd-undone")
+                        act("e", "ssd-extracted")
+            require(len(set(fingerprints)) == 9, "Dokuz benzersiz kayıt bekleniyor")
+            require(validate_save(Path(str(files[0]) + ".previous"), 7) == fingerprints[-2],
+                    "Önceki SSD kaydı değişti")
+        check_bench_prompts(evidence, resume_mount, resume_processor, resume_memory, resume_storage)
     require(list(slot.glob("*.pse-save")) == files and validate_save(files[0]) == fingerprint,
             "Yükleme kaydı değiştirdi")
     result = dict(human=False, input="macOS keyboard and mouse events", sections=SLOT_SECTIONS,
                   bench_prompts_checked=workbench, mounted_saves_checked=resume_mount,
                   processor_saves_checked=resume_processor, memory_saves_checked=resume_memory,
-                  save_history_sha256=fingerprints,
+                  storage_saves_checked=resume_storage, save_history_sha256=fingerprints,
                   save_sha256=fingerprint, save_bytes=files[0].stat().st_size,
                   presentation_sha256=hashlib.sha256(player_data).hexdigest(),
                   screenshots={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -489,12 +556,15 @@ if __name__ == "__main__":
                         help="İşlemciyi tak, açık ve kapalı mandalla ayrı kayıtlardan açıp sök")
     parser.add_argument("--resume-memory", action="store_true",
                         help="İşlemci kilitliyken RAM’i tak, mandalları açık ve kapalı yükleyip sök")
+    parser.add_argument("--resume-storage", action="store_true",
+                        help="İlk satıştan M.2 SSD’ye ilerle, gevşek ve sıkılı vidayla yükleyip sök")
     options = parser.parse_args()
     require(sys.platform == "darwin", "Bu araç macOS gerektirir")
     output = ROOT.parent / "TestResults"
     output.mkdir(exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="garage-window-", dir=output))
     print(directory, flush=True)
-    processor = options.resume_processor or options.resume_memory
+    memory = options.resume_memory or options.resume_storage
+    processor = options.resume_processor or memory
     mount = options.resume_mount or processor
-    drive(options.app.resolve(), directory, options.workbench or mount, mount, processor, options.resume_memory)
+    drive(options.app.resolve(), directory, options.workbench or mount, mount, processor, memory, options.resume_storage)

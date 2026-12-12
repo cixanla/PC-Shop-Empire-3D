@@ -29,7 +29,7 @@ aside{border-left:2px solid #efae63;padding-left:14px;font-size:15px}
 #keys{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 kbd{font:600 14px/1.3 ui-monospace,monospace;color:#e4efee;background:#202d34;border:1px solid #41505b;border-bottom-width:3px;border-radius:6px;padding:5px 10px}
 nav{display:flex;gap:5px;margin:34px 0 22px;flex-wrap:wrap}
-nav button{flex:1;white-space:nowrap;min-width:100px;border-top:3px solid #33434c;color:#b1c0c6;padding:11px 1px;text-align:left;font-size:14px}
+nav button{flex:1;white-space:nowrap;min-width:80px;border-top:3px solid #33434c;color:#b1c0c6;padding:11px 1px;text-align:left;font-size:14px}
 nav button[aria-current=step]{color:#6be4cf;border-color:#6be4cf;font-weight:700}
 nav button:hover{border-color:white}
 footer button{border:1px solid #344650;border-radius:6px;padding:10px 20px;font-weight:670}
@@ -157,6 +157,40 @@ const data=[
     "@@ramretained@@"
   ]
   /* memory-end */
+  /* storage-start */
+  ,[
+    "M.2 SSD",
+    "Tezgâhta N4 diskini bul",
+    "RAM’in sağında, siyah soğutucunun hemen solundaki turkuaz çizgili etikete bak. Ekranın altında Northstar N4 1 TB NVMe SSD adı görününce E ile al.",
+    ["Fare", "E"],
+    "Başka bir parça görünüyorsa nişangâhı doğrudan diske getir. Önünü kapatan bir parça varsa yana doğru bir adım at.",
+    "@@ssd-aim@@"
+  ],
+  [
+    "Tutuş",
+    "N4 etiketini kontrol et",
+    "Diski iki ucundan tutuyorsun. Eldivenlerinin arasında N4 ve 1 TB yazılarını görebiliyorsan doğru parçayı aldın. Şimdi açık kasaya dön.",
+    ["Fare"],
+    "Nişangâhı anakart üzerindeki kısa M.2 yuvasına getir. Disk elindeyken kayıt yapılamaz.",
+    "@@ssd-held@@"
+  ],
+  [
+    "Hizalama",
+    "SSD’yi yuvaya oturt",
+    "M.2 yuvasına bakıp sol tıkla. Çentik ters taraftaysa R ile döndür. Yeşil önizlemeyi görünce G ile oturt.",
+    ["Sol tık", "R", "G"],
+    "Vida henüz gevşek. Bu durumda da Esc ve F5 ile kaydedip oyuna dönebilirsin.",
+    "@@ssd-preview@@"
+  ],
+  [
+    "Vida",
+    "Vidayı sık ve kaydet",
+    "SSD’ye bakarken sol tıkla vidayı sık. Esc ve F5 ile kaydet. Tekrar açtığında vida sıkılı kalır. E ile diski çıkarmayı dene.",
+    ["Sol tık", "Esc", "F5"],
+    "Sökmek için önce sol tıkla vidayı gevşet, ardından E ile diski al. Bu prototipte soğutucuyu takmadan önce kaydet.",
+    "@@ssdclosed-return@@"
+  ]
+  /* storage-end */
 ];
 const $ = selector => document.querySelector(selector);
 const dialog = $("dialog");

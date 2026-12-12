@@ -2184,9 +2184,9 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             GameObject storageLabel = CreateDetailCube(
                 "M2NvmeLabel",
                 storageRoot.transform,
-                new Vector3(0.012f, 0f, 0.005f),
-                new Vector3(0.048f, 0.018f, 0.001f),
-                labelPaper);
+                new Vector3(0.006f, 0f, 0.005f),
+                new Vector3(0.054f, 0.018f, 0.001f),
+                BakeStorageLabel());
             DisableDecorativeRendererCost(storageController.GetComponent<Renderer>());
             DisableDecorativeRendererCost(storageNandA.GetComponent<Renderer>());
             DisableDecorativeRendererCost(storageNandB.GetComponent<Renderer>());
@@ -2228,7 +2228,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 GarageStockFlowSession.StorageDisplayName,
                 storageBody,
                 new Vector3(0.041f, 0.012f, 0.006f),
-                new Vector3(0f, -0.045f, 0f),
+                new Vector3(0f, 0.013f, -0.92f),
                 new Vector3(0f, 180f, 0f),
                 PhysicalCarryProfile.PcComponent);
             M2StorageAssemblyItemBinding storageBinding =

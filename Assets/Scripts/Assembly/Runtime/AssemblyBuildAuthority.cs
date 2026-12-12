@@ -3762,6 +3762,8 @@ namespace PCShopEmpire3D.Assembly
                     case AssemblyOperationKind.OpenProcessorRetention:
                         if (foldedState == AssemblySeatState.Empty ||
                             foldedProcessorState != ProcessorSocketState.ProcessorRetained ||
+                            (HasProcessorCoolerSlot &&
+                             foldedProcessorCoolerState != ProcessorCoolerSlotState.EmptyOpen) ||
                             receipt.ItemId != foldedProcessorItemId ||
                             receipt.ProductId != foldedProcessorProductId ||
                             receipt.SourceProcessorSeatOperationId !=

@@ -21,6 +21,12 @@ func bounds(_ window: [String: Any]) -> CGRect? {
     return CGRect(dictionaryRepresentation: rect as CFDictionary)
 }
 
+if args[2] == "focus" {
+    guard args.count == 4, app.executableURL?.resolvingSymlinksInPath().path == args[3] else { exit(9) }
+    if !isActive() { _ = app.activate(options: []) }
+    exit(0)
+}
+
 guard isActive(), let window = windows().first(where: {
     $0[kCGWindowOwnerPID as String] as? Int32 == pid &&
         $0[kCGWindowLayer as String] as? Int == 0 && (bounds($0)?.width ?? 0) >= 300
@@ -31,6 +37,18 @@ guard isActive(), let window = windows().first(where: {
 guard abs(rect.width - 640) < 3, abs(rect.height - 388) < 4 else { exit(4) }
 if args[2] == "window" {
     print(id)
+    exit(0)
+}
+
+if args[2] == "quit" {
+    guard isActive(), args.count == 4, app.executableURL?.resolvingSymlinksInPath().path == args[3],
+          let down = CGEvent(keyboardEventSource:nil,virtualKey:12,keyDown:true),
+          let up = CGEvent(keyboardEventSource:nil,virtualKey:12,keyDown:false) else { exit(9) }
+    down.flags = [.maskCommand]
+    up.flags = [.maskCommand]
+    down.postToPid(pid)
+    Thread.sleep(forTimeInterval: 0.09)
+    up.postToPid(pid)
     exit(0)
 }
 

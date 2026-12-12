@@ -5451,6 +5451,96 @@ namespace PCShopEmpire3D.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator LooseM2DirectHitBeatsSidePartButNotObstruction()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+            yield return new WaitForFixedUpdate();
+            var marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+            marker.PlayerMotor.SetPaused(false);
+            var drive = marker.StorageBinding.PhysicalItem;
+            var memory = marker.DimmBinding.PhysicalItem;
+            AimPlayerAtItem(marker, drive, -Vector3.forward);
+            var resolver = marker.PlayerMotor.GetComponent<PhysicalInteractionResolver>();
+            var origin = resolver.Origin;
+            var front = origin.position + origin.forward * 0.75f;
+            var original = new Pose(memory.transform.position, memory.transform.rotation);
+            var card = marker.GraphicsCardBinding.PhysicalItem;
+            var cardPose = new Pose(card.transform.position, card.transform.rotation);
+            try
+            {
+                // A real obstruction owns the reticle.
+                memory.transform.SetPositionAndRotation(front, origin.rotation * Quaternion.Euler(0f, 0f, 90f));
+                Physics.SyncTransforms();
+                marker.PlayerCarry.ProcessInputFrame();
+                Assert.That(marker.PlayerCarry.FocusedItem, Is.SameAs(memory));
+
+                // Move the DIMM inside the assist sphere but outside the line of sight to the SSD.
+                memory.transform.position = front + origin.right * 0.055f;
+                Physics.SyncTransforms();
+                Assert.That(resolver.Resolve().Value, Is.SameAs(memory), "Nearer assisted hit");
+                Assert.That(Physics.Raycast(origin.position, origin.forward, out var direct,
+                    resolver.MaximumRange, resolver.QueryMask, QueryTriggerInteraction.Ignore), Is.True);
+                Assert.That(direct.rigidbody, Is.SameAs(drive.Body));
+                marker.PlayerCarry.ProcessInputFrame();
+                Assert.That(marker.PlayerCarry.FocusedItem, Is.SameAs(drive), marker.PlayerCarry.PromptText);
+                memory.transform.SetPositionAndRotation(original.position, original.rotation);
+                // GPU pickup normally runs before the bench slot checks.
+                var box = card.GetComponent<BoxCollider>();
+                var rotation = origin.rotation * Quaternion.Euler(0f, 0f, 90f);
+                card.transform.SetPositionAndRotation(front + origin.right * 0.075f - rotation * box.center, rotation);
+                Physics.SyncTransforms();
+                Assert.That(resolver.Resolve().Value, Is.SameAs(card), "Assisted GPU hit");
+                Assert.That(Physics.Raycast(origin.position, origin.forward, out direct,
+                    resolver.MaximumRange, resolver.QueryMask, QueryTriggerInteraction.Ignore), Is.True);
+                Assert.That(direct.rigidbody, Is.SameAs(drive.Body));
+                marker.PlayerCarry.ProcessInputFrame();
+                Assert.That(marker.PlayerCarry.FocusedItem, Is.SameAs(drive), marker.PlayerCarry.PromptText);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E, Key.G, Key.R));
+                InputSystem.Update();
+                marker.PlayerCarry.ProcessInputFrame();
+                Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(drive));
+                Assert.That(marker.StorageBinding.IsAuthorityInHands, Is.True);
+                Assert.That(marker.PlayerInput.TryConsumeDropPressThisFrame(), Is.False);
+                Assert.That(marker.PlayerInput.TryConsumeRotatePlacementPressThisFrame(), Is.False);
+            }
+            finally
+            {
+                card.transform.SetPositionAndRotation(cardPose.position, cardPose.rotation);
+                memory.transform.SetPositionAndRotation(original.position, original.rotation);
+                Physics.SyncTransforms();
+            }
+        }
+
+        private static void AssertStorageGrip(GaragePrototypeMarker marker, PhysicalItemProjection storage)
+        {
+            var camera = marker.PlayerMotor.GetComponentInChildren<Camera>(true);
+            var drive = storage.transform;
+            var position = camera.WorldToViewportPoint(drive.position);
+            Assert.That(position.z, Is.InRange(0.35f, 0.49f), "M.2 carry depth");
+            Assert.That(position.y, Is.InRange(0.19f, 0.36f), "Keep the slot visible");
+            Assert.That(Vector3.Dot(drive.forward, -camera.transform.forward), Is.GreaterThan(0.95f));
+            var label = drive.Find("M2NvmeLabel");
+            var print = label.GetComponent<Renderer>().sharedMaterial;
+            Assert.That(print.GetTexture("_BaseMap")?.name, Is.EqualTo("NorthstarN4"));
+            Assert.That(print.IsKeywordEnabled("_EMISSION"), Is.True);
+            Assert.That(print.GetTexture("_EmissionMap"), Is.SameAs(print.GetTexture("_BaseMap")));
+            Assert.That(label.GetComponent<Collider>(), Is.Null);
+            Assert.That(label.localPosition.z, Is.GreaterThan(0.0045f));
+            var hands = camera.GetComponentInChildren<VisibleHandsPresenter>(true);
+            Assert.That(hands.transform.childCount, Is.EqualTo(2));
+            foreach (Transform glove in hands.transform)
+            {
+                float side = Mathf.Sign(glove.localPosition.x);
+                var thumb = glove.TransformPoint(new Vector3(-side * 0.075f, -0.004f, 0.066f));
+                var edge = drive.InverseTransformPoint(thumb);
+                Assert.That(-side * edge.x, Is.InRange(0.035f, 0.049f), "Thumb at the short edge");
+                Assert.That(Mathf.Abs(edge.y), Is.LessThan(0.011f));
+                Assert.That(edge.z, Is.InRange(0.006f, 0.016f));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator KeyboardMouseCompletesKeyedM2CaptiveScrewCycle()
         {
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
@@ -5483,6 +5573,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(marker.StorageBinding.IsAuthorityInHands, Is.True);
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
@@ -5511,6 +5602,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.EmptyOpen));
 
@@ -5568,6 +5660,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.EmptyOpen));
             Assert.That(storage.GetInstanceID(), Is.EqualTo(instanceId));
@@ -5603,6 +5696,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(marker.PlayerInput.UsesGamepadPrompts, Is.True);
 
             InputSystem.QueueStateEvent(gamepad, new GamepadState());
@@ -5625,6 +5719,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.EmptyOpen));
             Assert.That(marker.PlayerCarry.CurrentM2StorageSlotStatus,
@@ -5683,6 +5778,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.EmptyOpen));
             Assert.That(marker.StorageBinding.ValidateProjectionInvariant().IsSuccess, Is.True);

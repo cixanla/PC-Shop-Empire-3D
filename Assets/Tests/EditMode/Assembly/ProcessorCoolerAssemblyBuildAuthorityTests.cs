@@ -387,6 +387,65 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
         }
 
         [Test]
+        public void ReceiptHistoryRejectsReopeningAndRelatchingProcessorBeneathCooler()
+        {
+            CoolerFixture fixture = CoolerFixture.Create();
+            fixture.PrepareProcessorHost();
+            var authority = fixture.Authority;
+            var seat = authority.SeatProcessorCooler(
+                OperationId("operation.cooler-before-latch-seat"),
+                fixture.CoolerItemId, fixture.CoolerSlotId,
+                ProcessorCoolerMountOrientation.Primary,
+                fixture.AttachId, fixture.SecureId, fixture.ProcessorSeatId,
+                fixture.ProcessorRetainId, authority.Revision).Value;
+            var remove = authority.RemoveProcessorCooler(
+                OperationId("operation.cooler-before-latch-remove"),
+                fixture.CoolerItemId, fixture.CoolerSlotId, seat.OperationId,
+                authority.Revision).Value;
+            var open = authority.OpenProcessorRetention(
+                OperationId("operation.cooler-before-latch-open"),
+                fixture.ProcessorItemId, fixture.ProcessorSlotId, fixture.ProcessorRetentionId,
+                fixture.ProcessorSeatId, fixture.ProcessorRetainId, authority.Revision).Value;
+            var close = authority.CloseProcessorRetention(
+                OperationId("operation.cooler-before-latch-reclose"),
+                fixture.ProcessorItemId, fixture.ProcessorSlotId, fixture.ProcessorRetentionId,
+                fixture.ProcessorSeatId, authority.Revision).Value;
+            Assert.That(authority.ValidateInvariants().IsSuccess, Is.True);
+
+            // Move cooler removal after the latch cycle. Keep the final stock, CPU and cooler
+            // unchanged and update the intermediate receipts to match the forged sequence.
+            long last = close.AssemblyRevision;
+            SetReceiptField(remove, nameof(remove.AssemblyRevision), last);
+            SetReceiptField(remove, nameof(remove.ExpectedAssemblyRevision), last - 1);
+            foreach (var latch in new[] { open, close })
+            {
+                long before = latch.AssemblyRevision - 1;
+                SetReceiptField(latch, nameof(latch.AssemblyRevision), before);
+                SetReceiptField(latch, nameof(latch.ExpectedAssemblyRevision), before - 1);
+                SetReceiptField(latch, nameof(latch.InventoryRevision), seat.InventoryRevision);
+                SetReceiptField(latch, nameof(latch.PreviousProcessorCoolerSlotState),
+                    seat.ResultingProcessorCoolerSlotState);
+                SetReceiptField(latch, nameof(latch.ResultingProcessorCoolerSlotState),
+                    seat.ResultingProcessorCoolerSlotState);
+                SetReceiptField(latch, nameof(latch.PreviousProcessorCoolerTimState),
+                    seat.ResultingProcessorCoolerTimState);
+                SetReceiptField(latch, nameof(latch.ResultingProcessorCoolerTimState),
+                    seat.ResultingProcessorCoolerTimState);
+            }
+
+            Assert.That(authority.ValidateInvariants().Error,
+                Is.EqualTo(AssemblyFailures.InvariantViolation));
+        }
+
+        private static void SetReceiptField(AssemblyOperationReceipt receipt, string name, object value)
+        {
+            FieldInfo field = typeof(AssemblyOperationReceipt).GetField(
+                "<" + name + ">k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null, name);
+            field.SetValue(receipt, value);
+        }
+
+        [Test]
         public void InstalledCoolerBlocksProcessorHostOpeningUntilRemoved()
         {
             CoolerFixture fixture = CoolerFixture.Create();

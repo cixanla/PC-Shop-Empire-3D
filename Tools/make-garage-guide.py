@@ -20,15 +20,25 @@ def build_guide(directory):
     template = Path(__file__).with_name("garage-guide.template.html").read_text()
 
     # Keep older receipts playable without instructions for unsupported save states.
+    storage = receipt.get("storage_saves_checked")
     memory = receipt.get("memory_saves_checked")
     processor = receipt.get("processor_saves_checked")
+    if storage and not memory:
+        raise ValueError("M.2 adımları için RAM doğrulaması gerekiyor.")
     if memory and not processor:
         raise ValueError("RAM adımları için işlemci doğrulaması gerekiyor.")
+    if not storage:
+        template = re.sub(r"/\* storage-start \*/.*?/\* storage-end \*/", "", template, flags=re.S)
     if not memory:
         template = re.sub(r"/\* memory-start \*/.*?/\* memory-end \*/", "", template, flags=re.S)
     if not processor:
         template = re.sub(r"/\* processor-start \*/.*?/\* processor-end \*/", "", template, flags=re.S)
-    supported = "Anakart, işlemci ve RAM" if memory else "Anakart ve işlemci" if processor else "Anakart"
+    if storage:
+        supported = "Anakart, işlemci, RAM ve M.2 SSD"
+    elif memory:
+        supported = "Anakart, işlemci ve RAM"
+    else:
+        supported = "Anakart ve işlemci" if processor else "Anakart"
     template = template.replace("@@supported@@", supported)
 
     def embed(match):
@@ -42,7 +52,7 @@ def build_guide(directory):
             raise ValueError("Görüntü doğrulanamadı " + filename)
         return "data:image/png;base64," + b64encode(image).decode("ascii")
 
-    return re.sub(r"@@([a-z0-9]+)@@", embed, template)
+    return re.sub(r"@@([a-z0-9-]+)@@", embed, template)
 
 
 if __name__ == "__main__":

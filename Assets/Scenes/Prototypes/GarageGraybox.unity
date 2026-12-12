@@ -16936,7 +16936,7 @@ MonoBehaviour:
   body: {fileID: 487811262}
   carryHalfExtents: {x: 0.041, y: 0.012, z: 0.01}
   dropLocalCenter: {x: 0, y: 0, z: 0}
-  carryLocalPosition: {x: 0, y: -0.045, z: 0}
+  carryLocalPosition: {x: 0, y: 0.013, z: -0.92}
   carryLocalEulerAngles: {x: 0, y: 180, z: 0}
   recoveryFloorY: -20
 --- !u!114 &487811264
@@ -83519,8 +83519,8 @@ Transform:
   m_GameObject: {fileID: 2136778459}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.012, y: 0, z: 0.005}
-  m_LocalScale: {x: 0.048, y: 0.018, z: 0.001}
+  m_LocalPosition: {x: 0.006, y: 0, z: 0.005}
+  m_LocalScale: {x: 0.054, y: 0.018, z: 0.001}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 487811260}
@@ -83550,7 +83550,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 49bcd360510c04fe8ada1fed30b03004, type: 2}
+  - {fileID: 2100000, guid: 7b450215df8c84f69ba7811d58b3a8d1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

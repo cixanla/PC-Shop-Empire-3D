@@ -2313,6 +2313,20 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 return;
             }
 
+            // The loose SSD is smaller than the assist radius. Resolve a direct hit before
+            // larger loose parts or the wide DIMM latch cone can take the same input.
+            if (ProcessDirectLooseStoragePickup())
+            {
+                ResetPowerSupplyBayFocus();
+                ResetGraphicsCardSlotFocus();
+                ResetProcessorCoolerSlotFocus();
+                ResetM2StorageSlotFocus();
+                ResetDimmSlotFocus();
+                ResetProcessorSocketFocus();
+                ResetMotherboardFastenerFocus();
+                return;
+            }
+
             if (ProcessLoosePowerSupplyPickupInput())
             {
                 ResetGraphicsCardSlotFocus();
@@ -2396,14 +2410,6 @@ namespace PCShopEmpire3D.Presentation.Interaction
             UpdateDimmSlotFocus();
             UpdateProcessorSocketFocus();
             UpdateMotherboardFastenerFocus();
-            // The broad latch cone also covers the loose SSD on the bench below the board.
-            // A direct, unobstructed hit wins. Aim assistance alone must not steal a latch.
-            if ((IsDimmSlotFocused || HasDimmSlotContext) && IsLookingAtLooseStorage())
-            {
-                ResetDimmSlotFocus();
-                ResetProcessorSocketFocus();
-                ResetMotherboardFastenerFocus();
-            }
             SelectAssemblyInteractionTarget();
             if (IsDimmSlotFocused)
             {
@@ -3920,6 +3926,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     grip = SmallItemGrip.Motherboard;
                 else if (dimmAssemblyBinding != null && HeldItem == dimmAssemblyBinding.PhysicalItem)
                     grip = SmallItemGrip.MemoryModule;
+                else if (m2StorageAssemblyBinding != null && HeldItem == m2StorageAssemblyBinding.PhysicalItem)
+                    grip = SmallItemGrip.M2Storage;
             }
             SetHandsState(carryingLarge
                 ? (blocked ? VisibleHandsState.LargeDropBlocked : VisibleHandsState.CarryingLargeItem)
