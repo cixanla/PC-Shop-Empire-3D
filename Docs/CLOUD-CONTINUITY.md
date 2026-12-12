@@ -120,3 +120,12 @@ Aynı sürümü temel alan Codex Cloud görevi RAM seri numarası, yuva ve manda
 
 
 Mac hizmeti bulutun yalnızca yayımlanmış kaynağı sınadığı koşularda da sonuçları alır. Özel gelen kutusuna kaynak imzası ve her testin sonucu birlikte kaydedilir. İlk geri okumada `0a64e18` sürümünün 580 ayrı test sonucu doğrulandı. Yanlış Git sürümü, eksik test sayısı, başarısız test ve boş sonuç dosyasıyla yapılan dört deneme reddedildi.
+
+
+## Normal garaj oturumunun buluta aktarılması
+
+`62548eb` kaynağının 1.441 dosyası ile 53 Git dalı ve etiketi kurtarma paketinden doğrulandı. RAM montajı ve garaj siparişi birlikte çalışan sürümde 590 test geçti. [Özel kaynak paketi](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/releases/tag/source-20261212T013610Z-a6beb133f6). [İki platformun test sonuçları](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48913877741).
+
+Raf etiketlerini ve fiyat sürümlerini kaydeden dört dosyalık öneri bağımsız sunucuda 594 test geçti. Kesinti işçisi ayrıca iki farklı siparişin aynı teslimat kimliğini sahiplenmesini engelleyen bir regresyon üretti. Bu yeni test 591 testin içinde ayrıca çalıştı. Her iki yamanın içeriği ve kaynak sürümü Mac gelen kutusunda doğrulandı. [Raf ve sipariş için bağımsız sonuçlar](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48915234675).
+
+12 Aralık'ta saatlik denetimin kaydı yenilenip sunucudan etkin olarak geri okundu. Yerel saatle 03.14 kontrolünde otomatik zamanlama olayı henüz görünmüyordu. Yukarıdaki sonuçlar elle başlatılan kesinti tatbikatlarına aittir.
