@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -74,35 +75,40 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                 new SaveSection("motherboard", 1, build.CaptureMotherboardSnapshot().Value),
                 new SaveSection("assembly-history", 1, build.CaptureMotherboardHistory().Value)
             };
+            var bytes = ReadFromSaveFile(parts);
+            var inventory = InventoryAuthority.RestoreSnapshot(fixture.Products, new InventorySnapshot(bytes["inventory"])).Value;
+            var loaded = build.RestoreMotherboardSnapshot(inventory, bytes["motherboard"], bytes["assembly-history"]);
+            Assert.That(loaded.IsSuccess, Is.True, loaded.Error.Code);
+            var restored = loaded.Value;
+            Assert.That(restored.MotherboardSeatState, Is.EqualTo(expected));
+            Assert.That(restored.MotherboardItemId, Is.EqualTo(build.MotherboardItemId));
+            Assert.That(inventory.TryGetSerializedItem(fixture.ItemId, out var item), Is.True);
+            Assert.That(item.ContainerId, Is.EqualTo(expected == AssemblySeatState.Empty ? fixture.HandsId : fixture.WorkbenchId));
+            for (int i = 0; i < steps; i++)
+            {
+                var replay = operations[i](restored);
+                Assert.That(replay.IsSuccess, Is.True, replay.Error.Code);
+                Assert.That(replay.Value, Is.SameAs(restored.GetReceipts()[i]));
+            }
+            Assert.That(restored.CaptureMotherboardSnapshot().Value, Is.EqualTo(bytes["motherboard"]));
+            Assert.That(restored.CaptureMotherboardHistory().Value, Is.EqualTo(bytes["assembly-history"]));
+            Assert.That(inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(bytes["inventory"]));
+            Assert.That(build.RestoreMotherboardSnapshot(inventory, bytes["motherboard"], bytes["assembly-history"]).IsFailure, Is.True);
+            if (steps < operations.Length)
+                Assert.That(operations[steps](restored).IsSuccess, Is.True);
+        }
+
+        private static Dictionary<string, byte[]> ReadFromSaveFile(SaveSection[] parts)
+        {
             var contract = new SaveContract(1, new string('a', 64), new string('b', 64), parts.Select(p => p.Schema).ToArray());
             var slot = Guid.NewGuid();
             var save = new SaveSnapshot(slot, Guid.NewGuid(), 1, 1, contract.BuildFingerprint, contract.CatalogFingerprint, parts);
-            var directory = Path.Combine(Path.GetTempPath(), "pcshop-motherboard-" + slot.ToString("N"));
+            var directory = Path.Combine(Path.GetTempPath(), "pcshop-assembly-" + slot.ToString("N"));
             try
             {
                 var store = new AtomicSaveStore(directory, contract);
                 Assert.That(store.Write(save, default).IsSuccess, Is.True);
-                var bytes = store.Read(slot).Value.Snapshot.Sections.ToDictionary(p => p.Schema.Id, p => p.CopyPayload());
-                var inventory = InventoryAuthority.RestoreSnapshot(fixture.Products, new InventorySnapshot(bytes["inventory"])).Value;
-                var loaded = build.RestoreMotherboardSnapshot(inventory, bytes["motherboard"], bytes["assembly-history"]);
-                Assert.That(loaded.IsSuccess, Is.True, loaded.Error.Code);
-                var restored = loaded.Value;
-                Assert.That(restored.MotherboardSeatState, Is.EqualTo(expected));
-                Assert.That(restored.MotherboardItemId, Is.EqualTo(build.MotherboardItemId));
-                Assert.That(inventory.TryGetSerializedItem(fixture.ItemId, out var item), Is.True);
-                Assert.That(item.ContainerId, Is.EqualTo(expected == AssemblySeatState.Empty ? fixture.HandsId : fixture.WorkbenchId));
-                for (int i = 0; i < steps; i++)
-                {
-                    var replay = operations[i](restored);
-                    Assert.That(replay.IsSuccess, Is.True, replay.Error.Code);
-                    Assert.That(replay.Value, Is.SameAs(restored.GetReceipts()[i]));
-                }
-                Assert.That(restored.CaptureMotherboardSnapshot().Value, Is.EqualTo(bytes["motherboard"]));
-                Assert.That(restored.CaptureMotherboardHistory().Value, Is.EqualTo(bytes["assembly-history"]));
-                Assert.That(inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(bytes["inventory"]));
-                Assert.That(build.RestoreMotherboardSnapshot(inventory, bytes["motherboard"], bytes["assembly-history"]).IsFailure, Is.True);
-                if (steps < operations.Length)
-                    Assert.That(operations[steps](restored).IsSuccess, Is.True);
+                return store.Read(slot).Value.Snapshot.Sections.ToDictionary(p => p.Schema.Id, p => p.CopyPayload());
             }
             finally
             {
@@ -1323,6 +1329,115 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                 Is.True);
             Assert.That(found, Is.SameAs(receipt));
             Assert.That(fixture.Authority.GetReceipts(), Is.EqualTo(new[] { receipt }));
+        }
+
+        [TestCase(0, ProcessorSocketState.EmptyOpen)]
+        [TestCase(1, ProcessorSocketState.ProcessorSeatedOpen)]
+        [TestCase(2, ProcessorSocketState.ProcessorRetained)]
+        [TestCase(3, ProcessorSocketState.ProcessorRetained)]
+        [TestCase(4, ProcessorSocketState.ProcessorRetained)]
+        [TestCase(5, ProcessorSocketState.ProcessorSeatedOpen)]
+        [TestCase(6, ProcessorSocketState.EmptyOpen)]
+        public void ProcessorRestoresFromDiskWithOriginalSeatAndReplay(int steps, ProcessorSocketState expected)
+        {
+            var f = ProcessorFixture.Create();
+            f.AttachAndSecureMotherboard();
+            var build = f.Authority;
+            var seat = OperationId("save.cpu.seat");
+            var close = OperationId("save.cpu.close");
+            var loosen = OperationId("save.board.loosen");
+            var tighten = OperationId("save.board.tighten");
+            var open = OperationId("save.cpu.open");
+            var remove = OperationId("save.cpu.remove");
+            var operations = new Func<AssemblyBuildAuthority, OperationResult<AssemblyOperationReceipt>>[]
+            {
+                b => b.SeatProcessor(seat, f.ProcessorItemId, f.ProcessorSlotId, f.AttachId, f.SecureId, 2),
+                b => b.CloseProcessorRetention(close, f.ProcessorItemId, f.ProcessorSlotId, f.RetentionId, seat, 3),
+                b => b.UnsecureMotherboardFastener(loosen, f.MotherboardItemId, f.MotherboardSlotId, f.FastenerId, f.AttachId, f.SecureId, 4),
+                b => b.SecureMotherboardFastener(tighten, f.MotherboardItemId, f.MotherboardSlotId, f.FastenerId, f.AttachId, 5),
+                b => b.OpenProcessorRetention(open, f.ProcessorItemId, f.ProcessorSlotId, f.RetentionId, seat, close, 6),
+                b => b.RemoveProcessor(remove, f.ProcessorItemId, f.ProcessorSlotId, seat, 7)
+            };
+            foreach (var apply in operations.Take(steps))
+                Assert.That(apply(build).IsSuccess, Is.True);
+
+            var parts = new[]
+            {
+                new SaveSection("inventory", 1, f.Inventory.CaptureSnapshot().Value.CopyBytes()),
+                new SaveSection("motherboard", 1, build.CaptureMotherboardSnapshot().Value),
+                new SaveSection("processor", 1, build.CaptureProcessorSocketSnapshot().Value),
+                new SaveSection("assembly-history", 2, build.CaptureProcessorAssemblyHistory().Value)
+            };
+            var bytes = ReadFromSaveFile(parts);
+            var inventory = InventoryAuthority.RestoreSnapshot(f.Products, new InventorySnapshot(bytes["inventory"])).Value;
+            var result = build.RestoreProcessorSocketSnapshot(inventory, bytes["motherboard"], bytes["processor"], bytes["assembly-history"]);
+            Assert.That(result.IsSuccess, Is.True, result.Error.Code);
+            var loaded = result.Value;
+            Assert.That(loaded.ProcessorSocketState, Is.EqualTo(expected));
+            Assert.That(loaded.ProcessorItemId, Is.EqualTo(build.ProcessorItemId));
+            Assert.That(inventory.TryGetSerializedItem(f.ProcessorItemId, out var physical), Is.True);
+            Assert.That(physical.ContainerId, Is.EqualTo(expected == ProcessorSocketState.EmptyOpen ? f.HandsId : f.ProcessorSocketContainerId));
+            for (int i = 0; i < steps; i++)
+            {
+                var replay = operations[i](loaded);
+                Assert.That(replay.IsSuccess, Is.True, replay.Error.Code);
+                Assert.That(replay.Value, Is.SameAs(loaded.GetReceipts()[i + 2]));
+            }
+            Assert.That(loaded.CaptureProcessorAssemblyHistory().Value, Is.EqualTo(bytes["assembly-history"]));
+            Assert.That(loaded.CaptureProcessorSocketSnapshot().Value, Is.EqualTo(bytes["processor"]));
+            Assert.That(inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(bytes["inventory"]));
+            if (steps < operations.Length)
+                Assert.That(operations[steps](loaded).IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void ProcessorHistoryCannotReplaceOriginalBoardFastenerWithLaterValidFastener()
+        {
+            var f = ProcessorFixture.Create();
+            f.AttachAndSecureMotherboard();
+            var build = f.Authority;
+            var seat = OperationId("save.cpu.seat");
+            // Equal-length valid IDs let the test replace only the reference in the last receipt.
+            var later = OperationId(f.SecureId.Value.Substring(0, f.SecureId.Value.Length - 1) + "2");
+            Assert.That(build.SeatProcessor(seat, f.ProcessorItemId, f.ProcessorSlotId, f.AttachId, f.SecureId, 2).IsSuccess, Is.True);
+            Assert.That(build.UnsecureMotherboardFastener(OperationId("save.loosen"), f.MotherboardItemId,
+                f.MotherboardSlotId, f.FastenerId, f.AttachId, f.SecureId, 3).IsSuccess, Is.True);
+            Assert.That(build.SecureMotherboardFastener(later, f.MotherboardItemId, f.MotherboardSlotId,
+                f.FastenerId, f.AttachId, 4).IsSuccess, Is.True);
+            var closed = build.CloseProcessorRetention(OperationId("save.cpu.close"), f.ProcessorItemId,
+                f.ProcessorSlotId, f.RetentionId, seat, 5);
+            Assert.That(closed.IsSuccess, Is.True);
+            Assert.That(closed.Value.SourceSecureOperationId, Is.EqualTo(f.SecureId));
+            var board = build.CaptureMotherboardSnapshot().Value;
+            var cpu = build.CaptureProcessorSocketSnapshot().Value;
+            var history = build.CaptureProcessorAssemblyHistory().Value;
+            var bad = (byte[])history.Clone();
+            int offset = Encoding.ASCII.GetString(bad).LastIndexOf(f.SecureId.Value, StringComparison.Ordinal);
+            Assert.That(offset, Is.GreaterThan(0));
+            Encoding.ASCII.GetBytes(later.Value).CopyTo(bad, offset);
+            var stock = InventoryAuthority.RestoreSnapshot(f.Products, f.Inventory.CaptureSnapshot().Value).Value;
+            Assert.That(build.RestoreProcessorSocketSnapshot(stock, board, cpu, bad).IsFailure, Is.True);
+            Assert.That(build.RestoreProcessorSocketSnapshot(stock, board, cpu, history).IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void InvalidProcessorSectionsRejectBeforeBindingAndLegacyBoardHistoryStillLoads()
+        {
+            var f = ProcessorFixture.Create();
+            f.AttachAndSecureMotherboard();
+            var build = f.Authority;
+            var stock = InventoryAuthority.RestoreSnapshot(f.Products, f.Inventory.CaptureSnapshot().Value).Value;
+            var board = build.CaptureMotherboardSnapshot().Value;
+            var cpu = build.CaptureProcessorSocketSnapshot().Value;
+            var history = build.CaptureProcessorAssemblyHistory().Value;
+            var legacy = build.CaptureMotherboardHistory().Value;
+            Assert.That(build.RestoreProcessorSocketSnapshot(stock, board, cpu, null).IsFailure, Is.True);
+            Assert.That(build.RestoreProcessorSocketSnapshot(stock, board, null, history).IsFailure, Is.True);
+            Assert.That(build.RestoreProcessorSocketSnapshot(stock, board, cpu.Take(cpu.Length - 1).ToArray(), history).IsFailure, Is.True);
+            Assert.That(build.RestoreProcessorSocketSnapshot(stock, board, cpu, history.Concat(new byte[] { 0 }).ToArray()).IsFailure, Is.True);
+            Assert.That(build.RestoreMotherboardSnapshot(stock, board, history).IsFailure, Is.True);
+            Assert.That(build.RestoreProcessorSocketSnapshot(stock, board, cpu, legacy).IsSuccess, Is.True);
+            Assert.That(build.RestoreProcessorSocketSnapshot(stock, board, cpu, history).IsFailure, Is.True);
         }
 
         [Test]
