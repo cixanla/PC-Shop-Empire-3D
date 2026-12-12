@@ -77,17 +77,17 @@ def validate_save(path, expected_revision=None):
         require(version > 0, expected)
         payload = blob()
         if expected == "assembly" and expected_revision is not None:
-            require(version == 3 and len(payload) >= 48, "Montaj bölümü")
+            require(version == 4 and len(payload) >= 60, "Montaj bölümü")
             stock_revision, = struct.unpack_from("<q", payload)
             cursor = 8
-            for part in ("Anakart", "İşlemci"):
+            for part in ("Anakart", "İşlemci", "RAM"):
                 require(cursor + 16 <= len(payload), part + " eksik")
                 length, schema, revision = struct.unpack_from("<IIq", payload, cursor)
                 cursor += 4
                 require(schema == 1 and 12 <= length < len(payload) - cursor, part + " uzunluğu")
                 require(revision == expected_revision, part + " işlem sırası")
                 cursor += length
-            require(payload[cursor:cursor + 4] == struct.pack("<I", 2), "Montaj geçmişi eksik")
+            require(payload[cursor:cursor + 4] == struct.pack("<I", 3), "Montaj geçmişi eksik")
         if expected == "stock" and expected_revision is not None:
             require(len(payload) >= 12 and stock_revision == struct.unpack_from("<q", payload, 4)[0],
                     "Stok ile montaj farklı kayıtlara ait")
@@ -154,7 +154,7 @@ def bench_aim(frame, target):
     return max(-1900, min(1900, x)), max(-490, min(490, y))
 
 
-def check_bench_prompts(evidence, resume_mount=False, resume_processor=False):
+def check_bench_prompts(evidence, resume_mount=False, resume_processor=False, resume_memory=False):
     """Compare visible prompts on the standard Turkish development HUD."""
     # Bounding widths are calibrated to the 1280 × 720 game view. Also compare
     # the glyph masks within this run to catch missing transitions or a lost key.
@@ -198,6 +198,18 @@ def check_bench_prompts(evidence, resume_mount=False, resume_processor=False):
         retained = prompt("cpuretained", 517)
         require(matches(seated, prompt("open-return", 482)), "İşlemci açık mandalla yüklenmedi")
         require(matches(retained, prompt("closed-return", 517)), "İşlemci kilitli yüklenmedi")
+        if resume_memory:
+            prompt("ramfocus", 324)
+            module = prompt("ramheld", 557)
+            prompt("ramaligned", 497)
+            unlocked = prompt("ramseated", 538)
+            locked = prompt("ramretained", 585)
+            require(matches(unlocked, prompt("ramopen-return", 538)), "RAM açık mandallarla yüklenmedi")
+            require(matches(locked, prompt("ramclosed-return", 585)), "RAM kilitli yüklenmedi")
+            require(matches(locked, prompt("ramblocked", 585)), "RAM kilidi sökmeyi engellemedi")
+            require(matches(unlocked, prompt("ramunlatched", 538)), "RAM mandalları açılmadı")
+            require(matches(module, prompt("ramremoved", 557)), "Aynı RAM ele alınamadı")
+            return
         require(matches(retained, prompt("blocked", 517)), "İşlemci kilidi sökmeyi engellemedi")
         require(matches(seated, prompt("unlatched", 482)), "İşlemci mandalı açılmadı")
         require(matches(held, prompt("cpuremoved", 534)), "Aynı işlemci ele alınamadı")
@@ -207,7 +219,7 @@ def check_bench_prompts(evidence, resume_mount=False, resume_processor=False):
     require(matches(carrying, prompt("detached", 460)), "Anakart tekrar ele alınamadı")
 
 
-def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=False):
+def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=False, resume_memory=False):
     executable = app / "Contents" / "MacOS" / NAME
     assembly = app / "Contents/Resources/Data/Managed/PSE.Presentation.dll"
     require(executable.is_file() and assembly.is_file(), "Mac geliştirme uygulaması bulunamadı")
@@ -317,6 +329,17 @@ def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=F
         act("click", "cpualigned")
         act("g", "cpuseated")
 
+    def seat_memory():
+        # Start over the locked processor. Aim at the loose DIMM, then A2 on its left.
+        look(-379, 481)
+        look(0, 481)
+        capture("ramfocus")
+        act("e", "ramheld")
+        look(211, -487)
+        look(0, -487)
+        act("click", "ramaligned")
+        act("g", "ramseated")
+
     def save_mount(phase, revision, prior):
         require(validate_save(files[0], revision - 1) == prior, "Kayıt erken değişti")
         act("esc", phase + "-menu")
@@ -379,16 +402,41 @@ def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=F
                         act("click", "cpuretained")
                         fingerprint = save_mount("closed", 4, fingerprint)
                         fingerprints.append(fingerprint)
+                    elif resume_memory:
+                        seat_memory()
+                        fingerprint = save_mount("ramopen", 5, fingerprint)
+                        fingerprints.append(fingerprint)
                     else:
                         act("e", "blocked")
                         act("click", "unlatched")
                         act("e", "cpuremoved")
-        check_bench_prompts(evidence, resume_mount, resume_processor)
+        if resume_memory:
+            for phase, state in (("ramopen", "MemoryModuleSeatedOpen"), ("ramclosed", "MemoryModuleRetained")):
+                with player(executable, token, evidence, phase) as proc:
+                    wait_for_view(phase + "-opening")
+                    log = (evidence / (phase + ".log")).read_text(errors="replace")
+                    require(all(label in log for label in (
+                        "memory-state=" + state, "assembly=ready", "dimm-identity=stable",
+                        "dimm-dual-latch=ready", "processor-state=ProcessorRetained",
+                        "motherboard-state=SeatedSecured")), "RAM veya çift mandal geri yüklenemedi")
+                    walk_to_bench(phase + "-")
+                    look(-123, 0)
+                    capture(phase + "-return")
+                    if phase == "ramopen":
+                        act("click", "ramretained")
+                        fingerprint = save_mount("ramclosed", 6, fingerprint)
+                        fingerprints.append(fingerprint)
+                    else:
+                        act("e", "ramblocked")
+                        act("click", "ramunlatched")
+                        act("e", "ramremoved")
+        check_bench_prompts(evidence, resume_mount, resume_processor, resume_memory)
     require(list(slot.glob("*.pse-save")) == files and validate_save(files[0]) == fingerprint,
             "Yükleme kaydı değiştirdi")
     result = dict(human=False, input="macOS keyboard and mouse events", sections=SLOT_SECTIONS,
                   bench_prompts_checked=workbench, mounted_saves_checked=resume_mount,
-                  processor_saves_checked=resume_processor, save_history_sha256=fingerprints,
+                  processor_saves_checked=resume_processor, memory_saves_checked=resume_memory,
+                  save_history_sha256=fingerprints,
                   save_sha256=fingerprint, save_bytes=files[0].stat().st_size,
                   presentation_sha256=hashlib.sha256(player_data).hexdigest(),
                   screenshots={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -405,11 +453,14 @@ if __name__ == "__main__":
                         help="Anakartı gevşek ve sıkılı kaydedip ayrı süreçlerde aç ve sök")
     parser.add_argument("--resume-processor", action="store_true",
                         help="İşlemciyi tak, açık ve kapalı mandalla ayrı kayıtlardan açıp sök")
+    parser.add_argument("--resume-memory", action="store_true",
+                        help="İşlemci kilitliyken RAM’i tak, mandalları açık ve kapalı yükleyip sök")
     options = parser.parse_args()
     require(sys.platform == "darwin", "Bu araç macOS gerektirir")
     output = ROOT.parent / "TestResults"
     output.mkdir(exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="garage-window-", dir=output))
     print(directory, flush=True)
-    mount = options.resume_mount or options.resume_processor
-    drive(options.app.resolve(), directory, options.workbench or mount, mount, options.resume_processor)
+    processor = options.resume_processor or options.resume_memory
+    mount = options.resume_mount or processor
+    drive(options.app.resolve(), directory, options.workbench or mount, mount, processor, options.resume_memory)

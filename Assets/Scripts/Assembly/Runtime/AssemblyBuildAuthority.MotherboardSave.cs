@@ -16,8 +16,8 @@ namespace PCShopEmpire3D.Assembly
         public bool HasOnlyMotherboardOperations() =>
             HasOperationsThrough(AssemblyOperationKind.UnsecureMotherboardFastener);
 
-        public bool HasOnlyMotherboardAndProcessorOperations() =>
-            HasOperationsThrough(AssemblyOperationKind.OpenProcessorRetention);
+        public bool HasOnlyMotherboardProcessorAndMemoryOperations() =>
+            HasOperationsThrough(AssemblyOperationKind.OpenMemoryRetention);
 
         private bool HasOperationsThrough(AssemblyOperationKind lastSupported)
         {

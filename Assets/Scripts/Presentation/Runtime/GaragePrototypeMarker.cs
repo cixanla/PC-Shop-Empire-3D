@@ -718,6 +718,9 @@ namespace PCShopEmpire3D.Presentation
             var initialSocket = assemblySession?.AssemblyBuild?.ProcessorSocketState ?? ProcessorSocketState.EmptyOpen;
             bool resumedProcessor = resumedBoard && (initialSocket == ProcessorSocketState.ProcessorSeatedOpen ||
                                                     initialSocket == ProcessorSocketState.ProcessorRetained);
+            var initialMemory = assemblySession?.AssemblyBuild?.MemorySlotState ?? MemorySlotState.EmptyOpen;
+            bool resumedMemory = resumedBoard && (initialMemory == MemorySlotState.MemoryModuleSeatedOpen ||
+                                                  initialMemory == MemorySlotState.MemoryModuleRetained);
             if (resumedBoard) playerCarry?.SyncAssemblyProjections();
             bool hasMotherboardSeat = motherboardSeat != null &&
                                       motherboardSeat.IsConfigured;
@@ -826,8 +829,8 @@ namespace PCShopEmpire3D.Presentation
                                          out InventoryItemRecord memoryItem) &&
                                      memoryItem.Id == assemblySession.MemoryItemId &&
                                      memoryItem.ProductId == assemblySession.MemoryProductId &&
-                                     memoryItem.ContainerId ==
-                                         assemblySession.WorldFloorContainerId &&
+                                     memoryItem.ContainerId == (resumedMemory
+                                         ? assemblySession.MemorySlotContainerId : assemblySession.WorldFloorContainerId) &&
                                      CountCanonicalMemoryProjections(
                                          assemblySession.MemoryItemId.Value) == 1 &&
                                      dimmBinding.ValidateProjectionInvariant().IsSuccess;
@@ -842,8 +845,7 @@ namespace PCShopEmpire3D.Presentation
                                          PhysicalCarryProfile.PcComponent &&
                                      assemblySession != null &&
                                      assemblySession.AssemblyBuild.HasMemorySlot &&
-                                     assemblySession.AssemblyBuild.MemorySlotState ==
-                                         MemorySlotState.EmptyOpen;
+                                     (resumedMemory || initialMemory == MemorySlotState.EmptyOpen);
             bool hasStorageSlot = assemblySession != null &&
                                   storageSlot != null &&
                                   storageSlot.IsConfigured &&
@@ -1311,6 +1313,7 @@ namespace PCShopEmpire3D.Presentation
                 $"processor-socket={(hasProcessorSocket ? "ready" : "missing")} " +
                 $"processor-retention={(hasProcessorAssembly ? "ready" : "missing")} " +
                 $"processor-identity={(hasProcessorIdentity ? "stable" : "missing")} " +
+                $"memory-state={initialMemory} " +
                 $"dimm-slot={(hasDimmSlot ? "ready" : "missing")} " +
                 $"dimm-dual-latch={(hasMemoryAssembly ? "ready" : "missing")} " +
                 $"dimm-identity={(hasMemoryIdentity ? "stable" : "missing")} " +

@@ -7,7 +7,7 @@ namespace PCShopEmpire3D.Assembly
     {
         public const int MemorySlotSnapshotVersion = 1;
 
-        private const int MemoryHistoryVersion = 3;
+        public const int MemoryHistoryVersion = 3;
 
         public OperationResult<byte[]> CaptureMemoryAssemblyHistory() =>
             HasMemorySlot ? CaptureAssemblyHistory(MemoryHistoryVersion) :

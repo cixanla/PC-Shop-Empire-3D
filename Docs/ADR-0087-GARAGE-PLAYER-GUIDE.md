@@ -10,7 +10,7 @@ Oyuncunun önünde bir parça kutusu var. Gelen ürün farklı bir kolide, başl
 2. A rafındaki mavi tablaya yaklaş ve yüzünü rafa dön. Sol tıkla önizlemeyi aç. R ile kutuyu 90° döndürebilirsin. “Yer hazır” yazısını gördüğünde G ile onayla. Engellenirse rafın önüne geçip boş bir bölüme dön. Sol tıkla önizlemeyi iptal edebilirsin. Raftaki karta bakıp E ile fiyatı yayınla.
 3. Müşteri rafa gelince E ile ihtiyacını sor. İlk raf satışı için tekrar karta bak ve G ile satın almayı onayla. Müşteriyle görüşmeye devam etmek özel PC talebine götürebilir.
 4. Müşteri kasaya geldiğinde sol tık ile satışı başlat. Kasaya bakarken tekrar sol tıkla ödemeyi al.
-5. Müşteri çıktıktan sonra Esc ile duraklat. Ellerin boşken **Garajı kaydet** veya F5 ile kaydet. Anakart ve işlemci takılı olabilir. Diğer sekiz parçayı ilk konumlarında bırak. Tekrar açılışta yükleme otomatik.
+5. Müşteri çıktıktan sonra Esc ile duraklat. Ellerin boşken **Garajı kaydet** veya F5 ile kaydet. Anakart, işlemci ve RAM takılı olabilir. Diğer yedi parçayı ilk konumlarında bırak. Tekrar açılışta yükleme otomatik.
 
 ## Mal kabul ve raf
 
@@ -29,13 +29,19 @@ Oyuncunun önünde bir parça kutusu var. Gelen ürün farklı bir kolide, başl
 
 Oyunu yeniden açtığında montaj masasına ulaşmak için kutuların sağından dolaş. Açık bilgisayar kasasının solundaki anakarta bakıp E ile al. Kartı eldivenlerin arasında görmelisin. Kasaya bakıp sol tıkla hizala, yeşil önizlemeyi görünce G ile oturt. Gevşek vidayı sol tıkla sık. Vidayı gevşetmeden kartı sökemezsin. Gevşetmek için tekrar sol tıkla ve kartı almak için E kullan.
 
-Anakartı oturttuktan sonra Esc ve F5 ile yeniden kaydet. Onayda vidanın gevşek veya sıkılı olduğu yazar. Oyunu açtığında aynı kart kasada durur. Sıkılıysa vidayı sol tıkla gevşet, ardından E ile kartı al. İşlemci takılıysa kartı sökmeden önce işlemciyi çıkarman gerekir.
+Anakartı oturttuktan sonra Esc ve F5 ile yeniden kaydet. Onayda vidanın gevşek veya sıkılı olduğu yazar. Oyunu açtığında aynı kart kasada durur. Sıkılıysa vidayı sol tıkla gevşet, ardından E ile kartı al. Kartı sökmeden önce takılı işlemciyi ve RAM’i çıkar.
 
 ## İşlemci ve mandal
 
 Anakartın vidasını sık. Tezgâhın ön kenarındaki küçük Northstar C-01 işlemciyi bul. RAM’in solunda “İşlemci al” yazısı göründüğünde E kullan. Kartın ortasındaki sokete dön ve sol tıkla hizala. Yön uyarısı varsa R ile çevir. G ile işlemciyi oturt. Sol tıkla mandalı kapat.
 
-İşlemci soketteyken mandal açık ya da kapalı olabilir. Esc ve F5 ile kaydet. Tekrar açtığında aynı işlemci sokette kalır. Kapalı mandalı sol tıkla açmadan E ile işlemciyi alamazsın. RAM ve sonraki montaj adımları, özel sipariş ve serbest bırakılan parçaların konumları henüz kaydedilmez.
+İşlemci soketteyken mandal açık ya da kapalı olabilir. Esc ve F5 ile kaydet. Tekrar açtığında aynı işlemci sokette kalır. Kapalı mandalı sol tıkla açmadan E ile işlemciyi alamazsın.
+
+## DDR5 bellek ve çift mandal
+
+İşlemciyi takmadan önce de RAM’i takabilirsin. Anakartın vidası sıkılıyken tezgâhın önündeki Northstar D5 belleği E ile al. İşlemci soketinin solundaki uzun A2 yuvasına bakıp sol tıkla hizala. Çentik tersse R ile döndür. G ile oturt. Sol tıkla iki mandalı sırayla kapat. Mandallar durduktan sonra Esc ve F5 ile kaydet.
+
+Yeniden açtığında mandallar kaydettiğin gibi açık veya kapalı kalır. Kilitliyken E ile belleği sökemezsin. Önce sol tıkla iki mandalı aç. İkisi de durduğunda E ile belleği al. M.2 ve sonraki montaj adımları, özel sipariş ve serbest bırakılan parçaların konumları henüz kaydedilmez.
 
 Anakartın taşıma pozu yalnız bu parçaya özeldir. Ortak taşıma noktası, kasa yuvası ve çarpışma geometrisi aynı kalır. İki el, soketi açıkta bırakacak biçimde kartın kenarlarına yaklaşır. Vida ve montaj panoları tezgâhın önünden okunur. Aydınlık vida plakasında koyu, önizlemede açık yazı kullanılır.
 

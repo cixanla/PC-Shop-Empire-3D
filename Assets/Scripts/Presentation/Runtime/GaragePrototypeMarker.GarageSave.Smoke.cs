@@ -151,12 +151,15 @@ namespace PCShopEmpire3D.Presentation
                 {
                     stage = "remaining-stock";
                     bool mounted = motherboardBinding.IsSeated;
-                    var loosePart = mounted ? dimmBinding.PhysicalItem : motherboardBinding.PhysicalItem;
-                    pickup = mounted ? "memory" : "motherboard";
+                    bool memoryInstalled = dimmBinding.IsSeated;
+                    var loosePart = memoryInstalled ? storageBinding.PhysicalItem :
+                        mounted ? dimmBinding.PhysicalItem : motherboardBinding.PhysicalItem;
+                    pickup = memoryInstalled ? "storage" : mounted ? "memory" : "motherboard";
                     MovePlayerToPhysicalItem(loosePart, -Vector3.forward, 1.25f);
                     yield return Press(Key.E);
                     if (playerCarry.HeldItem != loosePart ||
-                        !(mounted ? dimmBinding.IsAuthorityInHands : motherboardBinding.IsAuthorityInHands) ||
+                        !(memoryInstalled ? storageBinding.IsAuthorityInHands :
+                            mounted ? dimmBinding.IsAuthorityInHands : motherboardBinding.IsAuthorityInHands) ||
                         stockFlow.CanSave || session.ValidateInvariants().IsFailure) yield break;
                 }
                 passed = true;

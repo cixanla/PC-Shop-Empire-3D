@@ -102,7 +102,7 @@ const data=[
     "Garajı kaydet",
     "Esc ile menüyü aç. “Garajı kaydet” düğmesine bas veya F5 kullan. “Kaydedildi” mesajından sonra ⌘ Q ile çıkıp uygulamayı yeniden aç. Son satış otomatik yüklenir.",
     ["Esc", "F5", "⌘ Q"],
-    "Anakart ve işlemci takılıyken de kaydedebilirsin. Kalan sekiz parçayı ilk konumlarında bırak.",
+    "@@supported@@ takılıyken de kaydedebilirsin. Diğer parçaları ilk konumlarında bırak.",
     "@@saved@@"
   ],
   [
@@ -139,6 +139,24 @@ const data=[
     "@@cpuretained@@"
   ]
   /* processor-end */
+  /* memory-start */
+  ,[
+    "RAM",
+    "Belleği A2 yuvasına oturt",
+    "Tezgâhın önündeki ince Northstar D5 bellek modülünü E ile al. İşlemci soketinin solundaki uzun yuvaya bak. Sol tıkla hizala. DDR5 çentiği hizalanınca G ile oturt.",
+    ["E", "Sol tık", "G"],
+    "Çentik ters taraftaysa R ile döndür. RAM oturduğunda iki mandal da açık kalır. Bu aşamada kaydedebilirsin.",
+    "@@ramaligned@@"
+  ],
+  [
+    "Çift mandal",
+    "İki mandalı da kapat",
+    "RAM’e bakıp sol tıkla. İki mandal sırayla kapanınca Esc ve F5 ile kaydet. Tekrar açtığında E ile sökmeyi dene. Kilitli RAM yerinde kalmalı.",
+    ["Sol tık", "Esc", "F5"],
+    "Sökmek için sol tıkla mandalları aç. İkisi de açılınca E ile belleği al. Elinde parça varken kayıt yapılamaz.",
+    "@@ramretained@@"
+  ]
+  /* memory-end */
 ];
 const $ = selector => document.querySelector(selector);
 const dialog = $("dialog");

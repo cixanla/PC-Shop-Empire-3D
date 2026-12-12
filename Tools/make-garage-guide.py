@@ -19,9 +19,17 @@ def build_guide(directory):
         raise ValueError("Uygulama özeti geçersiz.")
     template = Path(__file__).with_name("garage-guide.template.html").read_text()
 
-    # Older board-only receipts keep their seven original views.
-    if not receipt.get("processor_saves_checked"):
+    # Keep older receipts playable without instructions for unsupported save states.
+    memory = receipt.get("memory_saves_checked")
+    processor = receipt.get("processor_saves_checked")
+    if memory and not processor:
+        raise ValueError("RAM adımları için işlemci doğrulaması gerekiyor.")
+    if not memory:
+        template = re.sub(r"/\* memory-start \*/.*?/\* memory-end \*/", "", template, flags=re.S)
+    if not processor:
         template = re.sub(r"/\* processor-start \*/.*?/\* processor-end \*/", "", template, flags=re.S)
+    supported = "Anakart, işlemci ve RAM" if memory else "Anakart ve işlemci" if processor else "Anakart"
+    template = template.replace("@@supported@@", supported)
 
     def embed(match):
         key = match.group(1)
