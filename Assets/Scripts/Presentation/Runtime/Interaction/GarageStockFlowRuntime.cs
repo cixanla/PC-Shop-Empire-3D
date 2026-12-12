@@ -105,6 +105,25 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 GarageStockFlowSession.PrototypeCurrencyCode,
                 GarageStockFlowSession.PrototypePriceMinorUnits).Value);
 
+        public const string AwaitingIntake = "MAL KABUL\nA60   /   KOLİ GELDİ";
+
+        // The receiving sign reports the manifest. Receipt and account details belong at checkout.
+        internal string ReceivingSignText
+        {
+            get
+            {
+                var session = EnsureInitialized();
+                if (session.Order.Status == PurchaseOrderStatus.Arrived) return AwaitingIntake;
+                if (session.TryGetPrototypeCheckoutSettlement(out _))
+                    return "MAL KABUL\nA60   /   SATILDI";
+                if (session.TryGetItem(out var item) && item.ContainerId == session.ReceivingContainerId)
+                    return Parcel != null && Parcel.IsOpened
+                        ? "MAL KABUL\nA60   /   KOLİ AÇIK"
+                        : "MAL KABUL\nA60   /   TESLİM ALINDI";
+                return "MAL KABUL\nA60   /   ÇIKIŞ YAPILDI";
+            }
+        }
+
         public string StatusText
         {
             get
@@ -169,7 +188,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             GarageStockFlowSession session = EnsureInitialized();
             if (worldStatusText != null)
             {
-                worldStatusText.text = StatusText;
+                worldStatusText.text = ReceivingSignText;
             }
 
             if (shelfOfferText != null)

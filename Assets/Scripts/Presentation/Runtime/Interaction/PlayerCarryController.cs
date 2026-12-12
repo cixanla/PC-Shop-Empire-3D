@@ -2042,13 +2042,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 return Remember(OperationResult.Fail(Failure.FromCode("placement.mode-inactive")));
             }
 
-            PlacementEvaluation evaluation = PlacementSolver.Evaluate(
-                transform,
-                HeldItem,
-                supportMask,
-                obstructionMask,
-                _placementRotationQuarterTurns,
-                stackSupportMask);
+            PlacementEvaluation evaluation = EvaluateHeldPlacement();
             ApplyPlacementEvaluation(evaluation);
             if (!evaluation.IsValid)
             {
@@ -3764,6 +3758,23 @@ namespace PCShopEmpire3D.Presentation.Interaction
             }
         }
 
+        private PlacementEvaluation EvaluateHeldPlacement()
+        {
+            PlacementEvaluation evaluation = PlacementSolver.Evaluate(
+                transform,
+                HeldItem,
+                supportMask,
+                obstructionMask,
+                _placementRotationQuarterTurns,
+                stackSupportMask);
+            // A retail item cannot transfer to an unbound floor or an unrelated stack.
+            // Use the same rule for the preview and the final button press.
+            if (evaluation.IsValid && GetInventoryBinding(HeldItem) != null &&
+                !InventoryItemWorldBinding.TryResolveShelf(evaluation.Surface, out _))
+                return new PlacementEvaluation(PlacementStatus.SurfaceNotAllowed, evaluation.Pose, true);
+            return evaluation;
+        }
+
         private void UpdatePlacementPreview()
         {
             if (!IsPlacementMode || HeldItem == null)
@@ -3773,13 +3784,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 return;
             }
 
-            PlacementEvaluation evaluation = PlacementSolver.Evaluate(
-                transform,
-                HeldItem,
-                supportMask,
-                obstructionMask,
-                _placementRotationQuarterTurns,
-                stackSupportMask);
+            PlacementEvaluation evaluation = EvaluateHeldPlacement();
             ApplyPlacementEvaluation(evaluation);
         }
 

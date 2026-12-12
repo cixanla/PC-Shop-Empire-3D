@@ -80,9 +80,15 @@ namespace PCShopEmpire3D.Presentation
                 {
                     bool held = carryController != null && carryController.IsCarrying &&
                         carryController.HeldItem == item.Projection;
-                    return held
-                        ? new Guide("RAF A", "Kartı rafa yerleştir", "Rafta uygun bir konum seç ve yerleştirmeyi onayla.", shelf)
-                        : new Guide("RAF A", "Ekran kartını al", "Northstar A60 kartını A rafına taşı.", item.transform);
+                    if (!held)
+                        return new Guide("RAF A", "Ekran kartını al", "Northstar A60 kartını A rafına taşı.", item.transform);
+
+                    string detail = !carryController.IsPlacementMode
+                        ? "Rafa yaklaş, mavi tablaya dön ve önizlemeyi aç."
+                        : carryController.PlacementValid
+                            ? "Yer hazır. Kartı yerleştirmeyi onayla."
+                            : "Mavi tablaya yaklaş ve boş bir yere dön.";
+                    return new Guide("RAF A", "Kartı rafa yerleştir", detail, shelf);
                 }
 
                 if (visit == null || visit.State == CustomerVisitState.Entering)

@@ -632,15 +632,16 @@ namespace PCShopEmpire3D.Presentation.Interaction
             return TryPrepareTransfer(session.HandsContainerId);
         }
 
+        internal static bool TryResolveShelf(PlacementSurface surface, out InventoryPlacementZone zone)
+        {
+            zone = surface != null ? surface.GetComponent<InventoryPlacementZone>() : null;
+            return zone != null && zone.ContainerKind == InventoryContainerKind.Shelf &&
+                   zone.PlacementSurface == surface;
+        }
+
         public OperationResult TryPreparePlacementTransfer(PlacementSurface surface)
         {
-            if (surface == null)
-            {
-                return OperationResult.Fail(StockProjectionFailures.PlacementZoneMissing);
-            }
-
-            InventoryPlacementZone zone = surface.GetComponent<InventoryPlacementZone>();
-            if (zone == null || zone.ContainerKind != InventoryContainerKind.Shelf)
+            if (!TryResolveShelf(surface, out var zone))
             {
                 return OperationResult.Fail(StockProjectionFailures.PlacementZoneMissing);
             }

@@ -3005,13 +3005,13 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             CreateDetailCube(
                 "OuterParcelManifestLabel",
                 sealedParcel.transform,
-                new Vector3(0.19f, 0.02f, -0.356f),
+                new Vector3(-0.19f, 0.04f, 0.356f),
                 new Vector3(0.36f, 0.22f, 0.012f),
                 labelPaper);
             CreateDetailCube(
                 "OuterParcelSealBand",
                 sealedParcel.transform,
-                new Vector3(0f, -0.10f, -0.358f),
+                new Vector3(0f, -0.15f, 0.358f),
                 new Vector3(0.84f, 0.08f, 0.014f),
                 accent);
             SetLayerRecursively(sealedParcel, interactableLayer);
@@ -3028,13 +3028,13 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             CreateDetailCube(
                 "NorthstarA60RetailBand",
                 productVisual.transform,
-                new Vector3(0f, -0.07f, -0.268f),
+                new Vector3(0f, -0.135f, -0.268f),
                 new Vector3(0.68f, 0.07f, 0.014f),
                 accent);
             CreateDetailCube(
                 "NorthstarA60RetailLabel",
                 productVisual.transform,
-                new Vector3(0.16f, 0.01f, -0.266f),
+                new Vector3(0.16f, 0.055f, -0.266f),
                 new Vector3(0.30f, 0.18f, 0.012f),
                 labelPaper);
             SetLayerRecursively(productVisual, interactableLayer);
@@ -3086,7 +3086,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 GarageStockFlowSession.ProductDisplayName,
                 body,
                 new Vector3(0.36f, 0.23f, 0.26f),
-                Vector3.zero,
+                new Vector3(0f, -0.14f, 0f),
                 Vector3.zero,
                 PhysicalCarryProfile.SmallBox);
             DeliveryParcelProjection parcel = itemRoot.AddComponent<DeliveryParcelProjection>();
@@ -3103,16 +3103,14 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 false);
             TextMesh statusText = new GameObject("ReceivingStatusText").AddComponent<TextMesh>();
             statusText.transform.SetParent(statusBoard.transform, false);
-            statusText.transform.localPosition = new Vector3(0f, 0f, -0.038f);
+            statusText.transform.localPosition = new Vector3(0f, 0f, 0.038f);
             statusText.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             statusText.anchor = TextAnchor.MiddleCenter;
             statusText.alignment = TextAlignment.Center;
-            statusText.characterSize = 0.047f;
+            statusText.characterSize = 0.020f;
             statusText.fontSize = 46;
             statusText.color = new Color(0.90f, 0.94f, 0.96f);
-            statusText.text = "SİPARİŞ: GELDİ • KABUL BEKLİYOR\nKOLİ: KAPALI\n" +
-                              "ÜRÜN: KABUL BEKLİYOR • STOK 0\nFİYAT: FİYAT YOK\n" +
-                              "SEPET: BOŞ\nKASA: BEKLİYOR";
+            statusText.text = GarageStockFlowRuntime.AwaitingIntake;
 
             GameObject indicator = CreateDetailCube(
                 "ReceivingStatusIndicator",
@@ -3156,7 +3154,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 shelfSurfaceMaterial);
             BoxCollider shelfCollider = shelfSurfaceObject.GetComponent<BoxCollider>();
             PlacementSurface shelfSurface = shelfSurfaceObject.AddComponent<PlacementSurface>();
-            shelfSurface.Configure("prototype.retail-shelf-a", shelfCollider, 0.25f, 90f);
+            shelfSurface.Configure("prototype.retail-shelf-a", shelfCollider, 0.25f, 90f, centerShelfDepth: true);
             InventoryPlacementZone shelfZone = shelfSurfaceObject.AddComponent<InventoryPlacementZone>();
             shelfZone.Configure(
                 GarageStockFlowSession.ShelfContainerIdValue,
@@ -3167,14 +3165,14 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             GameObject shelfLabelBoard = CreateDetailCube(
                 "RetailShelfLabelBoard",
                 shelf,
-                new Vector3(3.03f, 1.60f, 0.55f),
+                new Vector3(3.83f, 1.60f, 0.55f),
                 new Vector3(0.05f, 0.46f, 1.30f),
                 accent);
             TextMesh shelfLabel = new GameObject("RetailShelfLabel").AddComponent<TextMesh>();
             // The board is a scaled primitive. Keep the glyph transform outside that scale so
             // line width and height remain proportional on both Mac and Windows renderers.
             shelfLabel.transform.SetParent(shelf, false);
-            shelfLabel.transform.localPosition = new Vector3(2.998f, 1.60f, 0.48f);
+            shelfLabel.transform.localPosition = new Vector3(3.798f, 1.60f, 0.55f);
             shelfLabel.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             shelfLabel.anchor = TextAnchor.MiddleCenter;
             shelfLabel.alignment = TextAlignment.Center;

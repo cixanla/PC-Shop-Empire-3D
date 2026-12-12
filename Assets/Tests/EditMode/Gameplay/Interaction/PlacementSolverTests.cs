@@ -43,6 +43,40 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay.Interaction
         }
 
         [Test]
+        public void ShallowShelfFitsEdgeHitsButRejectsMissesAndObstructions()
+        {
+            Transform origin = CreateOrigin(90f);
+            PlacementSurface surface = CreateSurface();
+            surface.transform.position = new Vector3(1.40f, 0.805f, 0.66f);
+            surface.transform.localScale = new Vector3(0.72f, 0.05f, 1.48f);
+            surface.Configure("tests.shallow-shelf", surface.SurfaceCollider, 0.25f, 90f, centerShelfDepth: true);
+            PhysicalItemProjection item = CreateCarriedItem();
+            int mask = 1 << surface.gameObject.layer;
+            Physics.SyncTransforms();
+
+            PlacementEvaluation result = PlacementSolver.Evaluate(origin, item, mask, 0);
+            Assert.That(result.IsValid, Is.True);
+            Assert.That(result.Surface, Is.SameAs(surface));
+            Assert.That(result.Pose.position.x, Is.EqualTo(1.40f).Within(0.001f));
+            Assert.That(result.Pose.position.z, Is.EqualTo(0.29f).Within(0.001f));
+            PlacementEvaluation rotated = PlacementSolver.Evaluate(origin, item, mask, 0, 1);
+            Assert.That(rotated.IsValid, Is.True);
+            Assert.That(rotated.Pose.rotation.eulerAngles.y, Is.EqualTo(180f).Within(0.01f));
+
+            var block = Track(GameObject.CreatePrimitive(PrimitiveType.Cube));
+            block.layer = 7;
+            block.transform.position = result.Pose.position;
+            block.transform.localScale = Vector3.one * 0.12f;
+            Physics.SyncTransforms();
+            Assert.That(PlacementSolver.Evaluate(origin, item, mask, 1 << block.layer).Status,
+                Is.EqualTo(PlacementStatus.Blocked));
+            origin.position += Vector3.back * 0.25f;
+            Physics.SyncTransforms();
+            Assert.That(PlacementSolver.Evaluate(origin, item, mask, 0).IsValid, Is.False);
+            Assert.That(item.IsCarried, Is.True);
+        }
+
+        [Test]
         public void ClockwiseQuarterTurnsAreDeterministicAndNormalizeAfterFourSteps()
         {
             Transform origin = CreateOrigin(0f);

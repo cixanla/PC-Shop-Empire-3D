@@ -543,6 +543,23 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(marker.StockFlow.Session.CheckoutSettlements.SettlementCount, Is.Zero);
                 Assert.That(marker.StockFlow.Session.CheckoutSettlements.TransactionCount, Is.Zero);
                 Assert.That(marker.StockFlow.EconomyStatusText, Is.EqualTo("HAREKET YOK"));
+                var sign = scene.GetRootGameObjects().SelectMany(root =>
+                    root.GetComponentsInChildren<TextMesh>(true)).Single(text => text.name == "ReceivingStatusText");
+                Assert.That(sign.text, Is.EqualTo(GarageStockFlowRuntime.AwaitingIntake));
+                Assert.That(sign.characterSize, Is.EqualTo(0.02f).Within(0.0001f));
+                Assert.That(sign.transform.localPosition.z, Is.GreaterThan(0.03f));
+                var outer = marker.StockFlow.Parcel.SealedVisualRoot.transform;
+                var manifest = outer.Find("OuterParcelManifestLabel");
+                var band = outer.Find("OuterParcelSealBand");
+                Assert.That(manifest.localPosition.z, Is.GreaterThan(0.35f));
+                Assert.That(band.localPosition.z, Is.GreaterThan(0.35f));
+                Assert.That(manifest.localPosition.y - manifest.localScale.y / 2f,
+                    Is.GreaterThan(band.localPosition.y + band.localScale.y / 2f));
+                var retail = marker.StockFlow.Parcel.ProductVisualRoot.transform;
+                var label = retail.Find("NorthstarA60RetailLabel");
+                var stripe = retail.Find("NorthstarA60RetailBand");
+                Assert.That(label.localPosition.y - label.localScale.y / 2f,
+                    Is.GreaterThan(stripe.localPosition.y + stripe.localScale.y / 2f));
                 Assert.That(marker.StockFlow.StatusText, Does.Contain("MUHASEBE: HAREKET YOK"));
                 Assert.That(marker.StockFlow.Session.CustomerVisits.Count, Is.Zero);
                 Assert.That(marker.StockFlow.Session.CustomerConsultations, Is.Not.Null);
@@ -2744,7 +2761,10 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(shelfLabel.transform.localScale, Is.EqualTo(Vector3.one));
                 Assert.That(Vector3.Distance(
                     shelfLabel.transform.localPosition,
-                    new Vector3(2.998f, 1.60f, 0.48f)), Is.LessThan(0.0001f));
+                    new Vector3(3.798f, 1.60f, 0.55f)), Is.LessThan(0.0001f));
+                Transform board = shelfRoot.Find("RetailShelfLabelBoard");
+                Assert.That(board.position.x, Is.GreaterThan(retailSurface.transform.position.x));
+                Assert.That(shelfLabel.transform.position.x, Is.LessThan(board.position.x));
                 Assert.That(shelfLabel.characterSize,
                     Is.EqualTo(0.014f).Within(0.0001f));
                 Assert.That(shelfLabel.fontSize, Is.EqualTo(64));

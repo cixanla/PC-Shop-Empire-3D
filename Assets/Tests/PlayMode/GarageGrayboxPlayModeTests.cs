@@ -3355,6 +3355,8 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(parcel.IsSealed, Is.True);
             var guideHud = Object.FindFirstObjectByType<GaragePrototypeHud>();
             Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Koliyi teslim al"));
+            var intakeSign = GameObject.Find("ReceivingStatusText").GetComponent<TextMesh>();
+            Assert.That(intakeSign.text, Is.EqualTo(GarageStockFlowRuntime.AwaitingIntake));
             Assert.That(guideHud.CurrentGuide.Target, Is.SameAs(binding.transform));
             Assert.That(guideHud.PauseHint(false), Does.Contain("müşteri ayrılınca"));
 
@@ -3373,6 +3375,10 @@ namespace PCShopEmpire3D.Tests.PlayMode
             AssertInventoryLocation(stockFlow, stockFlow.Session.ReceivingContainerId);
             Assert.That(binding.LocationLabel, Does.Contain("KOLİ KAPALI"));
             Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Koliyi aç"));
+            Assert.That(intakeSign.text, Does.Contain("TESLİM ALINDI"));
+            Vector3 signSize = intakeSign.GetComponent<Renderer>().bounds.size;
+            Assert.That(signSize.x, Is.InRange(0.1f, 2.30f));
+            Assert.That(signSize.y, Is.InRange(0.1f, 0.90f));
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("kolisini aç"));
 
             long inventoryRevisionBeforeOpen = stockFlow.Session.Inventory.Revision;
@@ -3385,6 +3391,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             marker.PlayerCarry.ProcessInputFrame();
 
             Assert.That(marker.PlayerCarry.HeldItem, Is.Null);
+            Assert.That(intakeSign.text, Does.Contain("KOLİ AÇIK"));
             Assert.That(parcel.IsOpened, Is.True);
             Assert.That(parcel.OpenTransitionCount, Is.EqualTo(1));
             Assert.That(parcel.ProductVisualRoot.activeSelf, Is.True);
@@ -3405,11 +3412,22 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(item.ItemIdValue, Is.EqualTo(binding.InventoryItemId.Value));
             AssertInventoryLocation(stockFlow, stockFlow.Session.HandsContainerId);
             Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Kartı rafa yerleştir"));
+            Assert.That(intakeSign.text, Does.Contain("ÇIKIŞ YAPILDI"));
+            Assert.That(item.Body.interpolation, Is.EqualTo(RigidbodyInterpolation.None));
+            Vector3 heldOffset = item.transform.localPosition;
+            Assert.That(heldOffset.y, Is.EqualTo(-0.14f).Within(0.001f));
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("OYUNCU ELİNDE"));
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             InputSystem.Update();
+            Assert.That(guideHud.CurrentGuide.Detail, Does.Contain("önizlemeyi aç"));
             MovePlayerToAuthoritativeShelf(marker);
+            // Aim at the front corner of the shelf, away from the original center-only pose.
+            marker.PlayerMotor.transform.position += new Vector3(-0.25f, 0f, -0.65f);
+            Physics.SyncTransforms();
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            Assert.That(Vector3.Distance(item.transform.localPosition, heldOffset), Is.LessThan(0.001f));
             InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
@@ -3423,7 +3441,10 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(marker.PlayerCarry.CurrentStackSupport, Is.Null);
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("GEÇERLİ"));
 
+            Assert.That(guideHud.CurrentGuide.Detail, Does.Contain("onayla"));
             Pose shelfPose = marker.PlayerCarry.PlacementPreview.CurrentPose;
+            Assert.That(shelfPose.position.x, Is.EqualTo(3.47f).Within(0.001f));
+            Assert.That(shelfPose.position.z, Is.EqualTo(0.18f).Within(0.001f));
             InputSystem.QueueStateEvent(mouse, new MouseState());
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.G));
             InputSystem.Update();
@@ -3972,6 +3993,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(customerFlow.CustomerVisible, Is.False);
             Assert.That(customerFlow.StateText, Does.Contain("SATIŞ TAMAMLANDI"));
             Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Satış tamamlandı"));
+            Assert.That(intakeSign.text, Does.Contain("SATILDI").And.Not.Contain("MUHASEBE"));
             Assert.That(guideHud.CurrentGuide.Detail, Does.Contain("549,99 EUR").And.Contain("10 parça"));
             Assert.That(stockFlow.Session.ValidateInvariants().IsSuccess, Is.True);
         }
@@ -4002,6 +4024,8 @@ namespace PCShopEmpire3D.Tests.PlayMode
                     var stock = marker.StockFlow;
                     var session = stock.Session;
                     Assert.That(stock.ResumedPaidGarage, Is.True, stock.SaveMessage);
+                    Assert.That(GameObject.Find("ReceivingStatusText").GetComponent<TextMesh>().text,
+                        Does.Contain("SATILDI").And.Not.Contain("STOK 0"));
                     var currentHud = Object.FindFirstObjectByType<GaragePrototypeHud>();
                     Assert.That(currentHud.CurrentGuide.Detail,
                         Does.Contain("549,99 EUR").And.Contain("10 parça").And.Not.Contain("STOK 0"));
