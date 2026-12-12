@@ -5,11 +5,11 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 595 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 616 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
 
 ## Garaj kaydı ve montaja devam
 
-RAM yuvası ve mandallar diskten yüklenebiliyor. Garaj siparişi yerleştirmeden fiziksel teslime kadar beş aşamada aynı kimlik ve geçmişle devam edebiliyor. Tüketilmiş parça stokta yeniden oluşmuyor. Raf etiketi ve fiyatın hangi sürümde olduğu kayıtla korunuyor. Aynı fiyata geri dönülse bile önceki müşteri kararı geçerli hale gelmiyor. Açık sepet yüklenince aynı ürün yeniden ayrılmıyor. İlk satışın kasa fişi ve dört muhasebe hareketi diskten dönüyor. Oyuncu menüsünden devam etmek için satışı tamamlayan müşterinin geçmişi ve sahnedeki nesneler aynı oturuma bağlanmalı. [RAM kararı](Docs/ADR-0085-DIMM-ASSEMBLY-RESTORE.md). [Garaj kaydı #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
+RAM yuvası ve mandallar diskten yüklenebiliyor. Garaj siparişi yerleştirmeden fiziksel teslime kadar beş aşamada aynı kimlik ve geçmişle devam edebiliyor. Tüketilmiş parça stokta yeniden oluşmuyor. Raf etiketi ve fiyatın hangi sürümde olduğu kayıtla korunuyor. Aynı fiyata geri dönülse bile önceki müşteri kararı geçerli hale gelmiyor. Açık sepet yüklenince aynı ürün yeniden ayrılmıyor. İlk satışın kasa fişi ve dört muhasebe hareketi diskten dönüyor. İlk satıştan sonra müşteri ayrıldığında oyuncu duraklatma menüsünden garajını kaydedebilir. Kayıt, sonraki açılışta aynı siparişi, kasa fişini, müşteriyi ve on montaj parçasını geri getirir. Bu aşamada montaj parçalarının başlangıç yerlerinde olması gerekir. [Kayıt sınırları ve hata yönetimi](Docs/ADR-0086-GARAGE-FIRST-SALE-CONTINUE.md). [RAM kararı](Docs/ADR-0085-DIMM-ASSEMBLY-RESTORE.md). [Garaj kaydı #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
 
 ## Issue #159 — İşlemci yuvasının kaydı
 

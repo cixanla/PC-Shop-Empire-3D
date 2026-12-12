@@ -88,6 +88,12 @@ namespace PCShopEmpire3D.Presentation
         private void OnGUI()
         {
             GUI.color = Color.white;
+            if (motor != null && motor.IsPaused)
+            {
+                DrawPauseMenu();
+                return;
+            }
+            DrawLoadNotice();
             bool compactAssemblyUi = UsesCompactAssemblyUi;
             if (!compactAssemblyUi)
             {
@@ -128,12 +134,6 @@ namespace PCShopEmpire3D.Presentation
             GUI.DrawTexture(new Rect(centerX - 7f, centerY - 1f, 14f, 2f), Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(centerX - 1f, centerY - 7f, 2f, 14f), Texture2D.whiteTexture);
 
-            if (motor != null && motor.IsPaused)
-            {
-                GUI.Box(
-                    new Rect(centerX - 130f, centerY - 45f, 260f, 90f),
-                    "PAUSED\nPress Esc / Start to continue");
-            }
         }
     }
 }

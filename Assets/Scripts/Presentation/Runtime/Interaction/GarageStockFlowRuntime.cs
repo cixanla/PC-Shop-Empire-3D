@@ -7,7 +7,7 @@ using UnityEngine;
 namespace PCShopEmpire3D.Presentation.Interaction
 {
     [DisallowMultipleComponent]
-    public sealed class GarageStockFlowRuntime : MonoBehaviour
+    public sealed partial class GarageStockFlowRuntime : MonoBehaviour
     {
         [SerializeField] private InventoryItemWorldBinding itemBinding;
         [SerializeField] private TextMesh worldStatusText;
@@ -144,6 +144,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             shelvedMaterial = shelfMaterial;
             includeAssemblyPrototype = seedAssemblyPrototype;
             Session = null;
+            ResetSaveState();
             itemBinding.Configure(
                 this,
                 itemBinding.GetComponent<PCShopEmpire3D.World.Interaction.PhysicalItemProjection>(),
@@ -152,8 +153,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
         public GarageStockFlowSession EnsureInitialized()
         {
-            Session ??= GarageStockFlowSession.CreateArrived(
-                includeAssemblyPrototype);
+            if (Session == null)
+                InitializeGarage();
             return Session;
         }
 

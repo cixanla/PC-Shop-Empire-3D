@@ -3356,6 +3356,11 @@ namespace PCShopEmpire3D.Tests.PlayMode
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
             InputSystem.Update();
+            // The handover zone overlaps the parcel. Without a sealed custom PC it must
+            // yield the press even when its Update runs before the carry controller.
+            marker.CustomPcCustomerHandover.ProcessInputFrame();
+            Assert.That(marker.PlayerInput.InteractPressedThisFrame, Is.True);
+            Assert.That(marker.CustomPcCustomerHandover.PromptText, Is.Empty);
             marker.PlayerCarry.ProcessInputFrame();
 
             Assert.That(marker.PlayerCarry.HeldItem, Is.Null);
@@ -3956,6 +3961,65 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(customerFlow.CustomerVisible, Is.False);
             Assert.That(customerFlow.StateText, Does.Contain("SATIŞ TAMAMLANDI"));
             Assert.That(stockFlow.Session.ValidateInvariants().IsSuccess, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator SavedSaleReopensTwiceWithoutRestockingAndMotherboardCanBePickedUp()
+        {
+            string path = System.IO.Path.Combine(Application.temporaryCachePath,
+                "pse-sale-" + System.Guid.NewGuid().ToString("N"));
+            GarageStockFlowRuntime.TestSaveDirectory = path;
+            try
+            {
+                yield return KeyboardMouseCompletesPhysicalFlowAndSettlesExactCash();
+                var initial = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                initial.PlayerMotor.SetPaused(true);
+                Assert.That(initial.StockFlow.CanSave, Is.True, initial.StockFlow.SaveMessage);
+                var hud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+                hud.SaveFromMenu();
+                Assert.That(initial.StockFlow.SaveMessage, Does.Contain("Kaydedildi"));
+                long revision = initial.StockFlow.Session.Inventory.Revision;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+                    yield return new WaitForFixedUpdate();
+                    yield return null;
+                    var marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                    var stock = marker.StockFlow;
+                    var session = stock.Session;
+                    Assert.That(stock.ResumedPaidGarage, Is.True, stock.SaveMessage);
+                    Assert.That(stock.ItemBinding.Projection.gameObject.activeSelf, Is.False);
+                    Assert.That(stock.Parcel.IsOpened, Is.True);
+                    Assert.That(stock.Parcel.OpenedShellVisualRoot.activeInHierarchy, Is.True);
+                    Assert.That(stock.CheckoutStatusText, Does.Contain("NAKİT ALINDI"));
+                    Assert.That(stock.ItemBinding.TryPreparePickupTransfer().IsFailure, Is.True);
+                    Assert.That(session.Inventory.Revision, Is.EqualTo(revision));
+                    Assert.That(session.Inventory.SerializedItemCount, Is.EqualTo(10));
+                    Assert.That(session.CheckoutSettlements.TransactionCount, Is.EqualTo(1));
+                    Assert.That(marker.CustomerFlow.CustomerVisible, Is.False);
+                    Assert.That(marker.CustomerFlow.VisitStarted, Is.True);
+                    Assert.That(marker.CustomerFlow.HasAssignedRoute, Is.False);
+                    Assert.That(marker.CustomerFlow.StateText, Does.Contain("SATIŞ TAMAMLANDI"));
+                    Assert.That(stock.CanSave, Is.True);
+                    var board = FindPhysicalItem(MotherboardPhysicalItemId);
+                    marker.PlayerMotor.SetPaused(false);
+                    AimPlayerAtItem(marker, board, -Vector3.forward);
+                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.E));
+                    InputSystem.Update();
+                    marker.PlayerCarry.ProcessInputFrame();
+                    Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(board));
+                    Assert.That(marker.MotherboardBinding.IsAuthorityInHands, Is.True);
+                    Assert.That(stock.CanSave, Is.False);
+                    Assert.That(session.ValidateInvariants().IsSuccess, Is.True);
+                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+                    InputSystem.Update();
+                }
+            }
+            finally
+            {
+                GarageStockFlowRuntime.TestSaveDirectory = null;
+                if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true);
+            }
         }
 
         [UnityTest]

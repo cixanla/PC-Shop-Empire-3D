@@ -35,6 +35,8 @@ namespace PCShopEmpire3D.Retail
             _inventory = inventory;
         }
 
+        internal RetailBasketAuthority Baskets => _baskets;
+
         internal InventoryAuthority Inventory => _inventory;
 
         public long Revision { get; private set; }
@@ -522,9 +524,13 @@ namespace PCShopEmpire3D.Retail
                 return RetailCheckoutFailures.CostBasisInvalid;
             }
 
+            if (line.IsActionOwned && line.DecisionHash.Length == 0)
+                return RetailCheckoutFailures.CheckoutBasketDrift;
+
+            var price = line.IsActionOwned ? line.AcceptedPrice : offer.Price;
             if (!string.Equals(
                     item.UnitCost.CurrencyCode,
-                    offer.Price.Currency.Value,
+                    price.Currency.Value,
                     StringComparison.Ordinal))
             {
                 return RetailCheckoutFailures.CostCurrencyMismatch;
@@ -547,8 +553,9 @@ namespace PCShopEmpire3D.Retail
                 offer.ProductId,
                 offer.ShelfContainerId,
                 item.UnitCost,
-                offer.Price,
-                offer.OfferRevision);
+                price,
+                line.IsActionOwned ? line.AcceptedRevision : offer.OfferRevision,
+                line.DecisionHash);
             return Failure.None;
         }
 
@@ -647,6 +654,10 @@ namespace PCShopEmpire3D.Retail
                 if (!_baskets.TryGetLine(
                         snapshot.BasketLineId,
                         out RetailBasketLineRecord currentLine) ||
+                    currentLine.DecisionHash != snapshot.DecisionHash ||
+                    (currentLine.IsActionOwned && (currentLine.DecisionHash.Length == 0 ||
+                        currentLine.AcceptedPrice != snapshot.UnitPrice ||
+                        currentLine.AcceptedRevision != snapshot.SourceOfferRevision)) ||
                     currentLine.BasketId != checkout.BasketId ||
                     currentLine.CustomerId != checkout.CustomerId ||
                     currentLine.OfferId != snapshot.OfferId ||
@@ -752,6 +763,7 @@ namespace PCShopEmpire3D.Retail
                 RetailCheckoutLineSnapshot left = checkoutLines[index];
                 RetailCheckoutLineSnapshot right = completionLines[index];
                 if (left == null || right == null ||
+                    left.DecisionHash != right.DecisionHash ||
                     left.BasketLineId != right.BasketLineId ||
                     left.OfferId != right.OfferId ||
                     left.ItemId != right.ItemId ||

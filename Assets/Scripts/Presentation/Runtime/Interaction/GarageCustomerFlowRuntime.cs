@@ -729,6 +729,11 @@ namespace PCShopEmpire3D.Presentation.Interaction
         private void Awake()
         {
             stockFlow?.EnsureInitialized();
+            if (stockFlow != null && stockFlow.ResumedPaidGarage)
+            {
+                _visitStarted = true;
+                HideTerminalCustomer();
+            }
             if (customerVisualRoot != null)
             {
                 customerVisualRoot.SetActive(false);
@@ -751,6 +756,9 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
         internal void ProcessFixedStep(int renderedFrame)
         {
+            // This visit has already ended. A fresh clock must not advance its saved timeline.
+            if (stockFlow != null && stockFlow.ResumedPaidGarage) return;
+
             bool paused = playerMotor != null && playerMotor.IsPaused;
             if (paused)
             {

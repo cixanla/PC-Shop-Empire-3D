@@ -12,12 +12,12 @@ namespace PCShopEmpire3D.Retail
 {
     public sealed partial class RetailCheckoutAuthority
     {
-        public const int SnapshotVersion = 1;
+        public const int SnapshotVersion = 2;
         private static readonly Failure InvalidSnapshot = Failure.FromCode("retail.checkout.snapshot-invalid");
 
         // This encoding is also the immutable v1 inventory commitment. Keep it stable.
         private static void WriteRecord(SnapshotSectionWriter w, RetailCheckoutRecord c,
-            RetailCheckoutCompletionRecord completion)
+            RetailCheckoutCompletionRecord completion, int version = SnapshotVersion)
         {
             w.Id(c.Id);
             w.Id(c.BasketId);
@@ -29,6 +29,12 @@ namespace PCShopEmpire3D.Retail
             w.Int(c.Lines.Count);
             foreach (var line in c.Lines)
             {
+                // Empty line id escapes to the v2 decision commitment. Manual receipts stay byte-identical.
+                if (version >= 2 && line.DecisionHash.Length != 0)
+                {
+                    w.Text("");
+                    w.Text(line.DecisionHash);
+                }
                 w.Id(line.BasketLineId);
                 w.Id(line.OfferId);
                 w.Id(line.ItemId);
@@ -56,7 +62,9 @@ namespace PCShopEmpire3D.Retail
             return BitConverter.ToString(sha.Hash).Replace("-", "");
         }
 
-        public OperationResult<byte[]> CaptureSnapshot()
+        public OperationResult<byte[]> CaptureSnapshot() => CaptureSnapshot(SnapshotVersion);
+
+        private OperationResult<byte[]> CaptureSnapshot(int version)
         {
             var invalid = OperationResult<byte[]>.Fail(InvalidSnapshot);
             if (Count > 50000 || Revision != (long)Count + CompletionCount ||
@@ -69,7 +77,7 @@ namespace PCShopEmpire3D.Retail
             try
             {
                 using var w = new SnapshotSectionWriter();
-                w.Int(SnapshotVersion);
+                w.Int(version);
                 w.Long(Revision);
                 w.Long(_inventory.Revision);
                 w.Long(_offers.Revision);
@@ -90,7 +98,7 @@ namespace PCShopEmpire3D.Retail
                             (offer.OfferRevision == line.SourceOfferRevision && offer.Price != line.UnitPrice))
                             return invalid;
                     }
-                    WriteRecord(w, c, completion);
+                    WriteRecord(w, c, completion, version);
                 }
                 // Every other removed line required both reserve and release.
                 if (remaining < 0 || remaining % 2 != 0) return invalid;
@@ -110,16 +118,17 @@ namespace PCShopEmpire3D.Retail
             {
                 var bytes = (byte[])payload.Clone();
                 using var r = new SnapshotSectionReader(bytes);
-                if (r.Int() != SnapshotVersion) return invalid;
+                int version = r.Int();
+                if (version != 1 && version != SnapshotVersion) return invalid;
                 var candidate = new RetailCheckoutAuthority(baskets.OfferAuthority, baskets, baskets.Inventory)
                     { Revision = r.Long() };
                 if (r.Long() != candidate.Inventory.Revision || r.Long() != candidate._offers.Revision ||
                     r.Long() != baskets.Revision) return invalid;
 
                 int count = r.Count();
-                for (int i = 0; i < count; i++) candidate.ReadRecord(r);
+                for (int i = 0; i < count; i++) candidate.ReadRecord(r, version);
                 r.Finish();
-                return candidate.CaptureSnapshot().TryGetValue(out var canonical) && canonical.SequenceEqual(bytes)
+                return candidate.CaptureSnapshot(version).TryGetValue(out var canonical) && canonical.SequenceEqual(bytes)
                     ? OperationResult<RetailCheckoutAuthority>.Success(candidate) : invalid;
             }
             catch (InvalidDataException) { return invalid; }
@@ -127,7 +136,7 @@ namespace PCShopEmpire3D.Retail
             catch (ArgumentException) { return invalid; }
         }
 
-        private void ReadRecord(SnapshotSectionReader r)
+        private void ReadRecord(SnapshotSectionReader r, int version)
         {
             var id = r.Id<RetailCheckoutIdScope>();
             var basket = r.Id<RetailBasketIdScope>();
@@ -139,6 +148,13 @@ namespace PCShopEmpire3D.Retail
             for (int i = 0; i < lines.Length; i++)
             {
                 var line = r.Id<RetailBasketLineIdScope>();
+                string hash = "";
+                if (line.IsEmpty && version == 2)
+                {
+                    hash = r.Text();
+                    if (!CustomerOfferDecisionActionAuthority.ValidHash(hash)) throw new InvalidDataException();
+                    line = r.Id<RetailBasketLineIdScope>();
+                }
                 var offer = r.Id<ShelfOfferIdScope>();
                 var item = r.Id<ItemInstanceIdScope>();
                 var reservation = r.Id<ReservationIdScope>();
@@ -149,11 +165,25 @@ namespace PCShopEmpire3D.Retail
                     !ShelfPrice.Create(currency.Value, r.Long()).TryGetValue(out var price))
                     throw new InvalidDataException();
                 lines[i] = new RetailCheckoutLineSnapshot(line, offer, item, reservation, claim,
-                    product, shelf, cost, price, r.Long());
+                    product, shelf, cost, price, r.Long(), hash);
+            }
+            bool completed = r.Flag();
+            if (version == 1 && !completed)
+            {
+                // A v1 active checkout requires restoring its decision history first.
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    var x = lines[i];
+                    if (!_baskets.TryGetLine(x.BasketLineId, out var live) || !live.IsActionOwned) continue;
+                    if (live.DecisionHash.Length == 0) throw new InvalidDataException();
+                    lines[i] = new RetailCheckoutLineSnapshot(x.BasketLineId, x.OfferId, x.ItemId,
+                        x.InventoryReservationId, x.InventoryClaimId, x.ProductId, x.ShelfContainerId,
+                        x.UnitCost, x.UnitPrice, x.SourceOfferRevision, live.DecisionHash);
+                }
             }
             var frozen = Array.AsReadOnly(lines);
             _checkouts.Add(id, new RetailCheckoutRecord(id, basket, customer, start, currency, total, frozen));
-            if (!r.Flag()) return;
+            if (!completed) return;
             var completion = r.Id<RetailCheckoutCompletionIdScope>();
             var end = SimulationTimestamp.Create(r.Long(), r.Long());
             _completions.Add(completion, new RetailCheckoutCompletionRecord(completion, id, basket,

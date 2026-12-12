@@ -9,7 +9,7 @@ namespace PCShopEmpire3D.Retail
 {
     public sealed partial class RetailBasketAuthority
     {
-        public const int SnapshotVersion = 1;
+        public const int SnapshotVersion = 2;
         private static readonly Failure InvalidSnapshot = Failure.FromCode("retail.basket.snapshot-invalid");
 
         public OperationResult<byte[]> CaptureSnapshot()
@@ -34,6 +34,15 @@ namespace PCShopEmpire3D.Retail
                     writer.Id(line.InventoryReservationId);
                     writer.Id(line.InventoryClaimId);
                     writer.Id(line.OwnerActionId);
+                    if (line.IsActionOwned)
+                    {
+                        if (!CustomerOfferDecisionActionAuthority.ValidHash(line.DecisionHash))
+                            return OperationResult<byte[]>.Fail(InvalidSnapshot);
+                        writer.Text(line.DecisionHash);
+                        writer.Text(line.AcceptedPrice.Currency.Value);
+                        writer.Long(line.AcceptedPrice.MinorUnits);
+                        writer.Long(line.AcceptedRevision);
+                    }
                 }
                 return OperationResult<byte[]>.Success(writer.Finish());
             }
@@ -55,7 +64,8 @@ namespace PCShopEmpire3D.Retail
             try
             {
                 using var reader = new SnapshotSectionReader((byte[])payload.Clone());
-                if (reader.Int() != SnapshotVersion) return invalid;
+                int version = reader.Int();
+                if (version != 1 && version != SnapshotVersion) return invalid;
                 var candidate = new RetailBasketAuthority(offers, inventory) { Revision = reader.Long() };
                 if (reader.Long() != inventory.Revision || reader.Long() != offers.Revision) return invalid;
                 int count = reader.Count();
@@ -74,6 +84,17 @@ namespace PCShopEmpire3D.Retail
                         reader.Id<ReservationIdScope>(),
                         reader.Id<InventoryClaimIdScope>(),
                         reader.Id<CustomerOfferDecisionActionIdScope>());
+                    if (version == SnapshotVersion && line.IsActionOwned)
+                    {
+                        string hash = reader.Text();
+                        if (!CustomerOfferDecisionActionAuthority.ValidHash(hash) ||
+                            !ShelfPrice.Create(reader.Text(), reader.Long()).TryGetValue(out var price) ||
+                            !offers.TryGetOffer(line.OfferId, out var current)) return invalid;
+                        long revision = reader.Long();
+                        if (revision < 1 || revision > current.OfferRevision ||
+                            (revision == current.OfferRevision && price != current.Price)) return invalid;
+                        line = BindDecision(line, hash, price, revision);
+                    }
                     candidate._lines.Add(id, line);
                 }
                 reader.Finish();
@@ -83,6 +104,21 @@ namespace PCShopEmpire3D.Retail
             catch (InvalidDataException) { return invalid; }
             catch (IOException) { return invalid; }
             catch (ArgumentException) { return invalid; }
+        }
+
+        private static RetailBasketLineRecord BindDecision(RetailBasketLineRecord line,
+            string hash, ShelfPrice price, long revision) =>
+            new RetailBasketLineRecord(line.Id, line.BasketId, line.CustomerId, line.OfferId, line.ItemId,
+                line.InventoryReservationId, line.InventoryClaimId, line.OwnerActionId, hash, price, revision);
+
+        // Only a fully validated v1 history may supply a missing commitment. No inventory
+        // changes or new reservations are required for this schema migration.
+        internal void BindLegacyDecision(CustomerOfferDecisionActionRecord action, string hash)
+        {
+            if (_lines.TryGetValue(action.LineId, out var line) && line.OwnerActionId == action.Id &&
+                line.DecisionHash.Length == 0)
+                _lines[line.Id] = BindDecision(line, hash, action.SourceDecision.OfferPrice,
+                    action.SourceDecision.OfferRevision);
         }
 
         private bool HasValidSnapshotState()

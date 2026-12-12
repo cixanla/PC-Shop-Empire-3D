@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using PCShopEmpire3D.Actors;
 using PCShopEmpire3D.Catalog;
 using PCShopEmpire3D.Core.Primitives;
@@ -8,6 +10,12 @@ using PCShopEmpire3D.Inventory;
 
 namespace PCShopEmpire3D.Retail
 {
+    // Only the settlement owner bound to this inventory can supply the cash history.
+    internal interface ICashCheckoutHistory
+    {
+        RetailCheckoutAuthority ValidatedCheckouts { get; }
+    }
+
     public sealed partial class CustomerOfferDecisionActionAuthority
     {
         public const int SnapshotVersion = 1;
@@ -25,37 +33,52 @@ namespace PCShopEmpire3D.Retail
                 w.Long(Revision);
                 w.Int(Count);
                 foreach (var a in _actions.Values.OrderBy(x => x.Id.Value, StringComparer.Ordinal))
-                {
-                    var d = a.SourceDecision;
-                    w.Id(a.Id);
-                    w.Id(a.CustomerBinding.Id);
-                    w.Id(a.CustomerBinding.RetailCustomerId);
-                    w.Id(d.Consultation.Id);
-                    w.Id(d.OfferId);
-                    w.Long(d.OfferRevision);
-                    w.Text(d.OfferPrice.Currency.Value);
-                    w.Long(d.OfferPrice.MinorUnits);
-                    w.Long(d.MaximumAcceptedPrice.MinorUnits);
-                    w.Int((int)d.DecisionKind);
-                    w.Text(d.ReasonCode);
-                    w.Id(a.LineId);
-                    w.Id(a.BasketId);
-                    w.Id(a.ItemId);
-                    w.Id(a.ReservationId);
-                    w.Id(a.ClaimId);
-                    CustomerVisitAuthority.WriteTime(w, a.AppliedAt);
-                    w.Id(d.CustomerId);
-                    w.Id(d.VisitId);
-                    w.Id(d.IntentId);
-                    w.Id(d.IntentProductId);
-                    CustomerVisitAuthority.WriteTime(w, d.VisitLastUpdatedAt);
-                    CustomerVisitAuthority.WriteTime(w, d.Consultation.RecordedAt);
-                    w.Id(d.OfferProductId);
-                    w.Id(d.ShelfContainerId);
-                }
+                    WriteAction(w, a);
                 return OperationResult<byte[]>.Success(w.Finish());
             }
             catch (IOException) { return OperationResult<byte[]>.Fail(InvalidSnapshot); }
+        }
+
+        internal static bool ValidHash(string value) =>
+            value.Length == 64 && value.All(c => (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F'));
+
+        private static string DecisionHash(CustomerOfferDecisionActionRecord action)
+        {
+            using var sha = SHA256.Create();
+            using var w = new SnapshotSectionWriter();
+            w.Text("retail.buy.v1");
+            WriteAction(w, action);
+            return BitConverter.ToString(sha.ComputeHash(w.Finish())).Replace("-", "");
+        }
+
+        private static void WriteAction(SnapshotSectionWriter w, CustomerOfferDecisionActionRecord a)
+        {
+            var d = a.SourceDecision;
+            w.Id(a.Id);
+            w.Id(a.CustomerBinding.Id);
+            w.Id(a.CustomerBinding.RetailCustomerId);
+            w.Id(d.Consultation.Id);
+            w.Id(d.OfferId);
+            w.Long(d.OfferRevision);
+            w.Text(d.OfferPrice.Currency.Value);
+            w.Long(d.OfferPrice.MinorUnits);
+            w.Long(d.MaximumAcceptedPrice.MinorUnits);
+            w.Int((int)d.DecisionKind);
+            w.Text(d.ReasonCode);
+            w.Id(a.LineId);
+            w.Id(a.BasketId);
+            w.Id(a.ItemId);
+            w.Id(a.ReservationId);
+            w.Id(a.ClaimId);
+            CustomerVisitAuthority.WriteTime(w, a.AppliedAt);
+            w.Id(d.CustomerId);
+            w.Id(d.VisitId);
+            w.Id(d.IntentId);
+            w.Id(d.IntentProductId);
+            CustomerVisitAuthority.WriteTime(w, d.VisitLastUpdatedAt);
+            CustomerVisitAuthority.WriteTime(w, d.Consultation.RecordedAt);
+            w.Id(d.OfferProductId);
+            w.Id(d.ShelfContainerId);
         }
 
         public static OperationResult<CustomerOfferDecisionActionAuthority> RestoreSnapshot(
@@ -116,9 +139,11 @@ namespace PCShopEmpire3D.Retail
                     candidate._actionsByVisit.Add(c.VisitId, action);
                 }
                 r.Finish();
-                return candidate.Revision == count && candidate.ValidateInvariants().IsSuccess &&
-                    baskets.ValidateInvariants().IsSuccess && candidate.HasCompleteHistory()
-                    ? OperationResult<CustomerOfferDecisionActionAuthority>.Success(candidate) : invalid;
+                if (candidate.Revision != count || candidate.ValidateInvariants().IsFailure ||
+                    baskets.ValidateInvariants().IsFailure || !candidate.HasCompleteHistory()) return invalid;
+                foreach (var action in candidate._actions.Values)
+                    if (action.IsBuy) baskets.BindLegacyDecision(action, DecisionHash(action));
+                return OperationResult<CustomerOfferDecisionActionAuthority>.Success(candidate);
             }
             catch (InvalidDataException) { return invalid; }
             catch (IOException) { return invalid; }
@@ -131,6 +156,21 @@ namespace PCShopEmpire3D.Retail
                 if (line.IsActionOwned && (!TryGetAction(line.OwnerActionId, out var a) || a.LineId != line.Id))
                     return false;
 
+            var paid = new Dictionary<string, (RetailCheckoutCompletionRecord Sale, RetailCheckoutLineSnapshot Line)>();
+            if (_baskets.Inventory.CheckoutReceiptCount != 0)
+            {
+                if (!(_baskets.Inventory.SettlementOwner is ICashCheckoutHistory cash) ||
+                    !(cash.ValidatedCheckouts is RetailCheckoutAuthority checkout) ||
+                    !ReferenceEquals(checkout.Baskets, _baskets)) return false;
+                foreach (var done in checkout.GetCompletions())
+                    foreach (var sold in done.Lines)
+                    {
+                        if (sold.DecisionHash.Length == 0) continue;
+                        if (paid.ContainsKey(sold.DecisionHash)) return false;
+                        paid.Add(sold.DecisionHash, (done, sold));
+                    }
+            }
+
             int matched = 0;
             foreach (var visit in _visits.GetVisits())
             {
@@ -142,18 +182,41 @@ namespace PCShopEmpire3D.Retail
                     if (!buy && step.Kind != CustomerVisitCommandKind.BeginOfferDeclinedExit) continue;
                     if (!TryGetActionForVisit(visit.Id, out var a) || a.IsBuy != buy || a.AppliedAt != step.At)
                         return false;
-                    // Consumed lines require a future checkout receipt join.
-                    if (buy && ((visit.State != CustomerVisitState.NavigatingToCheckout &&
-                                 visit.State != CustomerVisitState.AwaitingCheckout) ||
-                        !_baskets.TryGetLine(a.LineId, out var line) || line.OwnerActionId != a.Id ||
-                        line.CustomerId != a.CustomerBinding.RetailCustomerId || line.OfferId != a.SourceDecision.OfferId ||
-                        line.BasketId != a.BasketId || line.ItemId != a.ItemId ||
-                        line.InventoryReservationId != a.ReservationId || line.InventoryClaimId != a.ClaimId))
-                        return false;
+                    if (buy && !MatchesPurchase(a, visit, paid)) return false;
                     matched++;
                 }
             }
-            return matched == Count;
+            return matched == Count && paid.Count == 0;
+        }
+
+        private bool MatchesPurchase(CustomerOfferDecisionActionRecord a, CustomerVisitRecord visit,
+            Dictionary<string, (RetailCheckoutCompletionRecord Sale, RetailCheckoutLineSnapshot Line)> paid)
+        {
+            var hash = DecisionHash(a);
+            var d = a.SourceDecision;
+            if (_baskets.TryGetLine(a.LineId, out var line))
+                return (visit.State == CustomerVisitState.NavigatingToCheckout ||
+                        visit.State == CustomerVisitState.AwaitingCheckout) &&
+                    line.OwnerActionId == a.Id && (line.DecisionHash.Length == 0 ||
+                        (line.DecisionHash == hash && line.AcceptedRevision == d.OfferRevision &&
+                         line.AcceptedPrice == d.OfferPrice)) &&
+                    line.CustomerId == a.CustomerBinding.RetailCustomerId && line.OfferId == d.OfferId &&
+                    line.BasketId == a.BasketId && line.ItemId == a.ItemId &&
+                    line.InventoryReservationId == a.ReservationId && line.InventoryClaimId == a.ClaimId;
+
+            // Garage checkout and navigation use separate clocks. Actors validates the ordered
+            // arrival, fulfilled exit and optional exit arrival receipts within the visit.
+            if (visit.State != CustomerVisitState.AwaitingCheckout &&
+                !((visit.State == CustomerVisitState.Exiting || visit.State == CustomerVisitState.Exited) &&
+                  visit.ExitReason == CustomerVisitExitReason.Fulfilled)) return false;
+            if (!paid.TryGetValue(hash, out var match) || match.Sale.CustomerId != a.CustomerBinding.RetailCustomerId ||
+                match.Sale.BasketId != a.BasketId) return false;
+            paid.Remove(hash);
+            var x = match.Line;
+            return x.BasketLineId == a.LineId &&
+                x.OfferId == d.OfferId && x.ProductId == d.OfferProductId && x.ShelfContainerId == d.ShelfContainerId &&
+                x.UnitPrice == d.OfferPrice && x.SourceOfferRevision == d.OfferRevision &&
+                x.ItemId == a.ItemId && x.InventoryReservationId == a.ReservationId && x.InventoryClaimId == a.ClaimId;
         }
     }
 }

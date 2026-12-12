@@ -625,25 +625,28 @@ namespace PCShopEmpire3D.Presentation
                                        stockFlow.Session != null &&
                                        stockFlow.Session.Order.Status ==
                                        PCShopEmpire3D.Orders.PurchaseOrderStatus.Arrived;
-            bool hasShelfOfferAuthority = hasArrivedStockFlow &&
+            bool continued = stockFlow != null && stockFlow.ResumedPaidGarage;
+            bool stockReady = hasArrivedStockFlow || continued;
+            int saleCount = continued ? 1 : 0;
+            bool hasShelfOfferAuthority = stockReady &&
                                           stockFlow.Session.RetailOffers != null &&
-                                          stockFlow.Session.RetailOffers.Count == 0;
-            bool hasBasketAuthority = hasArrivedStockFlow &&
+                                          stockFlow.Session.RetailOffers.Count == saleCount;
+            bool hasBasketAuthority = stockReady &&
                                       stockFlow.Session.RetailBaskets != null &&
                                       stockFlow.Session.RetailBaskets.Count == 0;
-            bool hasCheckoutAuthority = hasArrivedStockFlow &&
+            bool hasCheckoutAuthority = stockReady &&
                                         stockFlow.Session.RetailCheckouts != null &&
-                                        stockFlow.Session.RetailCheckouts.Count == 0;
+                                        stockFlow.Session.RetailCheckouts.Count == saleCount;
             bool hasCheckoutCompletionAuthority = hasCheckoutAuthority &&
-                                                  stockFlow.Session.RetailCheckouts.CompletionCount == 0;
+                                                  stockFlow.Session.RetailCheckouts.CompletionCount == saleCount;
             bool hasEconomySettlementAuthority = hasCheckoutAuthority &&
                                                  stockFlow.Session.CheckoutSettlements != null &&
-                                                 stockFlow.Session.CheckoutSettlements.SettlementCount == 0;
+                                                 stockFlow.Session.CheckoutSettlements.SettlementCount == saleCount;
             bool hasCashLedgerAuthority = hasEconomySettlementAuthority &&
-                                          stockFlow.Session.CheckoutSettlements.TransactionCount == 0;
-            bool hasCustomerVisitAuthority = hasArrivedStockFlow &&
+                                          stockFlow.Session.CheckoutSettlements.TransactionCount == saleCount;
+            bool hasCustomerVisitAuthority = stockReady &&
                                              stockFlow.Session.CustomerVisits != null &&
-                                             stockFlow.Session.CustomerVisits.Count == 0;
+                                             stockFlow.Session.CustomerVisits.Count == saleCount;
             bool hasCustomerConsultationAuthority = hasCustomerVisitAuthority &&
                                                     stockFlow.Session.CustomerConsultations != null &&
                                                     !stockFlow.Session.PrototypeCustomerConsultationId.IsEmpty;
@@ -668,9 +671,9 @@ namespace PCShopEmpire3D.Presentation
                                                  CustomPcQuoteAuthority.GraphicsFirstGamingLineCount &&
                                              customerFlow != null &&
                                              customerFlow.StockFlow == stockFlow;
-            bool hasCustomerBuyActionAuthority = hasArrivedStockFlow &&
+            bool hasCustomerBuyActionAuthority = stockReady &&
                                                  stockFlow.Session.CustomerOfferActions != null &&
-                                                 stockFlow.Session.CustomerOfferActions.Count == 0;
+                                                 stockFlow.Session.CustomerOfferActions.Count == saleCount;
             bool hasCustomerLeaveActionAuthority = hasCustomerBuyActionAuthority &&
                                                    !stockFlow.Session.PrototypeCustomerLeaveActionId.IsEmpty &&
                                                    stockFlow.Session.PrototypeCustomerLeaveActionId !=
@@ -1251,8 +1254,8 @@ namespace PCShopEmpire3D.Presentation
                 $"rotation={(hasRotationAction && hasRotationSurface ? "ok" : "missing")} " +
                 $"stacking={(smallBoxCount >= 2 ? "ok" : "missing")} " +
                 $"transport-cart={(transportCart != null ? "ok" : "missing")} " +
-                $"inventory-flow={(hasArrivedStockFlow ? "arrived" : "missing")} " +
-                $"parcel={(stockFlow?.Parcel != null && stockFlow.Parcel.IsSealed ? "sealed" : "missing")} " +
+                $"inventory-flow={(continued ? "resumed" : hasArrivedStockFlow ? "arrived" : "missing")} " +
+                $"parcel={(continued && stockFlow.Parcel.IsOpened ? "opened" : stockFlow?.Parcel != null && stockFlow.Parcel.IsSealed ? "sealed" : "missing")} " +
                 $"shelf-offer={(hasShelfOfferAuthority ? "ready" : "missing")} " +
                 $"basket-reservation={(hasBasketAuthority ? "ready" : "missing")} " +
                 $"checkout-snapshot={(hasCheckoutAuthority ? "ready" : "missing")} " +
@@ -1448,7 +1451,10 @@ namespace PCShopEmpire3D.Presentation
                     "-pse-retail-checkout-hero-readability-smoke");
             bool requireWindowsD3D11 =
                 HasCommandLineArgument("-pse-require-d3d11");
-            int smokeCount = (cartSmokeRequested ? 1 : 0) +
+            bool saveSale = HasCommandLineArgument("-pse-garage-sale-smoke");
+            bool loadSale = HasCommandLineArgument("-pse-garage-resume-smoke");
+            int smokeCount = (saveSale ? 1 : 0) + (loadSale ? 1 : 0) +
+                             (cartSmokeRequested ? 1 : 0) +
                              (runStockFlowSmoke ? 1 : 0) +
                              (runCustomerFlowSmoke ? 1 : 0) +
                              (runAssemblySmoke ? 1 : 0) +
@@ -1701,6 +1707,16 @@ namespace PCShopEmpire3D.Presentation
                 }
 
                 Debug.Log(WindowsD3D11RuntimeHostMarker);
+            }
+
+            if (saveSale || loadSale)
+            {
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                StartCoroutine(RunGarageSaveSmoke(loadSale));
+#else
+                Debug.LogError("GARAGE_SAVE_SMOKE development-build-required");
+#endif
+                return;
             }
 
             if (cartSmokeRequested && !Debug.isDebugBuild)

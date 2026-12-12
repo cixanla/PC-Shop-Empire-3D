@@ -6,8 +6,11 @@ using PCShopEmpire3D.Retail;
 
 namespace PCShopEmpire3D.Economy
 {
-    public sealed partial class CheckoutSettlementAuthority
+    public sealed partial class CheckoutSettlementAuthority : ICashCheckoutHistory
     {
+        RetailCheckoutAuthority ICashCheckoutHistory.ValidatedCheckouts =>
+            CaptureSnapshot().IsSuccess ? _checkouts : null;
+
         public const int SnapshotVersion = 1;
         private static readonly Failure InvalidSnapshot = Failure.FromCode("economy.cash.snapshot-invalid");
         private static readonly Failure UnsupportedCustomPc = Failure.FromCode("economy.cash.custom-pc-unsupported");

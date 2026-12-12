@@ -98,6 +98,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
                 if (!IsPackageHeld())
                 {
+                    if (playerCarry.FocusedItem != null || playerCarry.IsCarrying)
+                        return string.Empty;
                     return "MÜŞTERİ TESLİM NOKTASI • DOĞRU MÜHÜRLÜ PAKETİ GETİR";
                 }
 
@@ -160,7 +162,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             ResetReviewIfContextChanged();
             if (playerInput == null || playerMotor == null ||
                 playerMotor.IsPaused || playerInput.PausePressedThisFrame ||
-                !IsFocused || (IsDelivered && (playerCarry.IsCarrying || IsPaid)) ||
+                !IsFocused || (IsDelivered ? playerCarry.IsCarrying || IsPaid : !IsPackageHeld()) ||
                 !playerInput.TryConsumeInteractPressThisFrame())
             {
                 return;
@@ -373,7 +375,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
         private bool IsPackageHeld()
         {
-            return playerCarry != null && packageBinding != null &&
+            return playerCarry != null && packageBinding != null && packageBinding.PackageItem != null &&
                    playerCarry.HeldItem == packageBinding.PackageItem;
         }
 

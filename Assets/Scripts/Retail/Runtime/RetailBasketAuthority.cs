@@ -104,7 +104,7 @@ namespace PCShopEmpire3D.Retail
                 StableId<ItemInstanceIdScope> itemId,
                 StableId<ReservationIdScope> inventoryReservationId,
                 StableId<InventoryClaimIdScope> inventoryClaimId,
-                StableId<CustomerOfferDecisionActionIdScope> ownerActionId)
+                StableId<CustomerOfferDecisionActionIdScope> ownerActionId, string decisionHash)
         {
             if (ownerActionId.IsEmpty)
             {
@@ -121,7 +121,7 @@ namespace PCShopEmpire3D.Retail
                 inventoryReservationId,
                 inventoryClaimId,
                 ownerActionId,
-                true);
+                true, decisionHash);
         }
 
         private OperationResult<RetailBasketReservationPlan>
@@ -134,7 +134,7 @@ namespace PCShopEmpire3D.Retail
                 StableId<ReservationIdScope> inventoryReservationId,
                 StableId<InventoryClaimIdScope> inventoryClaimId,
                 StableId<CustomerOfferDecisionActionIdScope> ownerActionId,
-                bool consumeOnly)
+                bool consumeOnly, string decisionHash = "")
         {
             Failure identityFailure = ValidateIdentities(
                 lineId,
@@ -151,7 +151,7 @@ namespace PCShopEmpire3D.Retail
 
             if (_lines.TryGetValue(lineId, out RetailBasketLineRecord existing))
             {
-                if (!Matches(
+                if (existing.DecisionHash != decisionHash || !Matches(
                         existing,
                         basketId,
                         customerId,
@@ -261,7 +261,8 @@ namespace PCShopEmpire3D.Retail
                 itemId,
                 inventoryReservationId,
                 inventoryClaimId,
-                ownerActionId);
+                ownerActionId, decisionHash, consumeOnly ? offer.Price : default,
+                consumeOnly ? offer.OfferRevision : 0);
             return OperationResult<RetailBasketReservationPlan>.Success(
                 new RetailBasketReservationPlan(
                     this,

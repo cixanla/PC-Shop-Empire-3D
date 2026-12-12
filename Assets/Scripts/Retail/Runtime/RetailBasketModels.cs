@@ -5,8 +5,8 @@ using PCShopEmpire3D.Inventory;
 namespace PCShopEmpire3D.Retail
 {
     /// <summary>
-    /// An exact serialized-item selection. Price is intentionally not copied here: the
-    /// transaction boundary will freeze an immutable offer snapshot when checkout begins.
+    /// Manual lines use the offer at checkout. An accepted customer decision binds
+    /// the exact price and offer revision the customer agreed to.
     /// </summary>
     public sealed class RetailBasketLineRecord
     {
@@ -18,7 +18,8 @@ namespace PCShopEmpire3D.Retail
             StableId<ItemInstanceIdScope> itemId,
             StableId<ReservationIdScope> inventoryReservationId,
             StableId<InventoryClaimIdScope> inventoryClaimId,
-            StableId<CustomerOfferDecisionActionIdScope> ownerActionId = default)
+            StableId<CustomerOfferDecisionActionIdScope> ownerActionId = default,
+            string decisionHash = "", ShelfPrice acceptedPrice = default, long acceptedRevision = 0)
         {
             Id = id;
             BasketId = basketId;
@@ -28,6 +29,9 @@ namespace PCShopEmpire3D.Retail
             InventoryReservationId = inventoryReservationId;
             InventoryClaimId = inventoryClaimId;
             OwnerActionId = ownerActionId;
+            DecisionHash = decisionHash;
+            AcceptedPrice = acceptedPrice;
+            AcceptedRevision = acceptedRevision;
         }
 
         public StableId<RetailBasketLineIdScope> Id { get; }
@@ -45,6 +49,10 @@ namespace PCShopEmpire3D.Retail
         public StableId<InventoryClaimIdScope> InventoryClaimId { get; }
 
         public StableId<CustomerOfferDecisionActionIdScope> OwnerActionId { get; }
+
+        internal string DecisionHash { get; }
+        internal ShelfPrice AcceptedPrice { get; }
+        internal long AcceptedRevision { get; }
 
         public bool IsActionOwned => !OwnerActionId.IsEmpty;
     }
