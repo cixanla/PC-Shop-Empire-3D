@@ -4,6 +4,10 @@ Bu belge, projeyi hiç bilmeyen bir geliştiricinin mevcut sağlam checkpoint'te
 
 Issue #155 ile gerçek dosyadan iş fişine bağlı montaj kiti geri getiriliyor. Elde, kitte ve montaja teslim aşamaları ile tahsilattan sonraki tezgâh kullanımı sınandı. [Montaj kiti kaydı](ADR-0082-CUSTOM-PC-BUILD-KIT-SNAPSHOT.md). Mac’in henüz Git’e göndermediği oyun kodunu sınayan bulut hattı ve sonucun dönüşü de kesinti tatbikatında doğrulandı. [Bulutta devam](CLOUD-CONTINUITY.md).
 
+#157 ile kasadaki anakart ve vida durumu diskten geri yükleniyor. Boş, takılı, vidalı, gevşetilmiş, sökülmüş ve yeniden takılmış durumlar aynı seri parçayla doğrulandı. Çalışan örnek ve kabul sınırları için [anakart kayıt kararı](ADR-0083-MOTHERBOARD-ASSEMBLY-RESTORE.md).
+
+#159 işlemci yuvasının ve mandalının kaydı için açıldı. Codex Cloud ilk yazıcıyı ve testini hazırladı. Önerinin tabanı `8ba9a8d`, boyutu 8.982 bayt ve Mac’te doğrulanan SHA-256 değeri `7b4af9950efb58774a5019187ec30346e302898c5443d12d10f3665d5e4374e3`. Öneri özel kurtarma deposunda `proposals/issue159-processor-socket-8ba9a8d.patch` yolundadır. Bu kayıttaki aday işlemciyi yazıyor. Yükleyici ve gerçek diskten dönüş #159 kapsamında açık. [İşlemci kaydı](https://github.com/cixanla/PC-Shop-Empire-3D/issues/159).
+
 ## 1. Önce okuyun
 
 Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [bulutta devam sözleşmesini](CLOUD-CONTINUITY.md) de okuyun. Bulut CI, özerk bulut kodlama görevi veya Unity/Windows kabulü ile aynı şey değildir.

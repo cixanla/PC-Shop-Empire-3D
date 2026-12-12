@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Inventory")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Assembly")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Actors")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Retail")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Orders")]
