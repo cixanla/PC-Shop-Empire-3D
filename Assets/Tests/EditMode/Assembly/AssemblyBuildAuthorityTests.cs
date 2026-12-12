@@ -111,6 +111,52 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
         }
 
         [Test]
+        public void RestoredSameSkuReplacementStaysSeatedWhenFirstMotherboardOperationsReplay()
+        {
+            var fixture = Fixture.Create();
+            var build = fixture.Authority;
+            var first = fixture.ItemId;
+            var second = StableId<ItemInstanceIdScope>.Parse("item.motherboard-second");
+            var attach = OperationId("first.attach");
+            var detach = OperationId("first.detach");
+
+            Assert.That(build.AttachMotherboard(attach, first, fixture.SlotId).IsSuccess, Is.True);
+            Assert.That(build.DetachMotherboard(detach, first, fixture.SlotId).IsSuccess, Is.True);
+            Assert.That(fixture.Inventory.TransferSerializedItem(first, fixture.StorageId).IsSuccess, Is.True);
+            Assert.That(fixture.Inventory.ReceiveSerializedItem(second, fixture.ItemProductId, fixture.HandsId,
+                InventoryCondition.New, InventoryUnitCost.Create("EUR", 12_900).Value).IsSuccess, Is.True);
+            Assert.That(build.AttachMotherboard(OperationId("second.attach"), second, fixture.SlotId).IsSuccess, Is.True);
+
+            var stock = fixture.Inventory.CaptureSnapshot().Value;
+            var state = build.CaptureMotherboardSnapshot().Value;
+            var history = build.CaptureMotherboardHistory().Value;
+            var inventory = InventoryAuthority.RestoreSnapshot(fixture.Products, stock).Value;
+            var loaded = build.RestoreMotherboardSnapshot(inventory, state, history);
+            Assert.That(loaded.IsSuccess, Is.True, loaded.Error.Code);
+            var restored = loaded.Value;
+            var receipts = restored.GetReceipts();
+
+            CheckReplacement();
+            Assert.That(restored.AttachMotherboard(attach, first, fixture.SlotId).Value, Is.SameAs(receipts[0]));
+            CheckReplacement();
+            Assert.That(restored.DetachMotherboard(detach, first, fixture.SlotId).Value, Is.SameAs(receipts[1]));
+            CheckReplacement();
+
+            void CheckReplacement()
+            {
+                Assert.That(restored.MotherboardSeatState, Is.EqualTo(AssemblySeatState.SeatedUnsecured));
+                Assert.That(restored.MotherboardItemId, Is.EqualTo(second));
+                Assert.That(inventory.TryGetSerializedItem(first, out var stored), Is.True);
+                Assert.That(stored.ContainerId, Is.EqualTo(fixture.StorageId));
+                Assert.That(inventory.TryGetSerializedItem(second, out var seated), Is.True);
+                Assert.That(seated.ContainerId, Is.EqualTo(fixture.WorkbenchId));
+                Assert.That(restored.CaptureMotherboardSnapshot().Value, Is.EqualTo(state));
+                Assert.That(restored.CaptureMotherboardHistory().Value, Is.EqualTo(history));
+                Assert.That(inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(stock.CopyBytes()));
+            }
+        }
+
+        [Test]
         public void InvalidMotherboardHistoryLeavesStockAndMountAvailableForRetry()
         {
             var fixture = Fixture.Create();
@@ -1785,6 +1831,36 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                 out InventoryItemRecord unchanged), Is.True);
             Assert.That(unchanged.ContainerId, Is.EqualTo(fixture.HandsId));
             Assert.That(fixture.Authority.ValidateInvariants().IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void UnknownMotherboardHistoryVersionLeavesMountAvailable()
+        {
+            var fixture = Fixture.Create();
+            var build = fixture.Authority;
+            Assert.That(build.AttachMotherboard(OperationId("cloud.save-attach"), fixture.ItemId, fixture.SlotId).IsSuccess, Is.True);
+            var state = build.CaptureMotherboardSnapshot().Value;
+            var history = build.CaptureMotherboardHistory().Value;
+            var inventory = InventoryAuthority.RestoreSnapshot(fixture.Products, fixture.Inventory.CaptureSnapshot().Value).Value;
+            var bad = (byte[])history.Clone();
+            bad[0] = 2;
+            Assert.That(build.RestoreMotherboardSnapshot(inventory, state, bad).IsFailure, Is.True);
+            Assert.That(build.RestoreMotherboardSnapshot(inventory, state, history).IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void UnknownMotherboardProjectionVersionLeavesMountAvailable()
+        {
+            var fixture = Fixture.Create();
+            var build = fixture.Authority;
+            Assert.That(build.AttachMotherboard(OperationId("cloud.save-attach"), fixture.ItemId, fixture.SlotId).IsSuccess, Is.True);
+            var state = build.CaptureMotherboardSnapshot().Value;
+            var history = build.CaptureMotherboardHistory().Value;
+            var inventory = InventoryAuthority.RestoreSnapshot(fixture.Products, fixture.Inventory.CaptureSnapshot().Value).Value;
+            var bad = (byte[])state.Clone();
+            bad[0] = 2;
+            Assert.That(build.RestoreMotherboardSnapshot(inventory, bad, history).IsFailure, Is.True);
+            Assert.That(build.RestoreMotherboardSnapshot(inventory, state, history).IsSuccess, Is.True);
         }
 
         private static StableId<AssemblyOperationIdScope> OperationId(string value)
