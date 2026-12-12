@@ -19,6 +19,12 @@ Oyuncunun önünde bir parça kutusu var. Gelen ürün farklı bir kolide, başl
 - A rafı tek kutu derinliğinde. Önizleme tablaya denk gelirse kutu derinlikte ortalanır, raf boyunca en yakın uygun ızgara noktasına hizalanır. Dolu alanlar ve yetersiz destek yerleştirmeyi engeller. Satılacak kart için zemine veya başka bir kutuya yeşil onay verilmez.
 - Raf panosu tezgâhın arkasındadır. Müşteri ürünü seçtiğinde raftaki sepet durumu değişir. Kasa işlemini bitirene kadar aynı ürünü tekrar alamazsın.
 
+## Eller ve ödeme
+
+- Eldivenlerin kumaş, kauçuk ve şerit bölümleri aynı elin üç yüzey grubudur. Eldivenlerde fiziksel çarpışma yoktur. Elde tutulan nesnenin kimliği ve konumu taşıma sistemine aittir.
+- Kasa panosu ödeme alındıktan sonra tamamlanan satışı gösterir. Önceki rezervasyon yazısı ekranda kalmaz. Garajdaki ışık parlamasının üst sınırı 4’tür.
+- [Paketlenmiş uygulama ve giriş kanıtı](Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md).
+
 ## Görünürlük ve kayıt
 
 - Akışın durumu mevcut sipariş, müşteri, sepet ve makbuzdan okunur. Durum metni, kamera yönü veya hedef konumu işlem başlatmaz. Montaj sırasında mevcut özel komutlar önceliklidir.

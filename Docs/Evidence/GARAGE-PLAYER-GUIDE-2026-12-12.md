@@ -63,3 +63,46 @@ Teknik kaynak `b6208064e608672b0d9064a4126f5923e143f9ac`. Yeniden derlenen Mac u
 | Kayıt menüsü | `f2bee9d573d4aa2a9325713f479ef180199fba57e21ab24276f454af82e68139` |
 
 Bu sürümde kasanın arkasındaki müşteri durum yazısı panodan taşıyor ve tamamlanan satış için eski rezervasyon bilgisi görünebiliyor. İki elde henüz basit bloklar var. Yerel test klasöründe uygulama ve giriş kayıtları, XML, komutlar ve görüntüler ayrıdır. Yapay girişler insan kabulü sağlamaz. Fiziksel kumanda, temiz ThinkPad IL2CPP/D3D11 ve kimliği doğrulanmış USB kontrol noktası açık.
+
+## Eldivenler, satış panosu ve paketlenmiş Mac uygulaması
+
+Teknik sürüm `0dfd4560bf1beeb461a5ea659fcbaa92042a4793`. Testlerdeki kaynak listesinin SHA-256 değeri `cae7016633337375ca4dd855c5a40fcecbe46dd82b405abdd9dce22c699a6a41`. Başlangıç ve bitiş özetleri karşılaştırıldı. ProBuilder kullanıcı ayarı korundu ve değişiklik paketine alınmadı.
+
+| Koşu | Geçen | XML SHA-256 |
+| --- | ---: | --- |
+| hud-edit | 30 | `1729fbdbf844d6710b674d26a52d30f9c624c5b221c167998c174dfd8270dd06` |
+| hud-play | 19 | `00d9fac5dcc973bbf4978ea1113db6657896b40030047d1d2f197fd5165fa683` |
+| full-edit | 1046 | `7a6d60356d4c7a8275d3b1d2862dcd41d3120424a1aa77e4a0664631e2fc05e1` |
+| play-group-1 | 33 | `cbab4922c4a9c149c394007786ac8357f6e3f68a40c96ae47bae10c2b9a9b098` |
+| play-group-2 | 43 | `d8fde32b32b32b259cccdfa33fc0f574277c5be256c017885202737254eb0d00` |
+| play-group-3 | 40 | `6774f68a9a7b2465c1a4214998733dc51b3f86dfbfa2e14f63ea3a538ecf072e` |
+| play-group-4 | 42 | `c21c7c566e6d021d466ccf1b608a8a5303007554443d4276f1ea739b712e3bc1` |
+| play-group-5 | 41 | `c58e9b99aa036b7b81c282f21878f105c1aaf4abbfd135aaf8475a9446a39ae1` |
+
+- Unity 6000.3.21f1 için `-batchmode -nographics -runTests -testPlatform EditMode` veya `PlayMode` kullanıldı. Hedefli 30 ve 19 test tam kümelerin içindedir. Hedefler taşıma, sahne, mal kabul, raf, sanal kumanda, müşteri kararı, satış, yeniden yükleme ve görünürlük. Tam EditMode filtrelenmedi. PlayMode gruplarında tam adla eşleşen 199 ayrı testin tümü çalıştı. Kaynak değişimi, eksik test, başarısızlık veya atlama görülmedi.
+- Mac Universal uygulamasında bir satış, iki ayrı yükleme ve iki kez anakart alımı doğrulandı. Her yüklemede tek işlem, 549,99 € kasa, on parça ve tamamlanmış müşteri görüldü. Bu üç koşuda test kodu konumlanmayı kolaylaştırdı. Ayrı geçici kayıtlarda Esc ve F5, fareyle kaydetme, yeni garaj onayından vazgeçme, satış öncesi kayıt engeli ve önceki sağlam kayıt üzerinde yazma koruması da geçti.
+- HUD kapalı üç sahne için `-pse-retail-checkout-hero-readability-smoke` parlayan piksel sayısını sıfır ölçtü. Müşteri, raf ve kasa karelerindeki kontrast oranları 1,338 / 1,800 / 2,069. Doğal rota görüntülerinde 1280 × 720 oyun alanının x %15–90 ve alttan y %15–80 kesitinde her üç kanalı da 250 üzerinde olan piksel sayısı, ürünü taşırken 864’ten 52’ye, kasa ekranında 929’dan 52’ye indi. Kamera hareketi zamanlamaya bağlı olduğundan bu ölçümler yaklaşık görsel karşılaştırmadır.
+- [Repository Guard](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48935413046) ve [Portable Domain Tests](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48935413100) geçti. Windows ve Ubuntu TRX çıktıları ile Mac koşusunun her birinde 616 test geçti. 202 taşınabilir kaynak özeti aynıydı. [Şifreli kaynak yedeği](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/releases/tag/source-20261212T051914Z-7ff770a6a5) 1479 dosya ve 53 Git referansı içeriyor.
+
+### Pencereden yürüyüş ve yeniden açılış
+
+`PC-Shop-Empire-3D-macOS-0dfd456.zip` yerel geliştirme paketinin SHA-256 değeri `4f0358957420e5e6e2b51b11a6b29548620375c48497d5d90a9dc6a018f94c0a`. Paket yeniden açıldı ve dosyalar, imza bütünlüğü ve iki mimari doğrulandı. Steam dağıtım paketi henüz hazırlanmadı.
+
+```bash
+python3 Tools/check-garage-sale-macos.py --app "../Builds/Local/Garage-0dfd456/Prototip/PC Shop Empire 3D.app"
+```
+
+İlk denemede pencere içeriği hazır olmadan giriş başladı. Araç artık ilk oyun görüntüsünü bekliyor. Başarılı koşu `garage-window-wcby_bya` içinde 37 görüntü özeti doğrulandı. Yürüyüş doğal başlangıç konumundan, klavye ve fare olaylarıyla gerçekleşti. Geçici kayıt dizini dışında oyun içi kolaylaştırıcı kullanılmadı. Manuel kayıt öncesi dosya yoktu. On iki bölümlü 7565 baytlık dosyanın SHA-256 değeri yeniden açılıştan sonra aynı kaldı. Başlık, uzunluk, bölüm listesi, dosya sonu ve içerik özeti bağımsız kontrol edildi. Verilerin oyun kurallarına uygunluğunu yükleyici denetledi.
+
+| Kontrol | SHA-256 |
+| --- | --- |
+| Satış kaydı | `67b60e272bd9f209f8efbc493b11ab058545fadd586b529828f392a8d1c1e9c1` |
+| Eldeki ürün | `97df4986dc8c670af47df9f779f97a667637dd0733aada7010d72e39d94e1e6c` |
+| Ödeme | `1303a26193a17882698d6651c06a6651178e94e8d1a8cec4395878995d259551` |
+| Yeniden açılış | `1453d33b7e56f6ff6b80b36006512af8c5d62087f59cf833393c6b2e77ac39bd` |
+| Yüklemeden sonra anakartı alma | `f0a94f1b065e7c7b6abccc5167eb63cdac439052559d74ee1139500b0d2fda2c` |
+| Anakartı kasaya oturtma | `5ad5fc6005f9b4ea00d4121bcf91466a2103e1f3650a6070248cc2dc6c7295cf` |
+
+Bu kaydın ayrı bir geçici kopyasında başlangıçtan tezgâha yüründü. İlk denemelerde kutu yolu kapattı veya nişangâh parçayı kaçırdı. Doğru yol ve görüntüden yön düzeltmesiyle E, sol tık ve G girişleri anakartı tezgâhtan alıp kasaya oturttu. Vida gevşek durumuna geçildi. Montaj kaydedilmedi. İki yazının ters göründüğü ve anakartın aşağı bakışta masa kenarının gerisinde kaldığı görüldü.
+
+Otomatik pencere girişleri insan kabulü sağlamaz. Fiziksel kumanda, temiz ThinkPad IL2CPP/D3D11 ve kimliği doğrulanmış USB kontrol noktası açık.

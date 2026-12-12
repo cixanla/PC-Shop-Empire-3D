@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Replay the first retail sale using macOS window input on a local Unity development build."""
+
+import argparse
+import contextlib
+import hashlib
+import json
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+
+from PIL import Image
+
+
+ROOT = Path(__file__).resolve().parents[1]
+NAME = "PC Shop Empire 3D"
+SLOT_SECTIONS = ("assembly", "baskets", "cash", "checkout", "decisions", "kit",
+                 "offers", "purchases", "quotes", "stock", "visits", "work-orders")
+# (key, pointer dx, pointer dy, hold time in ms). The numeric suffixes of step
+# captures are stable across runs so that the same views can be compared.
+ROUTE = [
+    # Turn from spawn, approach while looking, receive, unpack and pick up.
+    ("look", 1750, 70, 0), ("look", 1750, 70, 0), ("look", 1750, 70, 0),
+    ("w", 375, 125, 55), ("e", 0, 0, 90), ("e", 0, 0, 90), ("e", 0, 0, 90),
+    # Walk to the shelf, preview, confirm and publish the price.
+    ("look", -1500, -120, 0), ("look", -1500, -120, 0), ("look", -1500, -95, 0),
+    ("w", 0, 0, 1030), ("w", 0, 0, 265), ("look", 300, 420, 0),
+    ("look", 1220, 470, 0), ("look", 0, 450, 0), ("click",),
+    ("g", 0, 0, 85), ("e", 0, 0, 80), ("s", 0, 0, 180), ("wait", 5),
+    # Consult, reserve, follow the customer to the register and take payment.
+    ("look", -1180, 0, 0), ("e", 0, 0, 90), ("look", 1180, 0, 0),
+    ("g", 0, 0, 95), ("wait", 6), ("look", -1350, -210, 0),
+    ("look", -1350, -210, 0), ("look", -1350, -210, 0),
+    ("w", 0, 0, 530), ("click",), ("click",), ("wait", 5),
+]
+
+
+def require(condition, reason):
+    if not condition:
+        raise RuntimeError(reason)
+
+
+def validate_save(path):
+    """Check the v1 envelope independently. The second player validates domain data."""
+    data = path.read_bytes()
+    require(data[:8] == b"PSESAVE\0" and data[8:12] == struct.pack("<I", 1), "Kayıt başlığı")
+    require(hashlib.sha256(data[:-32]).digest() == data[-32:], "Kayıt özeti")
+    # Magic, format, schema, two GUIDs, sequence.
+    pos = 56
+
+    def integer():
+        nonlocal pos
+        value, = struct.unpack_from("<I", data, pos)
+        pos += 4
+        return value
+
+    def blob():
+        nonlocal pos
+        length = integer()
+        require(0 < length <= len(data) - 32 - pos, "Bölüm uzunluğu")
+        pos += length
+        return data[pos - length:pos]
+
+    blob()  # Build fingerprint.
+    blob()  # Catalog fingerprint.
+    require(integer() == len(SLOT_SECTIONS), "Kayıt bölüm sayısı")
+    for expected in SLOT_SECTIONS:
+        require(blob().decode("ascii") == expected and integer() > 0, expected)
+        blob()
+    require(pos == len(data) - 32, "Kayıt sonunda beklenmeyen veri")
+    return hashlib.sha256(data).hexdigest()
+
+
+@contextlib.contextmanager
+def player(executable, token, folder, phase):
+    log = folder / (phase + ".log")
+    args = [str(executable), "-screen-fullscreen", "0", "-screen-width", "1280",
+            "-screen-height", "720", "-logFile", str(log), "-pse-garage-save-test=" + token]
+    with (folder / (phase + "-stdout.log")).open("wb") as stream:
+        proc = subprocess.Popen(args, stdout=stream, stderr=stream)
+        started = time.monotonic()
+        try:
+            marker = ("inventory-flow=arrived parcel=sealed" if phase == "sale"
+                      else "inventory-flow=resumed parcel=opened")
+            while time.monotonic() - started < 45:
+                require(proc.poll() is None, "Uygulama erken kapandı")
+                if log.exists() and marker in log.read_text(errors="replace"):
+                    break
+                time.sleep(0.25)
+            else:
+                raise RuntimeError("Garaj beklenen durumda açılmadı")
+            time.sleep(0.8)
+            yield proc
+            require(proc.poll() is None, "Uygulama beklenmedik biçimde kapandı")
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(12)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(5)
+            receipt = dict(args=args, pid=proc.pid, exit_code=proc.returncode,
+                           elapsed=time.monotonic() - started)
+            (folder / (phase + "-process.json")).write_text(json.dumps(receipt, indent=2))
+
+
+def drive(app, evidence):
+    executable = app / "Contents" / "MacOS" / NAME
+    assembly = app / "Contents/Resources/Data/Managed/PSE.Presentation.dll"
+    require(executable.is_file() and assembly.is_file(), "Mac geliştirme uygulaması bulunamadı")
+    player_data = assembly.read_bytes()
+    require(all(s.encode("utf-16le") in player_data for s in ("-pse-garage-save-test=", "garage-tests")),
+            "Geçici kayıt desteği doğrulanamadı. Oyun açılmadı.")
+    token = uuid.uuid4().hex
+    temp = subprocess.check_output(["getconf", "DARWIN_USER_TEMP_DIR"], text=True).strip()
+    slot = Path(temp) / "Cixanla" / NAME / "garage-tests" / token
+    slot.mkdir(parents=True, exist_ok=False)
+    helper = evidence / "garage-input"
+    subprocess.run(["swiftc", str(ROOT / "Tools/garage-input-macos.swift"), "-o", str(helper)],
+                   timeout=90, check=True)
+
+    def control(*action):
+        require(proc.poll() is None, "Oyun işlemi kapandı")
+        return subprocess.check_output([str(helper), str(proc.pid), *map(str, action)],
+                                       text=True, timeout=6).strip()
+
+    def capture(name):
+        window = control("window")
+        require(window.isdecimal() and int(window) > 0, "Test penceresi seçilemedi")
+        subprocess.run(["/usr/sbin/screencapture", "-x", "-o", "-l" + window,
+                        str(evidence / (name + ".png"))], timeout=6, check=True)
+
+    def wait_for_view(name):
+        # Unity can report scene readiness while the window still presents a blank frame.
+        # Detect both the guide's turquoise edge and the center reticle before sending input.
+        for _ in range(12):
+            capture(name)
+            with Image.open(evidence / (name + ".png")) as frame:
+                require(frame.size == (1280, 776), "Beklenmeyen pencere ölçeği")
+                r, g, b = frame.getpixel((17, 100))[:3]
+                center = frame.getpixel((640, 416))[:3]
+                if g > 170 and b > 165 and g > r + 40 and min(center) > 225:
+                    time.sleep(0.35)
+                    return
+            time.sleep(0.35)
+        raise RuntimeError("Garaj görüntüsü hazır değil. Giriş gönderilmedi.")
+
+    with player(executable, token, evidence, "sale") as proc:
+        wait_for_view("start")
+        for index, action in enumerate(ROUTE):
+            if action[0] == "wait":
+                time.sleep(action[1])
+            else:
+                control(*action)
+                time.sleep(0.55 if action[0] == "click" else 0.35)
+            capture("step" + str(index))
+        require(not list(slot.glob("*.pse-save")), "Manuel işlem öncesinde kayıt var")
+        control("esc", 0, 0, 110)
+        time.sleep(0.8)
+        capture("paused")
+        control("f5", 0, 0, 110)
+        time.sleep(1)
+        capture("saved")
+        files = list(slot.glob("*.pse-save"))
+        require(len(files) == 1, "Satış kaydı oluşmadı. Son ekranı inceleyin.")
+        fingerprint = validate_save(files[0])
+
+    with player(executable, token, evidence, "reload") as proc:
+        wait_for_view("reopened")
+        control("esc", 0, 0, 110)
+        time.sleep(0.8)
+        capture("review")
+    require(list(slot.glob("*.pse-save")) == files and validate_save(files[0]) == fingerprint,
+            "Yükleme kaydı değiştirdi")
+    result = dict(human=False, input="macOS keyboard and mouse events", sections=SLOT_SECTIONS,
+                  save_sha256=fingerprint, save_bytes=files[0].stat().st_size,
+                  presentation_sha256=hashlib.sha256(player_data).hexdigest(),
+                  screenshots={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                               for p in evidence.glob("*.png")})
+    (evidence / "result.json").write_text(json.dumps(result, indent=2))
+    print("GARAGE_WINDOW_ROUTE_OK human=false", fingerprint)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Mac garaj satış rotası (1280 × 720, Retina 2x)")
+    parser.add_argument("--app", type=Path, default=ROOT.parent / "Builds/Local/macOS" / (NAME + ".app"))
+    options = parser.parse_args()
+    require(sys.platform == "darwin", "Bu araç macOS gerektirir")
+    output = ROOT.parent / "TestResults"
+    output.mkdir(exist_ok=True)
+    directory = Path(tempfile.mkdtemp(prefix="garage-window-", dir=output))
+    print(directory, flush=True)
+    drive(options.app.resolve(), directory)
