@@ -3353,6 +3353,10 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("teslimatını kabul et"));
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain(marker.PlayerInput.InteractBindingPrompt));
             Assert.That(parcel.IsSealed, Is.True);
+            var guideHud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Koliyi teslim al"));
+            Assert.That(guideHud.CurrentGuide.Target, Is.SameAs(binding.transform));
+            Assert.That(guideHud.PauseHint(false), Does.Contain("müşteri ayrılınca"));
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
             InputSystem.Update();
@@ -3368,6 +3372,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(stockFlow.Session.Order.Status, Is.EqualTo(PurchaseOrderStatus.Accepted));
             AssertInventoryLocation(stockFlow, stockFlow.Session.ReceivingContainerId);
             Assert.That(binding.LocationLabel, Does.Contain("KOLİ KAPALI"));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Koliyi aç"));
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("kolisini aç"));
 
             long inventoryRevisionBeforeOpen = stockFlow.Session.Inventory.Revision;
@@ -3399,6 +3404,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(item.IsCarried, Is.True);
             Assert.That(item.ItemIdValue, Is.EqualTo(binding.InventoryItemId.Value));
             AssertInventoryLocation(stockFlow, stockFlow.Session.HandsContainerId);
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Kartı rafa yerleştir"));
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("OYUNCU ELİNDE"));
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
@@ -3432,6 +3438,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
                 stockFlow.Session.ProductId).Value, Is.EqualTo(2));
             AssertAssemblyGraphicsCardIsolated(stockFlow.Session);
             Assert.That(stockFlow.StatusText, Does.Contain("RAF A"));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Fiyatı yayınla"));
             Assert.That(stockFlow.Session.RetailOffers.Revision, Is.Zero);
             Assert.That(stockFlow.ShelfOfferText.text,
                 Is.EqualTo("RAF A • FİYAT YOK\nSEPET: BOŞ\nKASA: BEKLİYOR"));
@@ -3484,6 +3491,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(customerFlow.VisitStarted, Is.True);
             Assert.That(customerFlow.CustomerVisible, Is.True);
             Assert.That(customerFlow.CurrentVisit.State, Is.EqualTo(CustomerVisitState.Entering));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Müşteriyi bekle"));
             yield return WaitForCustomerRoute(customerFlow);
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
@@ -3535,6 +3543,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             customerFlow.ProcessInputFrame();
             Assert.That(customerFlow.ConsultationCompleted, Is.False);
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Müşteriyle konuş"));
             MovePlayerToCustomer(marker, customerFlow);
             customerFlow.RefreshPresentation();
             Assert.That(customerFlow.CanConsultCurrentCustomer, Is.True);
@@ -3749,6 +3758,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
                 customerFlow,
                 CustomerVisitState.AwaitingCheckout);
             Assert.That(customerFlow.StateText, Does.Contain("KASADA BEKLİYOR"));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Satışı başlat"));
             MovePlayerToCheckoutStation(
                 marker,
                 checkoutStation.InteractionRange + 0.75f);
@@ -3833,6 +3843,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(checkout.TotalMinorUnits,
                 Is.EqualTo(GarageStockFlowSession.PrototypePriceMinorUnits));
             Assert.That(checkout.Lines.Count, Is.EqualTo(1));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Ödemeyi al"));
             Assert.That(checkout.Lines[0].ItemId, Is.EqualTo(stockFlow.Session.ItemId));
             Assert.That(stockFlow.Session.Inventory.Revision,
                 Is.EqualTo(inventoryRevisionBeforeCheckout));
@@ -3960,6 +3971,8 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(customerFlow.CurrentVisit.RouteFallbackUsed, Is.False);
             Assert.That(customerFlow.CustomerVisible, Is.False);
             Assert.That(customerFlow.StateText, Does.Contain("SATIŞ TAMAMLANDI"));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Satış tamamlandı"));
+            Assert.That(guideHud.CurrentGuide.Detail, Does.Contain("549,99 EUR").And.Contain("10 parça"));
             Assert.That(stockFlow.Session.ValidateInvariants().IsSuccess, Is.True);
         }
 
@@ -3976,6 +3989,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
                 initial.PlayerMotor.SetPaused(true);
                 Assert.That(initial.StockFlow.CanSave, Is.True, initial.StockFlow.SaveMessage);
                 var hud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+                Assert.That(hud.PauseHint(true), Does.Contain("420,00 EUR").And.Contain("Brüt kâr  129,99 EUR"));
                 hud.SaveFromMenu();
                 Assert.That(initial.StockFlow.SaveMessage, Does.Contain("Kaydedildi"));
                 long revision = initial.StockFlow.Session.Inventory.Revision;
@@ -3988,6 +4002,14 @@ namespace PCShopEmpire3D.Tests.PlayMode
                     var stock = marker.StockFlow;
                     var session = stock.Session;
                     Assert.That(stock.ResumedPaidGarage, Is.True, stock.SaveMessage);
+                    var currentHud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+                    Assert.That(currentHud.CurrentGuide.Detail,
+                        Does.Contain("549,99 EUR").And.Contain("10 parça").And.Not.Contain("STOK 0"));
+                    Assert.That(stock.SaveMessage, Does.Not.Contain("NAKİT ALINDI"));
+                    Assert.That(stock.ShelfOfferText.GetComponent<Renderer>().forceRenderingOff, Is.True);
+                    currentHud.enabled = false;
+                    Assert.That(stock.ShelfOfferText.GetComponent<Renderer>().forceRenderingOff, Is.False);
+                    currentHud.enabled = true;
                     Assert.That(stock.ItemBinding.Projection.gameObject.activeSelf, Is.False);
                     Assert.That(stock.Parcel.IsOpened, Is.True);
                     Assert.That(stock.Parcel.OpenedShellVisualRoot.activeInHierarchy, Is.True);

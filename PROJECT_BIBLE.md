@@ -13,6 +13,8 @@ RAM yuvası ve mandallar diskten yüklenebiliyor. Garaj siparişi yerleştirmede
 
 İlk satıştan devam eden `bdbfe77` sürümünde 1.043 EditMode ve 199 PlayMode testi geçti. Bir Mac uygulama oturumunda satış yapıldı, sonraki iki açılışta kasa ve kalan parçalar doğrulandı. [Kayıt ve uygulama kanıtı](Docs/Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md).
 
+Sıradaki iş, yatay mesafe ve kameraya göre yön fiziksel satış boyunca güncellenir. Satış sonunda fişteki tahsilat ve kalan seri parça sayısı görünür. Ürün maliyeti ile brüt sonuç duraklatma menüsündedir. [Garaj yönlendirmesi](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md).
+
 ## Issue #159 — İşlemci yuvasının kaydı
 
 Kasa artık oturtulmuş, mandalla sabitlenmiş ve sökülmüş işlemciyi gerçek kayıt dosyasından aynı seri parçayla yükleyebiliyor. Yüklenen soket, iş fişinin stok hareketleri ve anakartın işlem geçmişiyle birlikte doğrulanıyor. [İşlemci kaydı ve doğrulama](Docs/ADR-0084-PROCESSOR-SOCKET-RESTORE.md).

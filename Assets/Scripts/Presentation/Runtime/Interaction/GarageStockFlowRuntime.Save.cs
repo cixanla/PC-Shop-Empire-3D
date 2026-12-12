@@ -26,6 +26,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
         public bool ResumedPaidGarage { get; private set; }
         public string SaveMessage { get; private set; }
+        internal bool SaveLocked => _slot != null ? !_slot.CanWrite : SaveMessage != null;
         internal bool CanSave => _saveAvailable && _slot != null && _slot.CanWrite &&
             Session.CanSavePaidGarage() && HasOriginalLayout();
 
@@ -83,7 +84,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     {
                         SaveMessage = _slot.Recovered
                             ? "Önceki sağlam kayıt açıldı. Dosyalar korumaya alındı."
-                            : "Garaj yüklendi  •  " + CheckoutStatusText;
+                            : "Garaj yüklendi. Son satışın korundu.";
                         return;
                     }
                     SaveMessage = "Garaj düzeni kayıtla uyuşmuyor. Kayıt korundu.";

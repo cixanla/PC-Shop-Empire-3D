@@ -93,47 +93,17 @@ namespace PCShopEmpire3D.Presentation
                 DrawPauseMenu();
                 return;
             }
+            if (Event.current.type != EventType.Repaint) return;
+            PrepareStyles();
+            if (!UsesCompactAssemblyUi && stockFlow != null)
+                DrawGarageGuide();
             DrawLoadNotice();
-            bool compactAssemblyUi = UsesCompactAssemblyUi;
-            if (!compactAssemblyUi)
-            {
-                GUI.Label(new Rect(18f, 14f, 500f, 24f), "PC SHOP EMPIRE 3D — GARAGE PROTOTYPE");
-                GUI.Label(new Rect(18f, 36f, 760f, 24f), "WASD / Left Stick: Move   Mouse / Right Stick: Look   Shift: Sprint   Esc: Pause");
-            }
+            DrawPrompt(EffectivePromptText);
 
-            if (stockFlow != null && !compactAssemblyUi)
-            {
-                const float panelWidth = 370f;
-                string status = customerFlow != null
-                    ? $"{stockFlow.StatusText}\n{customerFlow.StatusText}"
-                    : stockFlow.StatusText;
-                GUI.Box(
-                    new Rect(Screen.width - panelWidth - 18f, 14f, panelWidth, 158f),
-                    status);
-            }
-
-            string prompt = EffectivePromptText;
-            if (!string.IsNullOrEmpty(prompt) && (motor == null || !motor.IsPaused))
-            {
-                float promptWidth = Mathf.Min(
-                    compactAssemblyUi ? 680f : 900f,
-                    Screen.width - 24f);
-                GUI.Box(
-                    new Rect(
-                        (Screen.width - promptWidth) * 0.5f,
-                        compactAssemblyUi
-                            ? Screen.height - 56f
-                            : (Screen.height * 0.5f) + 34f,
-                        promptWidth,
-                        compactAssemblyUi ? 30f : 34f),
-                    prompt);
-            }
-
-            float centerX = Screen.width * 0.5f;
-            float centerY = Screen.height * 0.5f;
-            GUI.DrawTexture(new Rect(centerX - 7f, centerY - 1f, 14f, 2f), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(centerX - 1f, centerY - 7f, 2f, 14f), Texture2D.whiteTexture);
-
+            float x = Screen.width * 0.5f;
+            float y = Screen.height * 0.5f;
+            Fill(new Rect(x - 7f, y - 1f, 14f, 2f), Color.white);
+            Fill(new Rect(x - 1f, y - 7f, 2f, 14f), Color.white);
         }
     }
 }

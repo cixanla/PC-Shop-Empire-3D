@@ -1,0 +1,21 @@
+# ADR-0087 — Garajda oyuncu yönlendirmesi
+
+12 Aralık 2026. [İlk satıştan devam](ADR-0086-GARAGE-FIRST-SALE-CONTINUE.md) ve [oyuncu kabulü](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
+
+## İlk açılış
+
+Oyuncunun önünde bir parça kutusu var. Gelen ürün farklı bir kolide, başlangıç noktasının sağ arkasında. Üst soldaki ok, yer düzlemindeki hedefin kameraya göre açısını gösterir. Metre değeri kuş uçuşu yatay uzaklıktır. Engel çevresinde yol hesaplamaz. Alttaki eylem yalnız oyuncunun o anda baktığı nesneye aittir.
+
+1. WASD ve fare ile mal kabul alanına git. Northstar A60 kolisine bak. E ile teslim al, E ile aç, E ile ekran kartını al.
+2. A rafına bak. Sol tıkla yerleştirmeyi önizle. Geçerli konumu G ile onayla. Raftaki karta bakıp E ile fiyat yayınla.
+3. Müşteri rafa gelince E ile ihtiyacını sor. İlk raf satışı için tekrar karta bak ve G ile satın almayı onayla. Müşteriyle görüşmeye devam etmek özel PC talebine götürebilir.
+4. Müşteri kasaya geldiğinde sol tık ile satışı başlat. Kasaya bakarken tekrar sol tıkla ödemeyi al.
+5. Müşteri çıktıktan sonra Esc ile duraklat. On montaj parçası ilk konumlarındaysa **Garajı kaydet** veya F5 ile kaydet. Tekrar açılışta yükleme otomatik.
+
+## Görünürlük ve kayıt
+
+- Akışın durumu mevcut sipariş, müşteri, sepet ve makbuzdan okunur. Durum metni, kamera yönü veya hedef konumu işlem başlatmaz. Montaj sırasında mevcut özel komutlar önceliklidir.
+- Satılan ekran kartının rafta bulunmaması tüm garajın boş olduğu anlamına gelmez. Satış sonunda fişteki tutar ve kalan seri parça sayısı gösterilir. Maliyet ile brüt kâr veya zarar aynı fişten gelir.
+- İstasyonlarda mesafe, kadraj ve fiziksel engel kontrol edilir. Yan yana kitlerde merkeze yakın tek ilerleme etiketi gösterilir. Nesne, etkileşim alanı ve metin verisi etkin kalır. Görsel inceleme için arayüz kapandığında diğer sistemlerin kapattığı çiziciler geri açılmaz.
+- Önceki sağlam dosyadan kurtarma durumunda kayıt ve yeni garaj kapalıdır. Yeni garaj onayında kaydetme devre dışı kalır. Vazgeçme, kaydetme ve iki adımda yeni garaj açma ayrı işlemlerdir.
+- Otomatik klavye, fare ve oyun kumandası denemeleri insan oynanışı kabulü sağlamaz. Masaüstü işletim sisteminin pencereye giriş göndermesi de bu sınıra dahildir.

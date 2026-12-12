@@ -8,6 +8,7 @@ using PCShopEmpire3D.Core.Time;
 using PCShopEmpire3D.Economy;
 using PCShopEmpire3D.Inventory;
 using PCShopEmpire3D.Orders;
+using PCShopEmpire3D.Presentation;
 using PCShopEmpire3D.Presentation.Interaction;
 using PCShopEmpire3D.Retail;
 using PCShopEmpire3D.World.Interaction;
@@ -28,6 +29,45 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay.Interaction
             }
 
             _root = null;
+        }
+
+        [Test]
+        public void GarageBearingIsRelativeToViewAndIgnoresHeight()
+        {
+            Assert.That(GaragePrototypeHud.Bearing(Vector3.forward, Vector3.right), Is.EqualTo(90).Within(0.01));
+            Assert.That(GaragePrototypeHud.Bearing(Vector3.forward, Vector3.left), Is.EqualTo(-90).Within(0.01));
+            Assert.That(GaragePrototypeHud.Bearing(Vector3.right + Vector3.down,
+                Vector3.right + Vector3.up), Is.EqualTo(0).Within(0.01));
+            Assert.That(Mathf.Abs(GaragePrototypeHud.Bearing(Vector3.forward, Vector3.back)),
+                Is.EqualTo(180).Within(0.01));
+        }
+
+        [Test]
+        public void StationLabelNeedsAVisibleNearbyPointWithoutSolidObstacles()
+        {
+            _root = new GameObject("GarageLabelVisibility");
+            var view = _root.AddComponent<Camera>();
+            view.enabled = false;
+            view.aspect = 16f / 9f;
+            Vector3 eye = new Vector3(100f, 50f, 100f);
+            _root.transform.position = eye;
+            Vector3 sign = eye + Vector3.forward * 2f;
+            Assert.That(GaragePrototypeHud.VisibleFrom(view, sign, out float score), Is.True);
+            Assert.That(score, Is.LessThan(0.001f));
+            Assert.That(GaragePrototypeHud.VisibleFrom(view, eye - Vector3.forward, out _), Is.False);
+            Assert.That(GaragePrototypeHud.VisibleFrom(view, eye + Vector3.forward * 5, out _), Is.False);
+            Assert.That(GaragePrototypeHud.VisibleFrom(view,
+                eye + Vector3.forward * 0.1f + Vector3.right, out _), Is.False);
+
+            var obstacle = new GameObject("Box");
+            obstacle.transform.SetParent(_root.transform, false);
+            obstacle.transform.localPosition = Vector3.forward;
+            var blocker = obstacle.AddComponent<BoxCollider>();
+            Physics.SyncTransforms();
+            Assert.That(GaragePrototypeHud.VisibleFrom(view, sign, out _), Is.False);
+            blocker.isTrigger = true;
+            Physics.SyncTransforms();
+            Assert.That(GaragePrototypeHud.VisibleFrom(view, sign, out _), Is.True);
         }
 
         [Test]

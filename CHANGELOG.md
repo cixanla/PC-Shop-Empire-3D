@@ -10,6 +10,8 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- [Garaj yönlendirmesi](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md) sıradaki işi ve hedefin yönünü gösterir. Duvardan ve kutuların arkasından görünen istasyon yazıları sınırlandı. Duraklatma menüsünde kayıt engeli, ürün maliyeti ve brüt sonuç okunabiliyor.
+
 - İlk satıştan sonra duraklatma menüsünden garajı kaydetme ve sonraki açılışta aynı satıştan devam etme eklendi. Henüz taşınmış montaj parçaları bu kayda dahil edilemiyor.
 - Müşterinin kabul ettiği fiyat, sonraki raf fiyatı değişikliklerine karşı korundu. Eski sepet ve açık kasa kayıtları, müşteri kararı doğrulandıktan sonra yeni biçime taşınabiliyor.
 - Garaj kasasının turkuaz ekranında ödeme durumu kalın siyah yazıyla gösteriliyor.
