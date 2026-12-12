@@ -55,3 +55,7 @@ Issue #115, r56 sunum proof'unun açık bıraktığı scene-authority borcunu bo
 r56→r57 authored MeshRenderer etkisi `-16`, light/camera etkisi `0/0`dır. Retail runtime `486/462`, Assembly regression runtime `477/468`; accepted r56/r55 material/light/composition dili korunur. Apple M1/Metal üç retail capture glare `0` ve minimum contrast `1.348` verir; native marker `shelf-authority=single legacy-starter-shelf=absent` ile scene contract'ı bağlar.
 
 Bu addendum Mac teknik kanıtını kaydeder; fiziksel Windows x64 IL2CPP/D3D11 Intel Iris Xe, USB checkpoint/readback ve physical-human HID/endurance kapıları henüz geçilmiş sayılmaz. UTM release donanımının yerine geçmez. Draft PR #118 ve Issue #115 bu yüzden açık/In Progress kalır. Exact kanıt [Retail Shelf Authority Consolidation checkpoint](Evidence/RETAIL-SHELF-AUTHORITY-CONSOLIDATION-CHECKPOINT-2026-08-31.md) dosyasındadır.
+
+## 12 Aralık 2026 · Kasanın içini aydınlatma
+
+Önceki tezgâh düzeni parlamayı sınırlıyor, ancak kartın ön yüzünü gölgede bırakıyordu. Mevcut spotu panoya bağlı bir kolla kasa önüne taşıdık. Oturma konumu ışık hedefi olarak da kullanılır. Dış açı 32°, iç açı 19,84°, menzil 2,8 m ve güç 6. Bu karar önceki 0,4 güç ve 62° dış açı değerlerini yalnız bu armatürde değiştirir. Malzemeler, sahne geneli pozlama ve ışık sayısı korunur. Difüzör yönü ve fiziksel konumu, gerçek montaj işaretlerinin konide olması ve çerçeve engeli otomatik denetlenir. Görüntüdeki fark ve kabul sınırları [Mac ölçümlerinde](Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md) kayıtlıdır.

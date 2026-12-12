@@ -4,19 +4,22 @@
 
 Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-purchases` dalıdır. Bu dal `codex/issue159-processor-save` tabanına bağlıdır. [Steam 1.0 hedefi](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) geçerlidir.
 
+## Tezgâh ışığı · 2064159
+
+[Görsel karşılaştırma ve doğrulama](../Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md) satıştan dönüldüğünde kartın ve soketin nasıl göründüğünü kaydeder. Kasa içindeki parlaklık örneği 5’ten 50’ye çıktı. Satış ve tezgâh görüntülerinde parlama sınırları korundu. Yeni Mac prototipi `../Builds/Local/Garage-2064159` altında. Aynı dizinde iki görünüm arasında geçiş yapan `Tezgah-Isigi.html` bulunur.
+
 ## Satıştan sonra yarım montajı açma
 
 Teknik sürüm `34d6802f7ec4e4d329aff98fb8b87b5b9a768a34`. [Mac uygulaması ve testler](../Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) ile ilk satış, anakartı kasaya oturtma ve vidalama ayrı açılışlarda sınandı. [Önceki uygulama](../Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) satıştan sonra montajı yalnız aynı oturumda tutuyordu.
 
 - İlk raf satışından sonra müşterinin çıkmasını bekleyin. Eller boşken ve diğer dokuz parça başlangıç yerlerindeyken Esc ve F5 kullanın. Anakart yerinde veya kasada olabilir. Takılı kartın gevşek ya da sıkılı vidası, seri kimliği ve işlem geçmişi geri gelir.
 - Gerçek bir eski satış kaydı yeni uygulamada dosyayı değiştirmeden açıldı. F5 ile yeni biçime geçildi. Bozuk ana kopya ile sıkılı kartın sağlam yedeği açıldığında yazma engellendi.
-- Açık kabuller insan oynanışı, fiziksel kumanda, temiz ThinkPad üzerinde Windows IL2CPP/D3D11 ve doğrulanmış USB kontrol noktası. GitHub Windows işçisi yalnız taşınabilir testleri çalıştırdı. ProBuilder kullanıcı ayarını ve yerel test çıktılarını koruyun.
+- Önceki `db340b9` sürümünün USB yedeği iki okumada doğrulandı. Yeni yedeklerin kapsamını [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) kayıtlarından kontrol edin. İnsan oynanışı, fiziksel kumanda ve temiz ThinkPad üzerinde Windows IL2CPP/D3D11 açık. GitHub Windows işçisi yalnız taşınabilir testleri çalıştırdı. ProBuilder kullanıcı ayarını ve yerel test çıktılarını koruyun.
 
 ## Sonraki çalışma
 
-1. Tezgâh kamerasında ve oyuncunun gözünden kasanın içi karanlık. Önce konnektör, anakart yüzeyi ve kasa çerçevesi için aynı pozda karşılaştırma alın. `WorkbenchTaskLight` açısını ve görünür armatürü birlikte değerlendirin. Mevcut tezgâh ve kasa testlerinin parlama sınırlarını, oyuncunun görüşünü ve satış rotasını koruyun.
-2. Sonraki kayıt adımı için [işlemci soketi ve mandalını](../ADR-0084-PROCESSOR-SOCKET-RESTORE.md) garaj oturumuna bağlayın. Şu an `SaveContract` yalnız doğrudan önceki bölüm sürümünü kabul eder. Yeni bir biçime geçmeden önce v1 ve v2 dosyalarını ayrı ayrı açıp yazmadan koruyan testler ekleyin. Eski kayıtları sessizce geçersiz kılmayın.
-3. İşlemci yerleşince stoktaki sekiz serbest parçayı, işlemci ve anakart kimliklerini, ortak geçmişi, soketi ve mandalı kontrol edin. Elde parça, eksik geçmiş, hareket etmiş başka parça veya özel iş fişi mevcut iyi kaydın üzerine yazamamalı.
+1. Sonraki kayıt adımı için [işlemci soketi ve mandalını](../ADR-0084-PROCESSOR-SOCKET-RESTORE.md) garaj oturumuna bağlayın. Şu an `SaveContract` yalnız doğrudan önceki bölüm sürümünü kabul eder. Yeni bir biçime geçmeden önce v1 ve v2 dosyalarını ayrı ayrı açıp yazmadan koruyan testler ekleyin. Eski kayıtları sessizce geçersiz kılmayın.
+2. İşlemci yerleşince stoktaki sekiz serbest parçayı, işlemci ve anakart kimliklerini, ortak geçmişi, soketi ve mandalı kontrol edin. Elde parça, eksik geçmiş, hareket etmiş başka parça veya özel iş fişi mevcut iyi kaydın üzerine yazamamalı.
 
 ## Önceki teknik checkpoint — Issue #143 / Epic #10
 
