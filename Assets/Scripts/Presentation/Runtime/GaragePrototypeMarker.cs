@@ -724,6 +724,11 @@ namespace PCShopEmpire3D.Presentation
             var initialStorage = assemblySession?.AssemblyBuild?.StorageSlotState ?? StorageSlotState.EmptyOpen;
             bool resumedStorage = resumedBoard && (initialStorage == StorageSlotState.StorageDeviceSeatedUnsecured ||
                                                    initialStorage == StorageSlotState.StorageDeviceSecured);
+            var initialCooler = assemblySession?.AssemblyBuild?.ProcessorCoolerSlotState ?? ProcessorCoolerSlotState.EmptyOpen;
+            bool resumedCooler = resumedProcessor && (initialCooler == ProcessorCoolerSlotState.CoolerSeatedUnsecured ||
+                                                       initialCooler == ProcessorCoolerSlotState.CoolerRetained);
+            bool coolerUsed = continued && assemblySession?.AssemblyBuild != null &&
+                              assemblySession.AssemblyBuild.HasProcessorCoolerSeatHistory(assemblySession.ProcessorCoolerItemId);
             if (resumedBoard) playerCarry?.SyncAssemblyProjections();
             bool hasMotherboardSeat = motherboardSeat != null &&
                                       motherboardSeat.IsConfigured;
@@ -919,7 +924,7 @@ namespace PCShopEmpire3D.Presentation
                                           processorCoolerSlot.ClearanceBlockers.Length == 1 &&
                                           processorCoolerSlot.ClearanceBlockers[0] ==
                                               memoryModule.GetComponent<Collider>() &&
-                                          processorCoolerSlot.MatchesLogicalAuthorityState(
+                                          processorCoolerSlot.MatchesPhysicalState(
                                               assemblySession.AssemblyBuild
                                                   .MotherboardSeatState,
                                               assemblySession.AssemblyBuild
@@ -942,10 +947,12 @@ namespace PCShopEmpire3D.Presentation
                                                   assemblySession.ProcessorCoolerItemId &&
                                               coolerItem.ProductId ==
                                                   assemblySession.ProcessorCoolerProductId &&
-                                              coolerItem.ContainerId ==
-                                                  assemblySession.WorldFloorContainerId &&
-                                              coolerItem.StateFlags ==
-                                                  InventorySerializedItemStateFlags.None &&
+                                              coolerItem.ContainerId == (resumedCooler
+                                                  ? assemblySession.ProcessorCoolerSlotContainerId
+                                                  : assemblySession.WorldFloorContainerId) &&
+                                              coolerItem.StateFlags == (coolerUsed
+                                                  ? InventorySerializedItemStateFlags.PreAppliedConsumableConsumed
+                                                  : InventorySerializedItemStateFlags.None) &&
                                               CountCanonicalProcessorCoolerProjections(
                                                   assemblySession.ProcessorCoolerItemId.Value) ==
                                                   1 &&
@@ -964,9 +971,7 @@ namespace PCShopEmpire3D.Presentation
                                                   PhysicalCarryProfile.PcComponent &&
                                               assemblySession.AssemblyBuild
                                                   .HasProcessorCoolerSlot &&
-                                              assemblySession.AssemblyBuild
-                                                      .ProcessorCoolerSlotState ==
-                                                  ProcessorCoolerSlotState.EmptyOpen &&
+                                              (resumedCooler || initialCooler == ProcessorCoolerSlotState.EmptyOpen) &&
                                               HasProcessorCoolerR27Runtime;
             bool hasGraphicsCardSlot = assemblySession != null &&
                                        graphicsCardSlot != null &&
@@ -1325,6 +1330,7 @@ namespace PCShopEmpire3D.Presentation
                 $"m2-slot={(hasStorageSlot ? "ready" : "missing")} " +
                 $"m2-captive-screw={(hasStorageAssembly ? "ready" : "missing")} " +
                 $"m2-identity={(hasStorageIdentity ? "stable" : "missing")} " +
+                $"processor-cooler-state={initialCooler} cooler-tim={(coolerUsed ? "spent" : "unused")} " +
                 $"processor-cooler-slot={(hasProcessorCoolerSlot ? "ready" : "missing")} " +
                 $"processor-cooler-retention={(hasProcessorCoolerAssembly ? "ready" : "missing")} " +
                 $"processor-cooler-identity={(hasProcessorCoolerIdentity ? "stable" : "missing")} " +

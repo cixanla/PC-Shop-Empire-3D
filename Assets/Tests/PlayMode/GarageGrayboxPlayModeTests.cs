@@ -4099,6 +4099,189 @@ namespace PCShopEmpire3D.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SavedCoolerReopensOrientedWithFourFastenersAndSpentPaste()
+        {
+            string path = System.IO.Path.Combine(Application.temporaryCachePath,
+                "pse-cooler-" + System.Guid.NewGuid().ToString("N"));
+            GarageStockFlowRuntime.TestSaveDirectory = path;
+            string startup = null;
+            void ObserveStartup(string text, string trace, LogType type)
+            {
+                if (text.StartsWith("GARAGE_GRAYBOX_RUNTIME_READY ")) startup = text;
+            }
+            Application.logMessageReceived += ObserveStartup;
+            try
+            {
+                yield return KeyboardMouseCompletesPhysicalFlowAndSettlesExactCash();
+                var marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+                var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+                void InputFrame(KeyboardState keys = default, bool click = false)
+                {
+                    InputSystem.QueueStateEvent(mouse, new MouseState { buttons = (ushort)(click ? 1 : 0) });
+                    InputSystem.QueueStateEvent(keyboard, keys);
+                    InputSystem.Update();
+                    marker.PlayerCarry.ProcessInputFrame();
+                }
+
+                marker.PlayerMotor.SetPaused(false);
+                PrepareSecuredMotherboardForProcessor(marker, marker.MotherboardBinding.PhysicalItem);
+                void FocusCooler()
+                {
+                    MovePlayerToProcessorSocket(marker);
+                    var camera = marker.PlayerMotor.transform.Find("CameraPivot");
+                    camera.LookAt(marker.ProcessorCoolerSlot.FocusCollider.bounds.center);
+                    Physics.SyncTransforms();
+                    InputFrame();
+                }
+
+                void PickUp(PhysicalItemProjection item)
+                {
+                    AimPlayerAtItem(marker, item, -Vector3.forward);
+                    InputFrame();
+                    InputFrame(new KeyboardState(Key.E));
+                    Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(item), marker.PlayerCarry.PromptText);
+                }
+
+                PickUp(marker.ProcessorBinding.PhysicalItem);
+                MovePlayerToProcessorSocket(marker);
+                InputFrame();
+                InputFrame(click: true);
+                InputFrame();
+                InputFrame(new KeyboardState(Key.G));
+                InputFrame();
+                InputFrame(click: true);
+                InputFrame();
+                Assert.That(marker.ProcessorBinding.IsRetained, Is.True, marker.PlayerCarry.PromptText);
+                var cooler = marker.ProcessorCoolerBinding.PhysicalItem;
+                var loose = new Pose(cooler.transform.position, cooler.transform.rotation);
+                var open = marker.ProcessorCoolerSlot.RetentionPoints
+                    .Select(x => new Pose(x.localPosition, x.localRotation)).ToArray();
+                PickUp(cooler);
+                FocusCooler();
+                InputFrame(click: true);
+                InputFrame();
+                InputFrame(new KeyboardState(Key.R));
+                InputFrame();
+                InputFrame(new KeyboardState(Key.G));
+                InputFrame();
+                Assert.That(marker.ProcessorCoolerBinding.IsSeated, Is.True, marker.PlayerCarry.LastFailureCode);
+
+                var states = new[] { ProcessorCoolerSlotState.CoolerSeatedUnsecured,
+                    ProcessorCoolerSlotState.CoolerRetained, ProcessorCoolerSlotState.CoolerSeatedUnsecured,
+                    ProcessorCoolerSlotState.EmptyOpen };
+                for (int pass = 0; pass < states.Length; pass++)
+                {
+                    var expected = states[pass];
+                    bool tight = expected == ProcessorCoolerSlotState.CoolerRetained;
+                    bool empty = expected == ProcessorCoolerSlotState.EmptyOpen;
+                    var stock = marker.StockFlow;
+                    var session = stock.Session;
+                    Assert.That(session.AssemblyBuild.ProcessorCoolerSlotState, Is.EqualTo(expected));
+                    long revision = session.Inventory.Revision;
+                    long assemblyRevision = session.AssemblyBuild.Revision;
+                    marker.PlayerMotor.SetPaused(true);
+                    var hud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+                    Assert.That(stock.CanSave, Is.True, hud.PauseHint(false));
+                    var point = marker.ProcessorCoolerSlot.RetentionPoints[pass];
+                    var position = point.localPosition;
+                    point.localPosition += Vector3.right * 0.002f;
+                    Assert.That(stock.CanSave, Is.False, "Moved cooler screw");
+                    point.localPosition = position;
+                    var angle = point.localRotation;
+                    point.localRotation *= Quaternion.Euler(0f, 20f, 0f);
+                    Assert.That(stock.CanSave, Is.False, "Turned cooler screw");
+                    point.localRotation = angle;
+                    Assert.That(stock.CanSave, Is.True);
+                    hud.SaveFromMenu();
+                    Assert.That(stock.SaveMessage, Does.Contain("Kaydedildi"));
+                    startup = null;
+                    yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+                    yield return new WaitForFixedUpdate();
+                    yield return null;
+                    marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                    stock = marker.StockFlow;
+                    session = stock.Session;
+                    cooler = marker.ProcessorCoolerBinding.PhysicalItem;
+                    Assert.That(stock.ResumedPaidGarage, Is.True, stock.SaveMessage);
+                    Assert.That(startup, Does.Contain("processor-cooler-state=" + expected)
+                        .And.Contain("cooler-tim=spent").And.Contain("assembly=ready"), startup);
+                    Assert.That(session.AssemblyBuild.ProcessorCoolerSlotState, Is.EqualTo(expected));
+                    Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(assemblyRevision));
+                    Assert.That(session.Inventory.Revision, Is.EqualTo(revision));
+                    Assert.That(session.Inventory.SerializedItemCount, Is.EqualTo(10));
+                    Assert.That(session.CheckoutSettlements.TransactionCount, Is.EqualTo(1));
+                    Assert.That(session.TryGetProcessorCoolerItem(out var item), Is.True);
+                    Assert.That(item.StateFlags, Is.EqualTo(InventorySerializedItemStateFlags.PreAppliedConsumableConsumed));
+                    Assert.That(stock.CanSave, Is.True, stock.SaveMessage);
+                    var slot = marker.ProcessorCoolerSlot;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var screw = slot.RetentionPoints[i];
+                        var offset = tight ? Vector3.down * 0.003f : Vector3.zero;
+                        var turn = tight ? Quaternion.AngleAxis(90f, Vector3.up) : Quaternion.identity;
+                        Assert.That(Vector3.Distance(screw.localPosition, open[i].position + offset), Is.LessThan(0.00001f));
+                        Assert.That(Quaternion.Angle(screw.localRotation, open[i].rotation * turn), Is.LessThan(0.05f));
+                    }
+                    marker.PlayerMotor.SetPaused(false);
+                    var pose = empty ? loose : slot.ResolveSeatPose(ProcessorCoolerMountOrientation.Rotated180).Value;
+                    Assert.That(Vector3.Distance(cooler.transform.position, pose.position), Is.LessThan(0.00001f));
+                    Assert.That(Quaternion.Angle(cooler.transform.rotation, pose.rotation), Is.LessThan(0.05f));
+                    if (empty)
+                    {
+                        Assert.That(marker.ProcessorCoolerBinding.IsAuthorityLooseWorld, Is.True);
+                        Assert.That(session.ValidateInvariants().IsSuccess, Is.True);
+                        continue;
+                    }
+                    Assert.That(session.AssemblyBuild.ProcessorCoolerMountOrientation,
+                        Is.EqualTo(ProcessorCoolerMountOrientation.Rotated180));
+                    FocusCooler();
+                    if (tight)
+                    {
+                        InputFrame(new KeyboardState(Key.E));
+                        Assert.That(marker.PlayerCarry.HeldItem, Is.Null);
+                        Assert.That(marker.ProcessorCoolerBinding.IsRetained, Is.True);
+                        InputFrame();
+                    }
+                    if (pass < 2)
+                    {
+                        InputFrame(click: true);
+                        InputFrame();
+                        Assert.That(marker.ProcessorCoolerBinding.IsRetained, Is.EqualTo(!tight));
+                        continue;
+                    }
+                    InputFrame(new KeyboardState(Key.E));
+                    Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(cooler));
+                    Assert.That(stock.CanSave, Is.False);
+                    Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+                    Assert.That(stock.CanSave, Is.True);
+                }
+            }
+            finally
+            {
+                Application.logMessageReceived -= ObserveStartup;
+                GarageStockFlowRuntime.TestSaveDirectory = null;
+                if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CoolerFastenersKeepFourSeparateCornersAfterSceneLoad()
+        {
+            yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+            yield return new WaitForFixedUpdate();
+            var slot = Object.FindFirstObjectByType<GaragePrototypeMarker>().ProcessorCoolerSlot;
+            Assert.That(slot.RetentionPoints.Select(p => p.localPosition).Distinct().Count(), Is.EqualTo(4));
+            foreach (var point in slot.RetentionPoints)
+            {
+                Assert.That(Mathf.Abs(point.localPosition.x), Is.EqualTo(0.047f).Within(0.00001f));
+                Assert.That(Mathf.Abs(point.localPosition.y), Is.EqualTo(0.047f).Within(0.00001f));
+                Assert.That(point.localPosition.z, Is.EqualTo(0.014f).Within(0.00001f));
+                Assert.That(point.localRotation, Is.EqualTo(Quaternion.identity));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator SavedStorageReopensLooseTightAndRemovedWithOneDriveAndOnePayment()
         {
             string path = System.IO.Path.Combine(Application.temporaryCachePath,

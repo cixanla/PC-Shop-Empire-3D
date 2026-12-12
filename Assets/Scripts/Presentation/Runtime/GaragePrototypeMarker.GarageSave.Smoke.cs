@@ -147,7 +147,44 @@ namespace PCShopEmpire3D.Presentation
                     !stockFlow.CanSave || session.ValidateInvariants().IsFailure) yield break;
 
                 string pickup = "pending";
-                if (resume && HasCommandLineArgument("-pse-garage-advance-storage"))
+                bool advanceStorage = resume && HasCommandLineArgument("-pse-garage-advance-storage");
+                bool advanceCooler = resume && HasCommandLineArgument("-pse-garage-advance-cooler");
+                if (advanceCooler && advanceStorage) yield break;
+                if (advanceCooler)
+                {
+                    stage = "cooler-prerequisites";
+                    if (!storageBinding.IsSecured || !dimmBinding.IsRetained || !processorBinding.IsRetained)
+                        yield break;
+                    if (!processorCoolerBinding.IsSeated)
+                    {
+                        stage = "cooler-pickup";
+                        MovePlayerToPhysicalItem(processorCoolerBinding.PhysicalItem, -Vector3.forward, 1.25f);
+                        yield return Press(Key.E);
+                        if (!processorCoolerBinding.IsAuthorityInHands || stockFlow.CanSave) yield break;
+                        stage = "cooler-align";
+                        MovePlayerToProcessorCoolerSlot();
+                        yield return Click();
+                        if (!playerCarry.IsProcessorCoolerSeatMode) yield break;
+                        yield return Press(Key.R);
+                        stage = "cooler-seat";
+                        yield return Press(Key.G);
+                        if (!processorCoolerBinding.IsSeated || processorCoolerBinding.IsRetained) yield break;
+                        pickup = "cooler-seated";
+                    }
+                    else
+                    {
+                        stage = "cooler-bracket";
+                        bool tight = processorCoolerBinding.IsRetained;
+                        MovePlayerToProcessorCoolerSlot();
+                        yield return Click();
+                        if (!processorCoolerBinding.IsSeated || processorCoolerBinding.IsRetained == tight)
+                            yield break;
+                        pickup = tight ? "cooler-loosened" : "cooler-secured";
+                    }
+                    if (session.AssemblyBuild.ProcessorCoolerMountOrientation !=
+                        Assembly.ProcessorCoolerMountOrientation.Rotated180) yield break;
+                }
+                else if (advanceStorage)
                 {
                     // Run only on a temporary slot. One launch inserts the SSD, the next
                     // turns its captive screw. Each write must survive a cold restart.
@@ -177,7 +214,10 @@ namespace PCShopEmpire3D.Presentation
                         if (!storageBinding.IsSeated || storageBinding.IsSecured == tight) yield break;
                         pickup = tight ? "storage-loosened" : "storage-secured";
                     }
-                    stage = "storage-save";
+                }
+                if (advanceStorage || advanceCooler)
+                {
+                    stage = advanceCooler ? "cooler-save" : "storage-save";
                     if (!stockFlow.CanSave || session.ValidateInvariants().IsFailure ||
                         session.CheckoutSettlements.TransactionCount != 1 ||
                         session.Inventory.SerializedItemCount != 10) yield break;
@@ -194,15 +234,18 @@ namespace PCShopEmpire3D.Presentation
                     bool mounted = motherboardBinding.IsSeated;
                     bool memoryInstalled = dimmBinding.IsSeated;
                     bool storageInstalled = storageBinding.IsSeated;
-                    var loosePart = storageInstalled ? processorCoolerBinding.PhysicalItem :
+                    bool coolerInstalled = processorCoolerBinding.IsSeated;
+                    var loosePart = coolerInstalled ? graphicsCardBinding.PhysicalItem :
+                        storageInstalled ? processorCoolerBinding.PhysicalItem :
                         memoryInstalled ? storageBinding.PhysicalItem :
                         mounted ? dimmBinding.PhysicalItem : motherboardBinding.PhysicalItem;
-                    pickup = storageInstalled ? "processor-cooler" :
+                    pickup = coolerInstalled ? "graphics-card" : storageInstalled ? "processor-cooler" :
                         memoryInstalled ? "storage" : mounted ? "memory" : "motherboard";
                     MovePlayerToPhysicalItem(loosePart, -Vector3.forward, 1.25f);
                     yield return Press(Key.E);
                     if (playerCarry.HeldItem != loosePart ||
-                        !(storageInstalled ? processorCoolerBinding.IsAuthorityInHands :
+                        !(coolerInstalled ? graphicsCardBinding.IsAuthorityInHands :
+                            storageInstalled ? processorCoolerBinding.IsAuthorityInHands :
                             memoryInstalled ? storageBinding.IsAuthorityInHands :
                             mounted ? dimmBinding.IsAuthorityInHands : motherboardBinding.IsAuthorityInHands) ||
                         stockFlow.CanSave || session.ValidateInvariants().IsFailure) yield break;

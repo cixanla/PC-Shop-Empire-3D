@@ -76,7 +76,7 @@ if args[2] == "click" {
     exit(0)
 }
 
-let keys: [String: CGKeyCode] = ["w": 13, "a": 0, "s": 1, "d": 2, "e": 14, "g": 5, "esc": 53, "f5": 96]
+let keys: [String: CGKeyCode] = ["w": 13, "a": 0, "s": 1, "d": 2, "e": 14, "g": 5, "r": 15, "esc": 53, "f5": 96]
 guard args.count == 6, let x = Int64(args[3]), let y = Int64(args[4]),
       let ms = Int(args[5]), (-2000...2000).contains(x), (-500...500).contains(y),
       (0...1100).contains(ms), keys[args[2]] != nil || args[2] == "look" else { exit(6) }

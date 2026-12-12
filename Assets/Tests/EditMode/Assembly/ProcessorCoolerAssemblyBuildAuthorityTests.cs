@@ -1,3 +1,4 @@
+using System;
 using System.Reflection;
 using NUnit.Framework;
 using PCShopEmpire3D.Assembly;
@@ -43,6 +44,61 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                     fixture.CoolerSlotContainerId).Error,
                 Is.EqualTo(InventoryFailures.SerializedTransferContainerManaged));
             Assert.That(authority.ValidateInvariants().IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void CoolerRestoreRejectsChangedCornerHostOrPasteBeforeBindingStock()
+        {
+            var f = CoolerFixture.Create();
+            f.PrepareProcessorHost();
+            var b = f.Authority;
+            var seat = OperationId("save.cooler.seat");
+            Assert.That(b.SeatProcessorCooler(seat, f.CoolerItemId, f.CoolerSlotId,
+                ProcessorCoolerMountOrientation.Rotated180, f.AttachId, f.SecureId, f.ProcessorSeatId,
+                f.ProcessorRetainId, b.Revision).IsSuccess, Is.True);
+            var loose = b.CaptureProcessorCoolerSlotSnapshot().Value;
+            var first = b.CaptureProcessorCoolerAssemblyHistory().Value;
+            var retain = OperationId("save.cooler.retain");
+            Assert.That(b.RetainProcessorCooler(retain, f.CoolerItemId, f.CoolerSlotId, f.CoolerBracketId,
+                seat, b.Revision).IsSuccess, Is.True);
+            var slot = b.CaptureProcessorCoolerSlotSnapshot().Value;
+            var journal = b.CaptureProcessorCoolerAssemblyHistory().Value;
+            var original = f.Inventory.CaptureSnapshot().Value;
+            var stock = InventoryAuthority.RestoreSnapshot(f.Products, original).Value;
+            var board = b.CaptureMotherboardSnapshot().Value;
+            var cpu = b.CaptureProcessorSocketSnapshot().Value;
+            var memory = b.CaptureMemorySlotSnapshot().Value;
+            var drive = b.CaptureStorageSlotSnapshot().Value;
+            OperationResult<AssemblyBuildAuthority> Load(byte[] projection, byte[] history) =>
+                b.RestoreProcessorCoolerSlotSnapshot(stock, board, cpu, memory, drive, projection, history);
+
+            Assert.That(Load(loose, journal).IsFailure, Is.True);
+            Assert.That(Load(slot, first).IsFailure, Is.True);
+            foreach (var id in b.ProcessorCoolerRetentionTopology.PhysicalOrder)
+            {
+                var broken = (byte[])slot.Clone();
+                var label = System.Text.Encoding.ASCII.GetBytes(id.Value);
+                int position = broken.AsSpan().IndexOf(label);
+                Assert.That(position, Is.Positive);
+                broken[position] ^= 1;
+                Assert.That(Load(broken, journal).IsFailure, Is.True);
+            }
+            var wrongHost = (byte[])journal.Clone();
+            int start = wrongHost.AsSpan(first.Length)
+                .IndexOf(System.Text.Encoding.ASCII.GetBytes(f.ProcessorRetainId.Value));
+            Assert.That(start, Is.Positive);
+            wrongHost[first.Length + start] ^= 1;
+            Assert.That(Load(slot, wrongHost).IsFailure, Is.True);
+            var unspent = (byte[])journal.Clone();
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(unspent.AsSpan(first.Length - 8),
+                (int)ProcessorCoolerTimState.AppliedConsumed);
+            Assert.That(Load(slot, unspent).IsFailure, Is.True);
+            var loaded = Load(slot, journal);
+            Assert.That(loaded.IsSuccess, Is.True);
+            Assert.That(loaded.Value.CaptureProcessorCoolerAssemblyHistory().Value, Is.EqualTo(journal));
+            Assert.That(loaded.Value.CaptureProcessorCoolerSlotSnapshot().Value, Is.EqualTo(slot));
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(original.CopyBytes()));
+            Assert.That(Load(slot, journal).IsFailure, Is.True);
         }
 
         [Test]

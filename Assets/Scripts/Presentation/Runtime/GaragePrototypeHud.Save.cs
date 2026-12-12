@@ -134,14 +134,14 @@ namespace PCShopEmpire3D.Presentation
                 return $"Ürün maliyeti  {cost}    /    {(margin < 0 ? "Brüt zarar" : "Brüt kâr")}  {result}";
             }
             if (carryController != null && carryController.IsCarrying)
-                return "Parçayı ilk yerine bırak veya anakart, işlemci, RAM ya da M.2 SSD tak.";
+                return "Parçayı ilk yerine bırak veya anakart, işlemci, RAM, M.2 SSD ya da soğutucu tak.";
             if (stockFlow.MemoryLatchesMoving)
                 return "RAM mandallarının hareketi bitince kaydedebilirsin.";
             if (customerFlow != null && customerFlow.CustomPcRequestAccepted)
                 return "Özel PC siparişleri henüz kaydedilemiyor. Bu sürüm ilk raf satışını destekliyor.";
             if (stockFlow.ItemBinding != null && stockFlow.ItemBinding.IsCheckoutSettled &&
                 customerFlow?.CurrentVisit?.State == CustomerVisitState.Exited)
-                return "Anakart, işlemci, RAM ve M.2 SSD takılı olabilir. Diğer parçaları ilk yerine bırak.";
+                return "Anakart, işlemci, RAM, M.2 SSD ve soğutucu takılı olabilir. Diğer parçaları ilk yerine bırak.";
             return "İlk satıştan sonra müşteri ayrılınca kaydedebilirsin. Vida ve mandallar da kaydedilir.";
         }
 

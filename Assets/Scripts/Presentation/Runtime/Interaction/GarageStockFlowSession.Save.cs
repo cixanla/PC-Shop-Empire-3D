@@ -60,7 +60,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
         internal static readonly Guid GarageSlotId = new Guid("3e499706-139f-405f-b855-8857dcf2d753");
         internal static readonly Failure OutsideSaveStage = Failure.FromCode("garage.save-stage-unsupported");
 
-        private const int GarageAssemblyVersion = 5;
+        private const int GarageAssemblyVersion = 6;
 
         private static readonly SaveSectionSchema[] GarageSections =
         {
@@ -90,7 +90,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 catalog.Append('|').Append(part.Item.Value).Append('|').Append(part.Product.Value)
                     .Append('|').Append(part.Cost.ToString(CultureInfo.InvariantCulture));
             return new SaveContract(1, Hash("garage-first-retail-sale-v1"), Hash(catalog.ToString()),
-                GarageSections, new SaveSectionSchema("assembly", 4), new SaveSectionSchema("assembly", 3),
+                GarageSections, new SaveSectionSchema("assembly", 5),
+                new SaveSectionSchema("assembly", 4), new SaveSectionSchema("assembly", 3),
                 new SaveSectionSchema("assembly", 2), new SaveSectionSchema("assembly", 1));
         }
 
@@ -136,7 +137,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                      AssemblyBuild.MotherboardSeatState != AssemblySeatState.SeatedSecured) ||
                     AssemblyBuild.MotherboardItemId != MotherboardItemId ||
                     AssemblyBuild.MotherboardProductId != MotherboardProductId ||
-                    !AssemblyBuild.HasOnlyOperationsThroughStorage())
+                    !AssemblyBuild.HasOnlyOperationsThroughProcessorCooler())
                     return false;
             }
             else if (AssemblyBuild.Revision != 0) return false;
@@ -177,15 +178,36 @@ namespace PCShopEmpire3D.Presentation.Interaction
             }
             else if (storage != StorageSlotState.EmptyOpen) return false;
 
+            var cooler = AssemblyBuild.ProcessorCoolerSlotState;
+            bool cooling = cooler == ProcessorCoolerSlotState.CoolerSeatedUnsecured ||
+                           cooler == ProcessorCoolerSlotState.CoolerRetained;
+            if (cooling)
+            {
+                if (!mounted || socket != ProcessorSocketState.ProcessorRetained ||
+                    AssemblyBuild.ProcessorCoolerItemId != ProcessorCoolerItemId ||
+                    AssemblyBuild.ProcessorCoolerProductId != ProcessorCoolerProductId ||
+                    AssemblyBuild.ProcessorCoolerSlotContainerId != ProcessorCoolerSlotContainerId ||
+                    AssemblyBuild.ProcessorCoolerTimState != ProcessorCoolerTimState.AppliedConsumed)
+                    return false;
+            }
+            else if (cooler != ProcessorCoolerSlotState.EmptyOpen) return false;
+
+            // This garage starts with exactly one unused cooler. A spent flag and a seat
+            // operation on the same serial must agree even after removal.
+            bool consumed = AssemblyBuild.HasProcessorCoolerSeatHistory(ProcessorCoolerItemId);
             foreach (var part in StarterParts)
             {
                 var location = mounted && part.Item == MotherboardItemId ? WorkbenchContainerId :
                     seated && part.Item == ProcessorItemId ? ProcessorSocketContainerId :
                     installed && part.Item == MemoryItemId ? MemorySlotContainerId :
-                    inserted && part.Item == StorageItemId ? StorageSlotContainerId : WorldFloorContainerId;
+                    inserted && part.Item == StorageItemId ? StorageSlotContainerId :
+                    cooling && part.Item == ProcessorCoolerItemId ? ProcessorCoolerSlotContainerId : WorldFloorContainerId;
+                var flags = consumed && part.Item == ProcessorCoolerItemId
+                    ? InventorySerializedItemStateFlags.PreAppliedConsumableConsumed
+                    : InventorySerializedItemStateFlags.None;
                 if (!Inventory.TryGetSerializedItem(part.Item, out var item) || item.ProductId != part.Product ||
                     item.ContainerId != location || item.Condition != InventoryCondition.New ||
-                    item.StateFlags != InventorySerializedItemStateFlags.None ||
+                    item.StateFlags != flags ||
                     item.UnitCost.MinorUnits != part.Cost || item.UnitCost.CurrencyCode != PrototypeCurrencyCode)
                     return false;
             }
@@ -240,17 +262,19 @@ namespace PCShopEmpire3D.Presentation.Interaction
             if (memory.IsFailure) return memory;
             var storage = AssemblyBuild.CaptureStorageSlotSnapshot();
             if (storage.IsFailure) return storage;
-            var history = AssemblyBuild.CaptureStorageAssemblyHistory();
+            var cooler = AssemblyBuild.CaptureProcessorCoolerSlotSnapshot();
+            if (cooler.IsFailure) return cooler;
+            var history = AssemblyBuild.CaptureProcessorCoolerAssemblyHistory();
             if (history.IsFailure) return history;
-            int length = sizeof(long) + 4 * sizeof(int) + board.Value.Length + socket.Value.Length +
-                         memory.Value.Length + storage.Value.Length + history.Value.Length;
+            int length = sizeof(long) + 5 * sizeof(int) + board.Value.Length + socket.Value.Length +
+                         memory.Value.Length + storage.Value.Length + cooler.Value.Length + history.Value.Length;
             if (length > SaveSnapshotCodec.MaximumSectionBytes)
                 return OperationResult<byte[]>.Fail(SaveFailures.LimitExceeded);
 
             var frame = new byte[length];
             BinaryPrimitives.WriteInt64LittleEndian(frame, Inventory.Revision);
             int offset = sizeof(long);
-            foreach (var projection in new[] { board.Value, socket.Value, memory.Value, storage.Value })
+            foreach (var projection in new[] { board.Value, socket.Value, memory.Value, storage.Value, cooler.Value })
             {
                 BinaryPrimitives.WriteInt32LittleEndian(frame.AsSpan(offset), projection.Length);
                 projection.CopyTo(frame, offset + sizeof(int));
@@ -305,11 +329,19 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     ? bench.RestoreMemorySlotSnapshot(inventory, board, socket, memory, remaining.ToArray())
                     : invalid;
 
-            if (section.Schema.Version != GarageAssemblyVersion || !TakeProjection(ref remaining, out var storage) ||
+            if (!TakeProjection(ref remaining, out var storage)) return invalid;
+            if (section.Schema.Version == 5)
+                return remaining.Length >= sizeof(int) &&
+                       BinaryPrimitives.ReadInt32LittleEndian(remaining) == AssemblyBuildAuthority.StorageHistoryVersion
+                    ? bench.RestoreStorageSlotSnapshot(inventory, board, socket, memory, storage, remaining.ToArray())
+                    : invalid;
+
+            if (section.Schema.Version != GarageAssemblyVersion || !TakeProjection(ref remaining, out var cooler) ||
                 remaining.Length < sizeof(int) ||
-                BinaryPrimitives.ReadInt32LittleEndian(remaining) != AssemblyBuildAuthority.StorageHistoryVersion)
+                BinaryPrimitives.ReadInt32LittleEndian(remaining) != AssemblyBuildAuthority.ProcessorCoolerHistoryVersion)
                 return invalid;
-            return bench.RestoreStorageSlotSnapshot(inventory, board, socket, memory, storage, remaining.ToArray());
+            return bench.RestoreProcessorCoolerSlotSnapshot(inventory, board, socket, memory, storage, cooler,
+                remaining.ToArray());
         }
 
         internal static OperationResult<GarageStockFlowSession> RestorePaidGarage(SaveSnapshot snapshot)

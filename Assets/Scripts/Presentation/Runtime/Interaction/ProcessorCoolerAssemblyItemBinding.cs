@@ -722,7 +722,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     Failure.FromCode("assembly-cooler.projection-invariant"));
         }
 
-        private void CaptureInitialLoosePose()
+        internal void CaptureInitialLoosePose()
         {
             if (_hasInitialLoosePose || physicalItem == null)
             {
