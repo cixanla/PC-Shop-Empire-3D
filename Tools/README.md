@@ -28,6 +28,12 @@ Araç ilk oynanış karesini bekler. W ve fareyi birlikte kullanarak mal kabule 
 
 Çıktılar `../TestResults/garage-window-*` altındaki yeni bir dizine gider. Kaydedilen PNG dosyaları yalnız oyun penceresini içerir. İşlem bilgileri, iki açılışın günlükleri ve başarıda `result.json` aynı dizinde bulunur. Bu rota gecikmeye ve fare hassasiyetine duyarlıdır. Başarısızlıkta son ekranı ve günlükleri inceleyin. Otomatik girişin hedefi kaçırması tek başına oyun hatası kanıtı sağlamaz.
 
+`--workbench` seçeneği, aynı satışı üçüncü bir uygulama işleminde açar. Oyuncu kutuların etrafından tezgâha yürür. Araç pencere görüntüsünden anakartı ve yuvayı bulur. Kartı takar, vidayı sıkar, sökmeyi dener, vidayı gevşetir ve kartı söker. Bu sırada kayıt alınmaz. İlk satış dosyasının özeti son işlemden sonra da aynı kalmalıdır.
+
+Bu ek deneme 1280 × 720 Türkçe arayüz ve varsayılan fare hassasiyeti için ayarlandı. Eylem yazılarının genişliğini ve aynı işlemde tekrarlanan yazıların görünen piksellerini karşılaştırır. Yazı tipi, arayüz ölçeği, çeviri veya malzeme değişikliklerinde görüntüleri inceleyip ölçüleri yeniden doğrulayın. Ekran denetimi oyun içindeki seri kimliği ve stok kontrollerini tamamlar.
+
+`python3 Tools/make-garage-guide.py <sonuç-dizini>` başarılı bir `--workbench` koşusundan yedi adımlık çevrimdışı `Garaj-Rehberi.html` dosyasını oluşturur. Araç, yedi PNG dosyasını yalnız kendi sonuç kaydındaki SHA-256 değerleriyle eşleştikten sonra sayfaya gömer. Mevcut bir rehberin üzerine yazmaz. Başlıktaki kısa kimlik, denemede kullanılan sunum derlemesinin özetidir.
+
 ## Checkpoint package verification
 
 `verify-checkpoint-package.sh`, yerel staging, USB `.incoming-*` ve atomik olarak adlandırılmış final milestone ağacını değiştirmeden denetler. Manifest, exact Git blob/path/size eşliği, dışarıdaki canonical evidence dizini, forbidden/cache/credential yolları, secret imzaları ve AppleDouble sidecar kapıları birlikte geçmeden başarı üretmez. Final ad üzerinde çalıştırıldığında aynı parent altındaki kalan `.incoming-*`, `._.incoming-*` ve exact final `._<package-name>` sidecar sayılarını sıfır zorlar; ilgisiz eski milestone sidecar'larına dokunmaz. Incoming ad üzerindeki ilk readback bu final-only residue kapısını bilinçli olarak atlar.

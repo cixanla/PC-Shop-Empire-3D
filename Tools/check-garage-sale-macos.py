@@ -5,6 +5,7 @@ import argparse
 import contextlib
 import hashlib
 import json
+import math
 from pathlib import Path
 import struct
 import subprocess
@@ -109,7 +110,56 @@ def player(executable, token, folder, phase):
             (folder / (phase + "-process.json")).write_text(json.dumps(receipt, indent=2))
 
 
-def drive(app, evidence):
+def bench_aim(frame, target):
+    """Aim from the current view, without reading the player's position or scene."""
+    with Image.open(frame) as image:
+        require(image.size == (1280, 776), "Tezgâh penceresi değişti")
+        pixels = image.load()
+        points = []
+        for x in range(260, 960, 2):
+            for y in range(282, 596, 2):
+                r, g, b = pixels[x, y][:3]
+                # The dark green PCB and the cyan strip below the mounting point.
+                if target == "board":
+                    match = r < 6 and 9 <= g < 16 and 8 <= b < 15 and g >= r + 4
+                else:
+                    match = g > 180 and r < 150 and b > 182
+                if match:
+                    points.append((x, y))
+    require(70 <= len(points) <= 900, "Anakart veya montaj noktası bulunamadı")
+    cx, cy = (sorted(axis)[len(points) // 2] for axis in zip(*points))
+    # Offset from the visible surface to the PCB center or from the strip to the socket.
+    dx, dy = (-20, -10) if target == "board" else (0, -62)
+    x = round(math.degrees(math.atan2(cx + dx - 640, 460)) / 0.024)
+    y = round(math.degrees(math.atan2(cy + dy - 416, 496)) / 0.024)
+    return max(-1900, min(1900, x)), max(-490, min(490, y))
+
+
+def check_bench_prompts(evidence):
+    """Compare visible prompts on the standard Turkish development HUD."""
+    # Bounding widths are calibrated to the 1280 × 720 game view. Also compare
+    # the glyph masks within this run to catch missing transitions or a lost key.
+    def prompt(name, width):
+        with Image.open(evidence / (name + ".png")) as image:
+            require(image.size == (1280, 776), "Tezgâh görüntüsü değişti")
+            pixels = image.load()
+            mask = {(x, y) for x in range(143, 1152) for y in range(711, 744)
+                    if min(pixels[x, y][:3]) > 178}
+        require(len(mask) > 1000, "Eylem metni yok " + name)
+        xs = [x for x, _ in mask]
+        require(abs(max(xs) - min(xs) + 1 - width) <= 4, "Beklenmeyen eylem " + name)
+        return mask
+
+    carrying = prompt("held", 460)
+    prompt("aligned", 365)
+    loose = prompt("seated", 379)
+    tight = prompt("secured", 393)
+    require(tight == prompt("locked", 393), "Vida sıkılıyken sökme engellenmedi")
+    require(loose == prompt("loosened", 379), "Vida gevşemedi")
+    require(carrying == prompt("detached", 460), "Anakart tekrar ele alınamadı")
+
+
+def drive(app, evidence, workbench=False):
     executable = app / "Contents" / "MacOS" / NAME
     assembly = app / "Contents/Resources/Data/Managed/PSE.Presentation.dll"
     require(executable.is_file() and assembly.is_file(), "Mac geliştirme uygulaması bulunamadı")
@@ -175,9 +225,42 @@ def drive(app, evidence):
         control("esc", 0, 0, 110)
         time.sleep(0.8)
         capture("review")
+    if workbench:
+        with player(executable, token, evidence, "workbench") as proc:
+            wait_for_view("garage")
+            # Walk around the cartons to the left end of the bench.
+            for key, ms in (("d", 600), ("w", 910), ("a", 987), ("w", 647)):
+                control(key, 0, 0, ms)
+                time.sleep(0.44)
+            for tilt in (495, 495, 455):
+                control("look", 0, tilt, 0)
+                time.sleep(0.44)
+            for target in ("board", "socket"):
+                for attempt in range(2):
+                    name = target + str(attempt)
+                    capture(name)
+                    x, y = bench_aim(evidence / (name + ".png"), target)
+                    if abs(x) + abs(y) > 15:
+                        control("look", x, y, 0)
+                    time.sleep(0.44)
+                if target == "board":
+                    control("e", 0, 0, 90)
+                    time.sleep(0.44)
+                    capture("held")
+            for key, name in (("click", "aligned"), ("g", "seated"),
+                              ("click", "secured"), ("e", "locked"),
+                              ("click", "loosened"), ("e", "detached")):
+                if key == "click":
+                    control("click")
+                else:
+                    control(key, 0, 0, 95)
+                time.sleep(0.44)
+                capture(name)
+            check_bench_prompts(evidence)
     require(list(slot.glob("*.pse-save")) == files and validate_save(files[0]) == fingerprint,
             "Yükleme kaydı değiştirdi")
     result = dict(human=False, input="macOS keyboard and mouse events", sections=SLOT_SECTIONS,
+                  bench_prompts_checked=workbench,
                   save_sha256=fingerprint, save_bytes=files[0].stat().st_size,
                   presentation_sha256=hashlib.sha256(player_data).hexdigest(),
                   screenshots={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -189,10 +272,11 @@ def drive(app, evidence):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Mac garaj satış rotası (1280 × 720, Retina 2x)")
     parser.add_argument("--app", type=Path, default=ROOT.parent / "Builds/Local/macOS" / (NAME + ".app"))
+    parser.add_argument("--workbench", action="store_true", help="Yüklemeden sonra anakartı tak, sık, gevşet ve sök")
     options = parser.parse_args()
     require(sys.platform == "darwin", "Bu araç macOS gerektirir")
     output = ROOT.parent / "TestResults"
     output.mkdir(exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="garage-window-", dir=output))
     print(directory, flush=True)
-    drive(options.app.resolve(), directory)
+    drive(options.app.resolve(), directory, options.workbench)

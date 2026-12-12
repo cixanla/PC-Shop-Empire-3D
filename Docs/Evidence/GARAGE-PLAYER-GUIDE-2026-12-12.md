@@ -106,3 +106,44 @@ python3 Tools/check-garage-sale-macos.py --app "../Builds/Local/Garage-0dfd456/P
 Bu kaydın ayrı bir geçici kopyasında başlangıçtan tezgâha yüründü. İlk denemelerde kutu yolu kapattı veya nişangâh parçayı kaçırdı. Doğru yol ve görüntüden yön düzeltmesiyle E, sol tık ve G girişleri anakartı tezgâhtan alıp kasaya oturttu. Vida gevşek durumuna geçildi. Montaj kaydedilmedi. İki yazının ters göründüğü ve anakartın aşağı bakışta masa kenarının gerisinde kaldığı görüldü.
 
 Otomatik pencere girişleri insan kabulü sağlamaz. Fiziksel kumanda, temiz ThinkPad IL2CPP/D3D11 ve kimliği doğrulanmış USB kontrol noktası açık.
+
+## Anakartı tutma, takma ve sökme
+
+Teknik sürüm `19d741d5f3ae8c4a60b5ee53137e6af179d594ae`. Testlerdeki kaynak dosyası listesinin SHA-256 değeri `998b82151113e5b0c30f0c06db7d072ecef82346649b0a4efa362e5afe118b4d`. Beş PlayMode grubunun tam test adları ile hedefli ve tam test kümeleri karşılaştırıldı. Kullanıcının ProBuilder ayarı yerel kaldı. Testler sırasında kaynak değişmedi.
+
+| Koşu | Geçen | XML SHA-256 |
+| --- | ---: | --- |
+| hud-edit | 30 | `9be700cb77706c64ff7d6bfbcdcbc38f9ccd93001182611d0d38089cebf87f34` |
+| hud-play | 22 | `b6e1eb4681116a249da5e26455e0d4878e4ce14ffd902931fbe21cadee003e45` |
+| full-edit | 1046 | `9619ddcd8dafc8e53c711330b215261aff598cb83c8ff20062525563392b3cfe` |
+| play-group-1 | 33 | `cfa37f4b60385618f1b3ff88c7b26616545611d4d61265c24ff612b632c5adb3` |
+| play-group-2 | 43 | `86b03b1b66c28bfa65ec4bd48f98a8dfa1c1daa99b497778fac00a237fe2acd3` |
+| play-group-3 | 40 | `8fc059cbeb2d1f37237f072a226e00d83f9ad4e8a428af985bed77b354c2aecd` |
+| play-group-4 | 42 | `5aa2ce7cfe068bc9599122bdbebb20dbde4809ca04e1855e667572f8f98086f0` |
+| play-group-5 | 41 | `e1150a83485633fd5137c6ebe7ea18cff4a9bdd91b85dc2e0457014581736822` |
+
+- Unity 6000.3.21f1 için yukarıdaki test komutları kullanıldı. 30 EditMode ve 22 PlayMode hedefli test tam kümelerin içindedir. İki pano için yön ve renk, eldivenlerin karta göre konumu, tezgâh ve vidalama durumları kontrol edildi. Montajla ilgili üç ek hedef `KeyboardMouseSeatsDetachesAndRecoversSameMotherboardIdentity`, `KeyboardMouseFastenerGatesPhysicsAndConsumesOneSameFrameAction` ve `KeyboardMouseMovesExactReservedMotherboardIntoBuildKit`.
+- Mac uygulamasında bir satış, iki yükleme ve iki kez anakart alımı geçti. Her defasında tek kasada 549,99 €, 10 parça ve tamamlanmış müşteri görüldü. Ayrı geçici kopyalarda tuşla ve fareyle kayıt, satış öncesi engel, kurtarılan kayıt koruması ve yeni garaj işlemleri geçti. Okunabilirlik kontrolünde üç görüntüde de parlama eşiğini aşan piksel yoktu.
+- [Repository Guard](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48938104743) ve [Portable Domain Tests](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48938104741) başarılı. Mac, Ubuntu ve GitHub Windows işçisinde 616 test geçti ve 202 kaynak dosyasının özetleri eşleşti. [Şifreli yedek](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/releases/tag/source-20261212T054944Z-4a61e571c3) 1.481 dosya ile 53 Git referansı içeriyor.
+- `PC-Shop-Empire-3D-macOS-19d741d.zip` yerel Mac paketinin SHA-256 değeri `f360cf8d7612db6e555749ec0391dec67304c949ff72a81e2755fd6952411632`. İki mimari, imza bütünlüğü, arşiv açma, uygulama ve rehber dosya eşliği doğrulandı. Yedi görüntü uygulama pencerelerinden değişmeden alındı. WebKit üzerinde 1390 ve 390 piksel genişliklerinde ileri, geri, klavye, bölüm seçimi ve büyütme çalıştı. Brave ile ilk otomatik açılış süre sınırına ulaştı.
+
+### Kayıt ve tezgâh rotası
+
+```bash
+python3 Tools/check-garage-sale-macos.py --workbench --app "../Builds/Local/Garage-19d741d/Prototip/PC Shop Empire 3D.app"
+```
+
+Paketlenmiş uygulamada ilk satış rotası ayrı çalıştırıldı. Geçici kayıt kopyasıyla yapılan tezgâh denemesinde kart elde, kasada, sıkılı, gevşetilmiş ve sökülmüş olarak görüntülendi. Sonra yukarıdaki birleşik komutla baştan satış, yeniden açılış ve tezgâh denemesi üç ayrı işlemde tamamlandı. Test yuvası dışında başlangıç durumu değiştirilmedi. Tuş ve fare olayları işletim sisteminden verildi. Girişlerin hedefi pencerenin görüntüsünden hesaplandı. Bu bir otomatik testtir.
+
+Araç `garage-window-6qpc1fry` altında 49 görüntüyü ve her açılışın günlüklerini üretti. Tüm görüntü özetleri bağımsız olarak yeniden hesaplandı. Türkçe eylem metinlerinin görünür genişliği ve eşleşmesi kontrol edildi. Yedi görüntü sırayla yanlış bir eylem görüntüsüyle değiştirildiğinde araç yedi hatayı da yakaladı. Bu deneme görüntülerin kopyalarında yapıldı. Yazı tanıma denemesi süre sınırını geçtiği için kabul kanıtına alınmadı.
+
+| Kontrol | SHA-256 |
+| --- | --- |
+| Paket satışı ve yeniden açılış | `1d7be29e06c8325990727044f5da9701fcf922086dedd092437f572e7aac687c` |
+| Birleşik rota boyunca değişmeyen satış kaydı | `192096412031f477c4ab91d01a8cc8863d1bbb29afdde6d888083211f6ad2347` |
+| Kartın iki el arasında tutulması | `e2049ee1af0cf5f8a438ab83d5df0ad4a14d3561839765dd80bc01d96f74be21` |
+| Kasaya oturmuş anakart | `86029ddf4f913e1d49c104c07beef89f59282acb03d3e6a8fcc5299e5e52f01c` |
+| Sıkılı vidada sökme engeli | `34f4abb86d4dbcfe38120c7d2dd762ddf461de9af493d8d8aad0f19cc03c8c1c` |
+| Gevşetme ve sökme sonrası eldeki anakart | `05557270bbaa0d89810b5d105740222542635e02e67276bff645e762ded6e9fe` |
+
+Mevcut kayıt noktası ilk satıştır. Montajın kaydedilmesi, oyuncunun serbestçe bıraktığı parçalar ve özel siparişler bunun dışındadır. İnsan, fiziksel kumanda, temiz ThinkPad ve doğrulanmış USB kabulü açık.

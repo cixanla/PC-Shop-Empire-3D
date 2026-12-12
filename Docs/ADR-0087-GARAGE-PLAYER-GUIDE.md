@@ -25,6 +25,14 @@ Oyuncunun önünde bir parça kutusu var. Gelen ürün farklı bir kolide, başl
 - Kasa panosu ödeme alındıktan sonra tamamlanan satışı gösterir. Önceki rezervasyon yazısı ekranda kalmaz. Garajdaki ışık parlamasının üst sınırı 4’tür.
 - [Paketlenmiş uygulama ve giriş kanıtı](Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md).
 
+## Satış kaydından sonra montajı deneme
+
+Oyunu yeniden açtığında montaj masasına ulaşmak için kutuların sağından dolaş. Açık bilgisayar kasasının solundaki anakarta bakıp E ile al. Kartı eldivenlerin arasında görmelisin. Kasaya bakıp sol tıkla hizala, yeşil önizlemeyi görünce G ile oturt. Gevşek vidayı sol tıkla sık. Vidayı gevşetmeden kartı sökemezsin. Gevşetmek için tekrar sol tıkla ve kartı almak için E kullan.
+
+İlk satış kaydı bu montajı henüz içermiyor. Denemeden önce satışını kaydet. Tekrar açtığında son kayıtlı satışa dönersin.
+
+Anakartın taşıma pozu yalnız bu parçaya özeldir. Ortak taşıma noktası, kasa yuvası ve çarpışma geometrisi aynı kalır. İki el, soketi açıkta bırakacak biçimde kartın kenarlarına yaklaşır. Vida ve montaj panoları tezgâhın önünden okunur. Aydınlık vida plakasında koyu, önizlemede açık yazı kullanılır.
+
 ## Görünürlük ve kayıt
 
 - Akışın durumu mevcut sipariş, müşteri, sepet ve makbuzdan okunur. Durum metni, kamera yönü veya hedef konumu işlem başlatmaz. Montaj sırasında mevcut özel komutlar önceliklidir.

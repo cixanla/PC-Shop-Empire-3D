@@ -6,6 +6,8 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Fixed
 
+- Anakart aşağı bakarken tezgâhın ardında kaybolmuyor. İki el kartın kenarlarında kalıyor. Vida durumu ve montaj listesi düz yönde görünüyor. [Tezgâh denemesi](Docs/Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md).
+
 - Ödeme sonrasında kasa panosu artık satışın tamamlandığını bildiriyor. Garajdaki yoğun ışık parlaması azaltıldı.
 
 - Özel PC teslim noktası, oyuncunun elinde paket yokken kolinin E tuşunu tüketmiyor. [Oyun ve kayıt testleri](Docs/Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md).

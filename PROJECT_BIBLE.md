@@ -17,6 +17,12 @@ Sıradaki iş, yatay mesafe ve kameraya göre yön fiziksel satış boyunca gün
 
 [İlk satış rotası](Docs/Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) ile `b620806` sürümünde mal kabul, sabit elde taşıma, dar rafa yerleştirme, müşteri kararı, tahsilat ve yeniden açılış tek rotada doğrulandı. `0dfd456` sürümünde eldivenler ve kasa panosu yenilendi. Paketlenmiş oyunda ilk satış kaydı açıldıktan sonra tezgâhtaki anakart kasaya takılabildi. İnsan oynanışı ve Windows kabulü açık.
 
+### 12 Aralık 2026 · Satıştan tezgâha
+
+`19d741d` sürümünde paketlenmiş Mac uygulaması, ilk satış kaydını açıp kalan anakartı tutma, oturtma, sıkma ve sökme adımlarından geçti. Sıkılı vidada sökme engellendi. Tek satış dosyası değişmeden kaldı. [Doğrulama sonuçları](Docs/Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) ve [oyuncu adımları](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md) ayrı tutulur.
+
+Serbest montajı ilk satış kaydına taşıma henüz uygulanmadı. Açılışta montaj kimliği ve işlem geçmişi ile konumun birlikte kurulması gerekir. [Güncel devam kaydı](Docs/ProjectBible/10_DEVAM_CHECKPOINT.md).
+
 ## Issue #159 — İşlemci yuvasının kaydı
 
 Kasa artık oturtulmuş, mandalla sabitlenmiş ve sökülmüş işlemciyi gerçek kayıt dosyasından aynı seri parçayla yükleyebiliyor. Yüklenen soket, iş fişinin stok hareketleri ve anakartın işlem geçmişiyle birlikte doğrulanıyor. [İşlemci kaydı ve doğrulama](Docs/ADR-0084-PROCESSOR-SOCKET-RESTORE.md).

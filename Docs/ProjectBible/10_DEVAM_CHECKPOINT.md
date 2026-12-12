@@ -1,10 +1,26 @@
 # PC Shop Empire 3D — Devam ve Kullanım Güvenliği Checkpoint'i
 
-**Tarih:** 11 Aralık 2026<br>
-**Durum:** Issue #143 Inventory kapanış temeli uygulanıyor; üst katmanlar, tahsilat ve save/load açık. Issue #141 Mac kanıtı önceki source için geçerli; Windows, insan girdisi ve USB kapıları ayrı bekliyor<br>
-**Authoritative kaynak:** GitHub `cixanla/PC-Shop-Empire-3D` (11 Aralık canlı kontrolünde public); tek yazma hattı Mac `Game`; branch `codex/issue143-custom-pc-settlement`; parent draft PR #140, Epic #10 ve Steam 1.0 Goal açık. Tam [Goal](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) sözleşmesi depoda bulunur.
+**12 Aralık 2026 · [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) · [Taslak PR #163](https://github.com/cixanla/PC-Shop-Empire-3D/pull/163)**
 
-## En yeni teknik checkpoint — Issue #143 / Epic #10
+Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-purchases` dalıdır. Bu dal `codex/issue159-processor-save` tabanına bağlıdır. [Steam 1.0 hedefi](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) geçerlidir.
+
+## İlk satıştan kayıtlı garaja dönüş
+
+Teknik sürüm `19d741d5f3ae8c4a60b5ee53137e6af179d594ae`. Hedefli 30 EditMode ve 22 PlayMode, tam 1.046 EditMode ve 199 PlayMode testi geçti. Yerel Mac geliştirme paketinde mal kabulden tahsilata yüründü. Yeniden açılan satışta kalan anakart elde tutuldu, kasaya oturtuldu ve vidası sıkıldı. Sıkılıyken sökme reddedildi. Gevşetildiğinde aynı kart alınabildi. [Kanıt ve açık kabuller](../Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md).
+
+- İlk satıştan sonra müşteri çıkmış ve on montaj parçası ilk konumunda olmalıdır. Tek tahsilat ve on seri parça korunur. Yeniden başlatma veya montaj denemesi yeni bir ödeme oluşturmaz.
+- İnsan oynanışı, fiziksel kumanda, temiz ThinkPad üzerinde Windows IL2CPP/D3D11 ve doğrulanmış USB kontrol noktası açık. Uzak Windows test işçisi 616 taşınabilir test çalıştırdı. ProBuilder kullanıcı ayarını ve yerel test çıktılarını koruyun.
+
+## Sonraki kayıt genişletmesi
+
+Anakartın serbest montajını diske almak için kaydın ilk satış korumasını tümden kaldırmayın. İlk iki senaryo iş emri olmadan gevşek ve sıkılı anakarttır. Bunlar henüz teslim edilen pakete dahil değil.
+
+1. `GarageSaveSlotTests` içinde satış, montaj, kayıt ve iki yükleme deneyin. Bir ürün, bir seri ve tek tahsilat kalmalı. Dokuz diğer parça yerinde, oyuncunun elleri boş olmalı.
+2. `GarageStockFlowSession.Save.cs` ve `AssemblyBuildAuthority.MotherboardSave.cs` içinde durum ve işlem geçmişini birlikte doğrulayın. Eski on iki bölümlü kayıtlar hâlâ açılmalı. Eksik geçmiş, çift seri, tutarsız revizyon ve yanlış konum mevcut sağlam dosyayı değiştirmemeli.
+3. `GarageStockFlowRuntime.Save.cs` yalnız yerdeki nesneleri izler. Montajdaki anakartı ayrıca sayın. Var olan tek `MotherboardBinding.PhysicalItem` üzerinden fiziksel konumu ve vida durumunu eşleyin. Başlangıç ve kiosk kontrollerini güncelleyin. Kayıt yüklerken yeni montaj komutu veya yeni envanter nesnesi üretmeyin.
+4. İki gerçek yüklemede sıkılıyken sökme engelini ve gevşetme sonrası aynı kartı ele almayı sınayın. O zamana kadar oyuncu arayüzünde montajın kaydedilemediğini göstermeye devam edin.
+
+## Önceki teknik checkpoint — Issue #143 / Epic #10
 
 - Inventory kapanış planı, terminal geçmiş ve kimlik yeniden kullanım koruması: 20 yeni senaryo, portable 456/456, tam Unity EditMode 842/842. [Ayrıntı ve sınırlar](../Evidence/INVENTORY-TERMINAL-CONSUMPTION-2026-12-11.md).
 - API henüz gameplay'e bağlı değil; Assembly/Orders/Quality/Fulfillment tarihçesi ve mevcut ledger tahsilatı sıradaki zorunlu entegrasyondur. Save/load uygulanmadı.

@@ -140,3 +140,5 @@ Mac ana görevi iki yamayı birlikte aldı. Hedefli 40 Unity testi ve 595 taşı
 `b620806` için 1.472 kaynak dosyası ve 53 Git referansı şifreli yedekten doğrulandı. [İlk satış rotası](Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) Mac girişlerinin, GitHub kontrollerinin ve yedek sürümünün kanıtını içerir.
 
 `0dfd456` için 1.479 kaynak dosyası ve 53 Git referansı şifreli yedekten doğrulandı. [Mac kontrol aracı](../Tools/README.md) pencere girişlerini yerelde yeniden oynatır. Uygulama paketi ve geçici oyuncu kayıtları kaynak yedeğine dahil değildir.
+
+`19d741d` için şifreli yedekten 1.481 dosya ve 53 Git referansı doğrulandı. [Mac uygulaması ve tezgâh denemesi](Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) altında kaynak sürümü, kayıt, paket ve test özetleri bulunur. GitHub Windows işçisi yalnız taşınabilir oyun mantığını çalıştırdı.

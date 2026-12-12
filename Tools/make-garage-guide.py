@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Assemble an offline player guide from one verified Mac window route."""
+
+import argparse
+from base64 import b64encode
+import hashlib
+import html
+import json
+from pathlib import Path
+import re
+
+
+def build_guide(directory):
+    receipt = json.loads((directory / "result.json").read_text())
+    if not receipt.get("bench_prompts_checked"):
+        raise ValueError("Rehber için --workbench ile tamamlanmış bir deneme gerekiyor.")
+    source = receipt["presentation_sha256"]
+    if not re.fullmatch(r"[a-f0-9]{64}", source):
+        raise ValueError("Uygulama özeti geçersiz.")
+    template = Path(__file__).with_name("garage-guide.template.html").read_text()
+
+    def embed(match):
+        key = match.group(1)
+        if key == "version":
+            return html.escape(source[:10])
+        filename = key + ".png"
+        image = (directory / filename).read_bytes()
+        if (not image.startswith(b"\x89PNG\r\n\x1a\n") or
+                hashlib.sha256(image).hexdigest() != receipt["screenshots"][filename]):
+            raise ValueError("Görüntü doğrulanamadı " + filename)
+        return "data:image/png;base64," + b64encode(image).decode("ascii")
+
+    return re.sub(r"@@([a-z0-9]+)@@", embed, template)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Mac prototipi için çevrimdışı oyuncu rehberi")
+    parser.add_argument("directory", type=Path, help="--workbench denemesinin sonuç dizini")
+    folder = parser.parse_args().directory
+    content = build_guide(folder)
+    target = folder / "Garaj-Rehberi.html"
+    with target.open("x", encoding="utf-8") as output:
+        output.write(content)
+    print(target)

@@ -1,5 +1,7 @@
 # PC Shop Empire 3D – Yaşayan Proje Hafızası
 
+[12 Aralık 2026 tarihli geliştirme durumu ve kayıt sınırları](10_DEVAM_CHECKPOINT.md) · [Ana proje belgesi](../../PROJECT_BIBLE.md)
+
 **Sürüm:** 1.0 — üç Codex görevi tek ana görev ve merkezî konuşma arşivinde birleştirildi<br>
 **Son güncelleme:** 24 Ağustos 2026<br>
 **Kural:** Bu dosya karar ID'lerinin yaşayan özetidir. Üç görevin birleşik uygulanabilir bağlamı [`11_BIRLESIK_CODEX_PROJE_HAFIZASI.md`](11_BIRLESIK_CODEX_PROJE_HAFIZASI.md), tam kullanıcı/Codex konuşmaları ise [`Docs/CodexHistory`](../CodexHistory/README.md) altında korunur. Onaylanmış bilgi tekrar sorulmaz; değişiklik olursa eski karar silinmez, yerine tarihli bir değişiklik kaydı eklenir.

@@ -12,7 +12,9 @@ Issue #155 ile gerçek dosyadan iş fişine bağlı montaj kiti geri getiriliyor
 
 [Kayıt ve uygulama kanıtı](Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md) ile `bdbfe77` doğrulandı. macOS üzerinde ayrı kayıt yuvasında Esc ve F5 dosyayı yeniledi, önceki kopya korundu. Oyuncu ekranında artık sıradaki iş, konum ve mesafe gösteriliyor. Yeni garaj ve korunan önceki kopya için [oyuncu yönlendirmesi](ADR-0087-GARAGE-PLAYER-GUIDE.md) belgesini kullan.
 
-[İlk satış rotası](Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) ile `b620806` sürümünde 1.046 EditMode ve 199 PlayMode testi doğrulandı. Normal başlangıçtan klavye ve fareyle yürüyerek mal kabulden kasaya gidildi. Satış kaydedildi ve yeni uygulama işleminde açıldı. Mac pencere girişleri otomatikti. `0dfd456` ile kasa panosu, eldivenler ve parlama düzeltildi. 1.046 EditMode ve 199 PlayMode testi tekrar geçti. [Paket denemesi](../Tools/README.md) sonrasında aynı kayıttan anakart alınıp kasaya oturtuldu. Tezgâhtaki iki metnin yönü ve eldeki anakartın görünürlüğü düzeltilmeli.
+[İlk satış rotası](Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) ile `b620806` sürümünde 1.046 EditMode ve 199 PlayMode testi doğrulandı. Normal başlangıçtan klavye ve fareyle yürüyerek mal kabulden kasaya gidildi. Satış kaydedildi ve yeni uygulama işleminde açıldı. Mac pencere girişleri otomatikti. `0dfd456` ile kasa panosu, eldivenler ve parlama düzeltildi. 1.046 EditMode ve 199 PlayMode testi tekrar geçti. [Paket denemesi](../Tools/README.md) sonrasında aynı kayıttan anakart alınıp kasaya oturtuldu. Tezgâhtaki ters metinler ve eldeki anakartın görünürlüğü `19d741d` ile düzeltildi.
+
+Güncel Mac paketinde birinci açılışta satın alma ve tahsilat, ikinci açılışta kayıtlı satış, üçüncüde anakart takma ve sökme doğrulandı. Testte `python3 Tools/check-garage-sale-macos.py --workbench` kullanılır. Montaj sonucu bu satış dosyasına yazılmaz. Sonraki çalışma için [kayıt uyumluluğu ve dünya kontrollerini](ProjectBible/10_DEVAM_CHECKPOINT.md) inceleyin.
 
 ## 1. Önce okuyun
 
