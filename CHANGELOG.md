@@ -6,6 +6,8 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- Yarım montajda soketteki seri işlemci, mandal ve anakartla olan işlem bağlantıları kayıttan geri yükleniyor. [İşlemci yuvası](Docs/ADR-0084-PROCESSOR-SOCKET-RESTORE.md).
+
 - Kasadaki anakartın seri numarası, vida durumu ve işlem geçmişi diskten yüklenebiliyor. Yükleme, iş fişindeki stok hareketlerinin tamamını karşılaştırıyor. [Anakart kaydı](Docs/ADR-0083-MOTHERBOARD-ASSEMBLY-RESTORE.md).
 
 - #155 ile yarım montajda parçaların stok hareketi sırasına göre kayıt bölümü eklendi. Yükleyici eldeki, kit yuvasındaki ve montaja teslim edilmiş parçaları orijinal seri numarası ve iş fişiyle geri getirir. Aynı tezgâhta ikinci bir iş başladığında tahsil edilmiş ilk işin geçmişi korunur. [Uygulama](https://github.com/cixanla/PC-Shop-Empire-3D/pull/156).

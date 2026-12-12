@@ -5,9 +5,13 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 570 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 580 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
 
-## Güncel geliştirme — Issue #157 kasadaki anakartın kaydı
+## Issue #159 — İşlemci yuvasının kaydı
+
+Kasa artık oturtulmuş, mandalla sabitlenmiş ve sökülmüş işlemciyi gerçek kayıt dosyasından aynı seri parçayla yükleyebiliyor. Yüklenen soket, iş fişinin stok hareketleri ve anakartın işlem geçmişiyle birlikte doğrulanıyor. [İşlemci kaydı ve doğrulama](Docs/ADR-0084-PROCESSOR-SOCKET-RESTORE.md).
+
+## Issue #157 — Kasadaki anakartın kaydı
 
 Altı montaj anı gerçek kayıt dosyasıyla sınandı. Eski bir takma veya sökme isteği yüklendiğinde aynı işlem makbuzunu döndürüyor. İş fişine ayrılmış parçanın stok hareketiyle uyuşmayan montaj geçmişi reddediliyor. Oyuncu menüsünden tüm garajın yüklenmesi ayrı bir entegrasyon adımı. [Kayıt kararı ve test kapsamı](Docs/ADR-0083-MOTHERBOARD-ASSEMBLY-RESTORE.md).
 

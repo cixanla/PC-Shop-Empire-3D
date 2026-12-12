@@ -353,12 +353,12 @@ namespace PCShopEmpire3D.Inventory
             return revisions;
         }
 
-        internal IEnumerable<InventorySerializedReservationWorkOrderBuildKitRegistration> LiveMotherboardKitRegistrations()
+        internal IEnumerable<InventorySerializedReservationWorkOrderBuildKitRegistration> LiveMotherboardAndProcessorKitRegistrations()
         {
             foreach (var registration in _serializedReservationWorkOrderBuildKitsByOperation.Values)
             {
                 var pickup = registration.PickupReceipt;
-                if (pickup.ComponentKind == PcComponentKind.Motherboard &&
+                if ((pickup.ComponentKind == PcComponentKind.Motherboard || pickup.ComponentKind == PcComponentKind.Processor) &&
                     !_workOrderConsumptionsByClaim.ContainsKey(pickup.Allocation.ClaimId))
                     yield return registration;
             }

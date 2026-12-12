@@ -13,6 +13,39 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
     public sealed partial class CustomPcBuildKitAuthorityTests
     {
         [Test]
+        public void RestoredProcessorRequiresEveryReservedSocketTransferIncludingRemoval()
+        {
+            var session = CreateIssuedSession(out var order);
+            StageAllTenBuildKitComponents(session, order);
+            PrepareSecuredMotherboardForProcessorAssembly(session, out var attach, out var secure);
+            Assert.That(session.PickupStagedProcessorForAssembly().IsSuccess, Is.True);
+            var build = session.AssemblyBuild;
+            var beforeBoard = build.CaptureMotherboardSnapshot().Value;
+            var beforeCpu = build.CaptureProcessorSocketSnapshot().Value;
+            var beforeHistory = build.CaptureProcessorAssemblyHistory().Value;
+            var seat = StableId<AssemblyOperationIdScope>.Parse("order.save.cpu-seat");
+            var remove = StableId<AssemblyOperationIdScope>.Parse("order.save.cpu-remove");
+            Assert.That(session.SeatProcessor(seat, attach, secure, build.Revision).IsSuccess, Is.True);
+            Assert.That(session.RemoveProcessor(remove, seat, build.Revision).IsSuccess, Is.True);
+            var savedStock = session.Inventory.CaptureSnapshot().Value;
+            var stock = InventoryAuthority.RestoreSnapshot(session.Catalog, savedStock).Value;
+            Assert.That(build.RestoreProcessorSocketSnapshot(stock, beforeBoard, beforeCpu, beforeHistory).IsFailure, Is.True);
+            Assert.That(build.RestoreMotherboardSnapshot(stock, beforeBoard, null).IsFailure, Is.True);
+
+            var restored = build.RestoreProcessorSocketSnapshot(stock, build.CaptureMotherboardSnapshot().Value,
+                build.CaptureProcessorSocketSnapshot().Value, build.CaptureProcessorAssemblyHistory().Value);
+            Assert.That(restored.IsSuccess, Is.True, restored.Error.Code);
+            var cpu = order.Lines.Single(line => line.ComponentKind == PcComponentKind.Processor).ItemId;
+            Assert.That(restored.Value.RemoveProcessor(remove, cpu, build.ProcessorSlotId, seat, build.Revision - 1).IsSuccess, Is.True);
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(savedStock.CopyBytes()));
+            Assert.That(restored.Value.SeatProcessor(StableId<AssemblyOperationIdScope>.Parse("order.save.cpu-next"),
+                cpu, build.ProcessorSlotId, attach, secure, build.Revision).IsSuccess, Is.True);
+            Assert.That(stock.TryGetSerializedItem(cpu, out var moved), Is.True);
+            Assert.That(moved.ContainerId, Is.EqualTo(build.ProcessorSocketContainerId));
+            Assert.That(stock.ValidateInvariants().IsSuccess, Is.True);
+        }
+
+        [Test]
         public void SecuredMotherboardAllowsCanonicalProcessorSocketRetentionRoundTrip()
         {
             GarageStockFlowSession session = CreateIssuedSession(

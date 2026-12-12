@@ -178,6 +178,18 @@ def publish_validation_signal(gh):
         "--body", json.dumps(signal, separators=(",", ":")))
 
 
+def verified_portable_results(receipt_path, trx_path, head):
+    receipt = json.loads(receipt_path.read_bytes())
+    report = ET.parse(trx_path)
+    counters = report.find(".//{*}Counters")
+    results = report.findall(".//{*}UnitTestResult")
+    if (receipt["source_commit"] != head or counters is None or not results
+            or any(int(counters.get(name, -1)) != len(results) for name in ("total", "executed", "passed"))
+            or any(row.get("outcome") != "Passed" for row in results)):
+        raise RuntimeError("Bulut sürümü veya taşınabilir test sonuçları doğrulanamadı.")
+    return receipt, len(results)
+
+
 def receive_cloud_proposals(gh):
     inbox = SUPPORT / "cloud-inbox"
     inbox.mkdir(exist_ok=True)
@@ -188,13 +200,16 @@ def receive_cloud_proposals(gh):
         for artifact in page["artifacts"]:
             pending = re.fullmatch(r"pending-(?:drill-|offline-)([a-f0-9]{64})", artifact["name"])
             patch = re.fullmatch(r"(return|generated|draft)-(?:drill-|offline-)([a-f0-9]{40})", artifact["name"])
-            if artifact["expired"] or not (pending or patch):
+            baseline = re.fullmatch(r"(?:drill-|offline-)([a-f0-9]{40})", artifact["name"])
+            if artifact["expired"] or not (pending or patch or baseline):
                 continue
-            tested = pending is not None or patch.group(1) != "draft"
-            if pending:
+            if baseline:
+                names = {"source-receipt.json", "results/portable-domain.trx"}
+            elif pending:
                 names = {"pending-manifest.json", "pending-domain/source-receipt.json", "pending-domain/results/portable-domain.trx"}
             else:
                 head = patch.group(2)
+                tested = patch.group(1) != "draft"
                 names = ({"base.txt", "candidate.patch", "source-receipt.json", "portable-domain.trx", "SHA256SUMS"}
                          if tested else {"base.txt", "candidate.patch", "receipt.json"})
             artifact_id = int(artifact["id"])
@@ -222,19 +237,27 @@ def receive_cloud_proposals(gh):
                     for name in names:
                         (stage / name).parent.mkdir(parents=True, exist_ok=True)
                         (stage / name).write_bytes(archive.read(name))
+                if baseline:
+                    head = baseline.group(1)
+                    _, passed = verified_portable_results(stage / "source-receipt.json", stage / "results/portable-domain.trx", head)
+                    result = {"artifact": artifact_id, "run": run_id, "base": head, "passed": passed,
+                              "archive_digest": artifact["digest"], "kind": "baseline"}
+                    (stage / "readback.json").write_text(json.dumps(result, indent=2))
+                    os.rename(stage, destination)
+                    print("Bulutun oyun sürümü için test sonuçları alındı", json.dumps(result), flush=True)
+                    continue
                 if pending:
                     manifest_path = stage / "pending-manifest.json"
                     record = json.loads(manifest_path.read_bytes())
-                    receipt = json.loads((stage / "pending-domain/source-receipt.json").read_bytes())
-                    counts = ET.parse(stage / "pending-domain/results/portable-domain.trx").find(".//{*}Counters").attrib
-                    if (sha(manifest_path) != pending.group(1) or receipt["source_commit"] != record["head"] or
-                            not int(counts["total"]) == int(counts["passed"]) == int(counts["executed"]) > 0):
+                    if sha(manifest_path) != pending.group(1):
                         raise RuntimeError("Bekleyen oyun kaynağının bulut test sonucu doğrulanamadı.")
+                    receipt, passed = verified_portable_results(stage / "pending-domain/source-receipt.json",
+                        stage / "pending-domain/results/portable-domain.trx", record["head"])
                     for name, digest in record["files"].items():
                         if name in receipt["source_sha256"] and receipt["source_sha256"][name] != digest:
                             raise RuntimeError("Test edilen dosyanın içeriği Mac sürümünden farklı.")
                     result = {"artifact": artifact_id, "run": run_id, "base": record["head"],
-                              "domain_overlay": pending.group(1), "passed": int(counts["passed"]),
+                              "domain_overlay": pending.group(1), "passed": passed,
                               "archive_digest": artifact["digest"]}
                     (stage / "readback.json").write_text(json.dumps(result, indent=2))
                     os.rename(stage, destination)
@@ -250,12 +273,8 @@ def receive_cloud_proposals(gh):
                     expected = sorted(value + "  " + name for name, value in hashes.items())
                     if sorted((stage / "SHA256SUMS").read_text().splitlines()) != expected:
                         raise RuntimeError("Bulut çıktılarının içerik doğrulaması başarısız.")
-                    receipt = json.loads((stage / "source-receipt.json").read_text())
-                    counts = ET.parse(stage / "portable-domain.trx").find(".//{*}Counters").attrib
-                    if (receipt["source_commit"] != head or not
-                            (int(counts["total"]) == int(counts["passed"]) == int(counts["executed"]) > 0)):
-                        raise RuntimeError("Bulut sürümü veya test sonucu doğrulanamadı.")
-                    result["passed"] = int(counts["passed"])
+                    _, result["passed"] = verified_portable_results(stage / "source-receipt.json",
+                                                                     stage / "portable-domain.trx", head)
                 else:
                     draft = json.loads((stage / "receipt.json").read_text())
                     if draft["base"] != head or draft["patch_sha256"] != digest or draft["compiled"] is not False:
