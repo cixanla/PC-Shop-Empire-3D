@@ -10,7 +10,7 @@ namespace PCShopEmpire3D.Retail
     /// preflight runs before Inventory mutation; a failed Inventory command leaves Retail
     /// untouched. Successful commands advance each participating authority exactly once.
     /// </summary>
-    public sealed class RetailBasketAuthority
+    public sealed partial class RetailBasketAuthority
     {
         private readonly ShelfOfferAuthority _offers;
         private readonly InventoryAuthority _inventory;
@@ -29,7 +29,7 @@ namespace PCShopEmpire3D.Retail
 
         public int Count => _lines.Count;
 
-        internal ShelfOfferAuthority OfferAuthority => _offers;
+        public ShelfOfferAuthority OfferAuthority => _offers;
 
         public static OperationResult<RetailBasketAuthority> Create(
             ShelfOfferAuthority offers,
@@ -526,6 +526,7 @@ namespace PCShopEmpire3D.Retail
 
         public OperationResult ValidateInvariants()
         {
+            var customers = new Dictionary<StableId<RetailBasketIdScope>, StableId<RetailCustomerIdScope>>();
             var reservedItems = new HashSet<StableId<ItemInstanceIdScope>>();
             var reservationIds = new HashSet<StableId<ReservationIdScope>>();
             foreach (KeyValuePair<StableId<RetailBasketLineIdScope>, RetailBasketLineRecord> entry in _lines)
@@ -546,19 +547,10 @@ namespace PCShopEmpire3D.Retail
                 {
                     return OperationResult.Fail(RetailBasketFailures.InvariantViolation);
                 }
-            }
 
-            foreach (RetailBasketLineRecord left in _lines.Values)
-            {
-                foreach (RetailBasketLineRecord right in _lines.Values)
-                {
-                    if (left.Id != right.Id &&
-                        left.BasketId == right.BasketId &&
-                        left.CustomerId != right.CustomerId)
-                    {
-                        return OperationResult.Fail(RetailBasketFailures.InvariantViolation);
-                    }
-                }
+                if (customers.TryGetValue(line.BasketId, out var customer) && customer != line.CustomerId)
+                    return OperationResult.Fail(RetailBasketFailures.InvariantViolation);
+                customers[line.BasketId] = line.CustomerId;
             }
 
             return OperationResult.Success();

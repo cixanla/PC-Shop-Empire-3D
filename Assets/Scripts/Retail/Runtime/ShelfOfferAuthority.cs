@@ -27,6 +27,8 @@ namespace PCShopEmpire3D.Retail
 
         public int Count => _offers.Count;
 
+        internal InventoryAuthority Inventory => _inventory;
+
         public static OperationResult<ShelfOfferAuthority> Create(
             ProductCatalog catalog,
             InventoryAuthority inventory)

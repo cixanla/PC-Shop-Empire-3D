@@ -6,6 +6,8 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- Garaj sepetinin kayıt bölümü, müşteri için ayrılan seri parçaları ve rezervasyonları diskten yükler. İki ürünlü sepet yüklenip ödendiğinde stok bir kez kapanır ve kasa bir kez tahsilat yapar.
+
 - Raf etiketleri, raf boşaldıktan sonra da fiyat ve teklif sürümüyle yükleniyor. İki sipariş aynı teslimata bağlanmışsa yükleme reddediliyor.
 
 - RAM mandalları, seri modül ve fiziksel teslim alınmış satın alma siparişi diskten yüklenebiliyor. Aynı kayıt tekrar açıldığında stok girişi tekrarlanmıyor. [Garaj kaydı](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
