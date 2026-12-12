@@ -20,7 +20,7 @@ Mac prototipi `34d6802` ilk satıştan sonra anakartı ve vida durumunu da kayde
 
 [İşlemci ve mandal kaydı](Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) `f50ced6` sürümünde menüye bağlandı. `python3 Tools/check-garage-sale-macos.py --resume-processor` tek geçici yuvada yedi ayrı açılışı denetler. Eski v1 ve v2 dosyaları F5 öncesinde değiştirilmez.
 
-[DDR5 bellek ve mandallar](Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) `98a6a24` sürümünde aynı menüden kaydediliyor. `python3 Tools/check-garage-sale-macos.py --resume-memory` satıştan kilitli RAM’i sökmeye kadar dokuz açılışı denetler. Üç eski dosyanın ilk açılışta değişmediği, F5 ile v4’e yükseldiği ve önceki dosyanın korunduğu denendi. [M.2 geçmişi ve vida konumu](Evidence/M2-STORAGE-HISTORY-2026-12-12.md) doğrulandı. Sonraki iş, fiziksel geri yüklemeyi ve menüden kaydı aynı geçişte etkinleştirmektir. Windows oyuncu derlemesi ve insan kabulü açık.
+[DDR5 bellek ve mandallar](Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) `98a6a24` sürümünde aynı menüden kaydediliyor. `python3 Tools/check-garage-sale-macos.py --resume-memory` satıştan kilitli RAM’i sökmeye kadar dokuz açılışı denetler. Üç eski dosyanın ilk açılışta değişmediği, F5 ile v4’e yükseldiği ve önceki dosyanın korunduğu denendi. [M.2 geçmişi ve vida konumu](Evidence/M2-STORAGE-HISTORY-2026-12-12.md) doğrulandı. [Garaj v5](Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) SSD ve tutucu vidasını aynı menüde korur. Güncel Mac paketi `../Builds/Local/Garage-97f2187-M2/` içindedir. SSD’nin elde görünürlüğü ve soğutucu ile termal macunun kayda alınması sıradadır. Windows oyuncu derlemesi ve insan kabulü açık.
 
 ## 1. Önce okuyun
 

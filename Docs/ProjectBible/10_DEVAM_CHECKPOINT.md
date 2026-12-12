@@ -4,6 +4,12 @@
 
 Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-purchases` dalıdır. Bu dal `codex/issue159-processor-save` tabanına bağlıdır. [Steam 1.0 hedefi](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) geçerlidir.
 
+## SSD takılı kaydı açma · 97f2187
+
+[Güncel kanıt](../Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) ve [oyuncu rehberi](../ADR-0087-GARAGE-PLAYER-GUIDE.md). `../Builds/Local/Garage-97f2187-M2/` altında Mac uygulaması ve 14 görselli adım var. Kayıt v5, v1–v4 dosyalarını okuyabiliyor. Son tam Mac taramasında 1.065 EditMode ve 203 PlayMode geçti. İnsan, fiziksel kumanda, Windows IL2CPP ve Steam doğrulamaları açık.
+
+[Önceki USB kaydı](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162#issuecomment-7650555461) `c1be636` için 1.529 yol, 167.422.189 bayt ve 1.491 kaynak dosyasıyla iki kez doğrulandı. Yeni paket sonuçları Issue #162 üzerinde izlenir.
+
 ## M.2 SSD ve vida konumu · 645350e
 
 [Montaj kararı](../ADR-0088-M2-STORAGE-RESTORE.md) ve [doğrulama](../Evidence/M2-STORAGE-HISTORY-2026-12-12.md) bağımsız M.2 yükleyicisini ve sahneye dönüşte vida konumunu kapsar. `../Builds/Local/Garage-645350e/` altındaki Mac uygulamasında garaj menüsü RAM’e kadar kayıt alır. [Önceki USB yedeği](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162#issuecomment-7649941438) `12178a7` için 1.645 yol ve 244.327.281 bayt iki kez doğrulandı.
@@ -16,8 +22,8 @@ Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-
 
 ## Sonraki çalışma
 
-1. Garaj montaj bölümünü v5 ile genişletin. Stok revizyonu, anakart, işlemci, RAM, M.2 durumu v1 ve ortak geçmiş v4 birlikte doğrulanmalı. Yuva boşken de sökülmüş diskin geçmişi korunmalı. İşlemci soğutucusu ve daha sonraki adımlarda desteklenmeyen yazmayı engelleyin.
-2. Dört eski kaydı değiştirmeden açın. Takılı SSD’yi `SeatedPose` konumuna geri yerleştirin. Gevşek ve sıkılı vidanın konumunu, açısını ve işlem kimliğini ayrı ayrı sınayın. Başlangıç ve kalan stok kontrolü takılı SSD’yi serbest saymamalı.
+1. Pencerede SSD’yi hedeflemenin zorluğunu ve diskin eldivenlerden uzakta görünmesini ölçün. Montaj önizlemesini ve yuvanın konumunu değiştirmeden tutuşu ve görünürlüğü iyileştirin.
+2. Soğutucu ve termal macun geçmişinin bağlantılarını, stok ve montaj sırasını inceleyin. v1–v5 geçişlerini ve desteklenmeyen işlemlerde son sağlam kaydın korunmasını sınayın.
 
 ## Kayıtlı işlemciyle devam · f50ced6
 

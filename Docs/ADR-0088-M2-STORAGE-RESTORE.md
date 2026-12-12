@@ -14,4 +14,8 @@ Ortak işlem geçmişi v4, her M.2 işlemi için kaynak oturtma ve sıkma kimlik
 
 Sahne açıldığında Unity, düzenleyicideki kurulum çağrısını yeniden çalıştırmaz. Vidanın açık konumu ve dönüşü ilk eşitlemeden önce mevcut bağlantı noktasından bir kez okunur. Aynı işlem tekrarlandığında başlangıç konumu kaymaz.
 
-Garajın menüdeki montaj bölümü hâlâ v4 ve bu bölümdeki ortak geçmiş v3’tür. Bu sürümün M.2 verisi bağımsız montaj kayıtlarında doğrulandı. Oyuncu SSD’yi takmadan önce kaydetmelidir. Menüden takılı SSD ile devam etmek için yeni bölüm sürümü, fiziksel geri yükleme ve eski dosyaların geçişi birlikte sınanmalıdır.
+## Garaj menüsünden devam
+
+[Garaj v5](Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) stok revizyonu ve dört uzunluklu bölümün ardından ortak işlem geçmişi v4’ü taşır. Bölümler sırasıyla anakart, işlemci, RAM ve M.2 yuvasıdır. Dördünün de geçerli sürümü v1’dir. Birleştirilmiş geçmiş ve envanter aynı parçayı aynı kapta göstermelidir. M.2 sürücüsü çıkarıldığında geçmiş korunduğu için yeniden takmak yeni bir işlemdir. Soğutucu veya sonraki montaj işlemlerini içeren geçmiş yazılmaz.
+
+Yükleme sırasında ilk serbest konum, diğer bileşenlerin açılış sırasından bağımsız olarak SSD yerleştirilmeden önce saklanır. Takılı sürücü doğrudan `SeatedPose` konumuna döner. Eğik önizleme kalıcı konum değildir. Vida açısı ve konumu, SSD ve yuva çarpışma bileşenleri, özgün kart bağlantıları ve seri kimliği doğrulanır. Geçersiz düzen son sağlam kaydı değiştirmez. Tamamlanmamış yüklemede taşınan parçalar ve görseller ilk durumlarına döner.

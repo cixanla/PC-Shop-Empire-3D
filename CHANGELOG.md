@@ -4,6 +4,11 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ## Unreleased
 
+### Takılı M.2 SSD ile oyuna dönme
+
+- İlk satıştan sonra M.2 SSD takılıyken garajı kaydedebilirsin. Vida gevşek veya sıkılı kaldığı yerden devam eder. Dört eski kayıt biçimi açılabilir. [Mac denemeleri](Docs/Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) ve [oyuncu rehberi](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md).
+- Soğutucuyu takmadan önce kaydet. Soğutucunun işlem geçmişi bu sürümde henüz desteklenmiyor.
+
 ### M.2 SSD vidası
 
 - Garaj açıldığında SSD vidasının bağlantı noktasından kayması düzeltildi. Vidayı gevşettiğinde ilk konumuna geri döner.
