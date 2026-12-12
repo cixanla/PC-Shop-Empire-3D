@@ -24,7 +24,22 @@ namespace PCShopEmpire3D.Inventory
         internal bool IsSnapshotCandidate => _restoredFromSnapshot;
         public bool RequiresSettlementOwnerRebind => _restoredSettlementOwnerRequired && SettlementOwner == null;
 
-        public OperationResult<InventorySnapshot> CaptureSnapshot()
+        // Commitments to fulfilled checkout records, never evidence of payment.
+        private readonly HashSet<string> _checkoutReceipts = new HashSet<string>(StringComparer.Ordinal);
+        internal int CheckoutReceiptCount => _checkoutReceipts.Count;
+        internal bool HasCheckoutReceipt(string digest) => _checkoutReceipts.Contains(digest);
+
+        // V2 keeps the original 64 hex digits for fulfillment. Only a paid sale
+        // appends a second SHA-256 to that row. Legacy rows never imply payment.
+        private readonly Dictionary<string, string> _payments = new Dictionary<string, string>();
+        internal bool HasTerminalWorkOrders => _workOrderConsumptionsByOperation.Count != 0;
+        internal void RecordPayment(string stock, string payment) => _payments.Add(stock, payment);
+        internal bool MatchesPayment(string stock, string payment) =>
+            _payments.TryGetValue(stock, out var saved) && saved == payment;
+
+        public OperationResult<InventorySnapshot> CaptureSnapshot() => CaptureSnapshot(InventorySnapshot.SchemaVersion);
+
+        private OperationResult<InventorySnapshot> CaptureSnapshot(int version)
         {
             if (Revision < 0 || ValidateInvariants().IsFailure)
                 return OperationResult<InventorySnapshot>.Fail(InventorySnapshotFailures.Invalid);
@@ -32,7 +47,7 @@ namespace PCShopEmpire3D.Inventory
             {
                 using (var w = new SnapshotSectionWriter())
                 {
-                    w.Int(InventorySnapshot.SchemaVersion); w.Long(Revision);
+                    w.Int(version); w.Long(Revision);
                     w.Flag(SettlementOwner != null || _restoredSettlementOwnerRequired);
                     WriteRows(w, _containers.Values.OrderBy(x => x.Id.Value, StringComparer.Ordinal), x =>
                     { w.Id(x.Id); w.Int((int)x.Kind); w.Int(x.UnitCapacity); });
@@ -73,6 +88,9 @@ namespace PCShopEmpire3D.Inventory
                         w.Id(x.OperationId); w.Id(x.Allocation.ClaimId); w.Long(x.AppliedRevision);
                         WriteRows(w, x.Lines, line => { WriteItem(w, line.Item); WriteReservation(w, line.Reservation); });
                     });
+                    if (version >= 2)
+                        WriteRows(w, _checkoutReceipts.OrderBy(x => x, StringComparer.Ordinal),
+                            key => w.Text(_payments.TryGetValue(key, out var paid) ? key + paid : key));
                     return OperationResult<InventorySnapshot>.Success(new InventorySnapshot(w.Finish()));
                 }
             }
@@ -87,7 +105,8 @@ namespace PCShopEmpire3D.Inventory
             {
                 using (var r = new SnapshotSectionReader(snapshot.CopyBytes()))
                 {
-                    if (r.Int() != InventorySnapshot.SchemaVersion)
+                    int version = r.Int();
+                    if (version != 1 && version != InventorySnapshot.SchemaVersion)
                         return OperationResult<InventoryAuthority>.Fail(InventorySnapshotFailures.UnsupportedSchema);
                     var target = new InventoryAuthority(catalog) { Revision = r.Long(), _restoredSettlementOwnerRequired = r.Flag(), _restoredFromSnapshot = true };
                     if (target.Revision < 0) return SnapshotFailure();
@@ -119,6 +138,21 @@ namespace PCShopEmpire3D.Inventory
                     ReadRows(r, () => target.RestoreAllocation(r));
                     ReadRows(r, () => target.RestoreKit(r));
                     ReadRows(r, () => target.RestoreConsumption(r));
+                    if (version >= 2)
+                    {
+                        ReadRows(r, () =>
+                        {
+                            string digest = r.Text();
+                            if ((digest.Length != 64 && digest.Length != 128) || !digest.All(Uri.IsHexDigit) ||
+                                !target._checkoutReceipts.Add(digest.Substring(0, 64))) throw new InvalidDataException();
+                            if (digest.Length == 128)
+                            {
+                                if (!target._restoredSettlementOwnerRequired) throw new InvalidDataException();
+                                target.RecordPayment(digest.Substring(0, 64), digest.Substring(64));
+                            }
+                        });
+                        if (target.CheckoutReceiptCount > target.Revision) return SnapshotFailure();
+                    }
                     r.Finish();
                     // Rebuild only live indexes. Historical indexes retain the exact canonical objects.
                     foreach (var a in target._serializedReservationWorkOrderAllocationsByClaim.Values)
@@ -129,7 +163,7 @@ namespace PCShopEmpire3D.Inventory
                             target._serializedReservationWorkOrderBuildKitsByContainer.Add(k.PickupReceipt.BuildKitContainerId, k);
                     if (target.ValidateInvariants().IsFailure) return SnapshotFailure();
                     // Reject noncanonical/lossy representations instead of silently normalizing a save.
-                    var canonical = target.CaptureSnapshot();
+                    var canonical = target.CaptureSnapshot(version);
                     if (canonical.IsFailure || !canonical.Value.CopyBytes().SequenceEqual(snapshot.CopyBytes())) return SnapshotFailure();
                     return OperationResult<InventoryAuthority>.Success(target);
                 }
@@ -353,13 +387,12 @@ namespace PCShopEmpire3D.Inventory
             return revisions;
         }
 
-        internal IEnumerable<InventorySerializedReservationWorkOrderBuildKitRegistration> LiveMotherboardAndProcessorKitRegistrations()
+        internal IEnumerable<InventorySerializedReservationWorkOrderBuildKitRegistration> LiveAssemblyKitRegistrations()
         {
             foreach (var registration in _serializedReservationWorkOrderBuildKitsByOperation.Values)
             {
                 var pickup = registration.PickupReceipt;
-                if ((pickup.ComponentKind == PcComponentKind.Motherboard || pickup.ComponentKind == PcComponentKind.Processor) &&
-                    !_workOrderConsumptionsByClaim.ContainsKey(pickup.Allocation.ClaimId))
+                if (!_workOrderConsumptionsByClaim.ContainsKey(pickup.Allocation.ClaimId))
                     yield return registration;
             }
         }

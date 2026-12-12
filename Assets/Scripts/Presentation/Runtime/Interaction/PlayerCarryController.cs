@@ -2042,13 +2042,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 return Remember(OperationResult.Fail(Failure.FromCode("placement.mode-inactive")));
             }
 
-            PlacementEvaluation evaluation = PlacementSolver.Evaluate(
-                transform,
-                HeldItem,
-                supportMask,
-                obstructionMask,
-                _placementRotationQuarterTurns,
-                stackSupportMask);
+            PlacementEvaluation evaluation = EvaluateHeldPlacement();
             ApplyPlacementEvaluation(evaluation);
             if (!evaluation.IsValid)
             {
@@ -2308,6 +2302,20 @@ namespace PCShopEmpire3D.Presentation.Interaction
             }
 
             if (ProcessAtx24PowerCableWorldInput())
+            {
+                ResetPowerSupplyBayFocus();
+                ResetGraphicsCardSlotFocus();
+                ResetProcessorCoolerSlotFocus();
+                ResetM2StorageSlotFocus();
+                ResetDimmSlotFocus();
+                ResetProcessorSocketFocus();
+                ResetMotherboardFastenerFocus();
+                return;
+            }
+
+            // The loose SSD is smaller than the assist radius. Resolve a direct hit before
+            // larger loose parts or the wide DIMM latch cone can take the same input.
+            if (ProcessDirectLooseStoragePickup())
             {
                 ResetPowerSupplyBayFocus();
                 ResetGraphicsCardSlotFocus();
@@ -3711,11 +3719,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
             motherboardFastener?.ResetFeedback();
         }
 
-        private void CompleteHeldItemRelease()
+        internal void SyncAssemblyProjections()
         {
-            HeldItem = null;
-            _heldItemId = string.Empty;
-            ResetPlacementState();
             atx24PowerCableBinding?.SyncProjectionToAuthority();
             eps12vPowerCableBinding?.SyncProjectionToAuthority();
             pcieGpuPowerCableBinding?.SyncProjectionToAuthority();
@@ -3725,6 +3730,14 @@ namespace PCShopEmpire3D.Presentation.Interaction
             graphicsCardBinding?.SyncProjectionToAuthority();
             processorCoolerBinding?.SyncProjectionToAuthority();
             m2StorageAssemblyBinding?.SyncProjectionToAuthority();
+        }
+
+        private void CompleteHeldItemRelease()
+        {
+            HeldItem = null;
+            _heldItemId = string.Empty;
+            ResetPlacementState();
+            SyncAssemblyProjections();
             motor?.ClearCarryProfile();
             LastFailureCode = string.Empty;
             SetHandsState(VisibleHandsState.Empty);
@@ -3764,6 +3777,23 @@ namespace PCShopEmpire3D.Presentation.Interaction
             }
         }
 
+        private PlacementEvaluation EvaluateHeldPlacement()
+        {
+            PlacementEvaluation evaluation = PlacementSolver.Evaluate(
+                transform,
+                HeldItem,
+                supportMask,
+                obstructionMask,
+                _placementRotationQuarterTurns,
+                stackSupportMask);
+            // A retail item cannot transfer to an unbound floor or an unrelated stack.
+            // Use the same rule for the preview and the final button press.
+            if (evaluation.IsValid && GetInventoryBinding(HeldItem) != null &&
+                !InventoryItemWorldBinding.TryResolveShelf(evaluation.Surface, out _))
+                return new PlacementEvaluation(PlacementStatus.SurfaceNotAllowed, evaluation.Pose, true);
+            return evaluation;
+        }
+
         private void UpdatePlacementPreview()
         {
             if (!IsPlacementMode || HeldItem == null)
@@ -3773,13 +3803,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 return;
             }
 
-            PlacementEvaluation evaluation = PlacementSolver.Evaluate(
-                transform,
-                HeldItem,
-                supportMask,
-                obstructionMask,
-                _placementRotationQuarterTurns,
-                stackSupportMask);
+            PlacementEvaluation evaluation = EvaluateHeldPlacement();
             ApplyPlacementEvaluation(evaluation);
         }
 
@@ -3883,11 +3907,11 @@ namespace PCShopEmpire3D.Presentation.Interaction
             return result;
         }
 
-        private void SetHandsState(VisibleHandsState state)
+        private void SetHandsState(VisibleHandsState state, SmallItemGrip grip = SmallItemGrip.Default)
         {
             if (hands != null)
             {
-                hands.SetState(state);
+                hands.SetState(state, grip);
             }
         }
 
@@ -3895,9 +3919,22 @@ namespace PCShopEmpire3D.Presentation.Interaction
         {
             bool carryingLarge = HeldItem != null &&
                                  HeldItem.CarryProfile == PhysicalCarryProfile.LargeBox;
+            var grip = SmallItemGrip.Default;
+            if (HeldItem != null)
+            {
+                if (motherboardAssemblyBinding != null && HeldItem == motherboardAssemblyBinding.PhysicalItem)
+                    grip = SmallItemGrip.Motherboard;
+                else if (dimmAssemblyBinding != null && HeldItem == dimmAssemblyBinding.PhysicalItem)
+                    grip = SmallItemGrip.MemoryModule;
+                else if (m2StorageAssemblyBinding != null && HeldItem == m2StorageAssemblyBinding.PhysicalItem)
+                    grip = SmallItemGrip.M2Storage;
+                else if (processorCoolerBinding != null && HeldItem == processorCoolerBinding.PhysicalItem)
+                    grip = SmallItemGrip.ProcessorCooler;
+            }
             SetHandsState(carryingLarge
                 ? (blocked ? VisibleHandsState.LargeDropBlocked : VisibleHandsState.CarryingLargeItem)
-                : (blocked ? VisibleHandsState.DropBlocked : VisibleHandsState.CarryingSmallItem));
+                : (blocked ? VisibleHandsState.DropBlocked : VisibleHandsState.CarryingSmallItem),
+                grip);
         }
 
         private static InventoryItemWorldBinding GetInventoryBinding(PhysicalItemProjection item)

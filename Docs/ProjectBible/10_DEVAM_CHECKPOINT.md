@@ -1,10 +1,64 @@
 # PC Shop Empire 3D — Devam ve Kullanım Güvenliği Checkpoint'i
 
-**Tarih:** 11 Aralık 2026<br>
-**Durum:** Issue #143 Inventory kapanış temeli uygulanıyor; üst katmanlar, tahsilat ve save/load açık. Issue #141 Mac kanıtı önceki source için geçerli; Windows, insan girdisi ve USB kapıları ayrı bekliyor<br>
-**Authoritative kaynak:** GitHub `cixanla/PC-Shop-Empire-3D` (11 Aralık canlı kontrolünde public); tek yazma hattı Mac `Game`; branch `codex/issue143-custom-pc-settlement`; parent draft PR #140, Epic #10 ve Steam 1.0 Goal açık. Tam [Goal](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) sözleşmesi depoda bulunur.
+**12 Aralık 2026 · [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) · [Taslak PR #163](https://github.com/cixanla/PC-Shop-Empire-3D/pull/163)**
 
-## En yeni teknik checkpoint — Issue #143 / Epic #10
+Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-purchases` dalıdır. Bu dal `codex/issue159-processor-save` tabanına bağlıdır. [Steam 1.0 hedefi](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) geçerlidir.
+
+## T-90 tutuşu ve macun · 1ccf04f
+
+[Mac sonuçları](../Evidence/GARAGE-T90-GRIP-2026-12-12.md) ve [oyuncu rehberi](../ADR-0087-GARAGE-PLAYER-GUIDE.md). `../Builds/Local/Garage-1ccf04f-T90Grip` içinde uygulama ve çevrimdışı 20 adım yer alıyor. Önceki uzaktan tutuş ve tüketilmiş macunda yeşil önizleme düzeltildi. Yeni macun ve ekran kartını kaydetme açık. Kayıt biçimi v6 olarak kaldı.
+
+## T-90 soğutucu kaydı ve dört vida · dc5b153
+
+[Sonuçlar](../Evidence/GARAGE-COOLER-RESUME-2026-12-12.md) ve [ADR-0089](../ADR-0089-GARAGE-COOLER-RESTORE.md). Mac prototipi ve 18 adımlı rehber `../Builds/Local/Garage-dc5b153-T90` dizininde. Soğutucu yönü, sabitleme durumu ve kullanılmış macun korunuyor. Oyun penceresindeki son iki kaydın tahsilat ve stok bilgileri aynı. Eski kayıtların beş sürümüyle geçiş doğrulandı. T-90 elde uzak görünüyor. Yeni macun, ekran kartı montajının kaydı, fiziksel oyuncu ve Windows denemeleri açık.
+
+## N4 seçimi, tutuş ve fiziksel satış · 3d52b90
+
+[Son doğrulama](../Evidence/GARAGE-N4-GRIP-2026-12-12.md). Mac uygulaması ve 15 adımlı çevrimdışı rehber `../Builds/Local/Garage-3d52b90-N4/` altında. Kayıt biçimi v5. Son kaynakta 1.066 EditMode, 204 PlayMode ve her platformda 620 taşınabilir test geçti. Sonraki kayıtta soğutucu sökülse bile kullanılan termal macunun tüketimi korunmalı. İnsan, Windows oyuncu ve Steam kontrolleri bekliyor.
+
+[Önceki USB paketi](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162#issuecomment-7651296993) `8b298c8` için 1.574 yol, 198.737.299 bayt ve 1.492 kaynak dosyasıyla iki kez doğrulandı. Yeni paket [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) üzerinden izlenir.
+
+## SSD takılı kaydı açma · 97f2187
+
+[Önceki kanıt](../Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) ve [oyuncu rehberi](../ADR-0087-GARAGE-PLAYER-GUIDE.md). `../Builds/Local/Garage-97f2187-M2/` altında Mac uygulaması ve 14 görselli adım var. Kayıt v5, v1–v4 dosyalarını okuyabiliyor. Bu sürümde 1.065 EditMode ve 203 PlayMode geçti. İnsan, fiziksel kumanda, Windows IL2CPP ve Steam doğrulamaları açık.
+
+[Önceki USB kaydı](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162#issuecomment-7650555461) `c1be636` için 1.529 yol, 167.422.189 bayt ve 1.491 kaynak dosyasıyla iki kez doğrulandı. Yeni paket sonuçları Issue #162 üzerinde izlenir.
+
+## M.2 SSD ve vida konumu · 645350e
+
+[Montaj kararı](../ADR-0088-M2-STORAGE-RESTORE.md) ve [doğrulama](../Evidence/M2-STORAGE-HISTORY-2026-12-12.md) bağımsız M.2 yükleyicisini ve sahneye dönüşte vida konumunu kapsar. `../Builds/Local/Garage-645350e/` altındaki Mac uygulamasında garaj menüsü RAM’e kadar kayıt alır. [Önceki USB yedeği](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162#issuecomment-7649941438) `12178a7` için 1.645 yol ve 244.327.281 bayt iki kez doğrulandı.
+
+## Takılı RAM ile devam · 98a6a24
+
+[Mac uygulaması ve testler](../Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) 1.059 EditMode ve 202 farklı PlayMode testini kapsar. `../Builds/Local/Garage-98a6a24/` altında Mac paketini ve 11 adımlık rehberi bulabilirsiniz. İlk satış, anakart, vida, işlemci ve RAM dokuz açılışta aynı kayıttan sürdü. Elde tutulan RAM yatay görünür. SSD’ye doğrudan bakınca E ile takılı RAM yerine SSD alınır. v1, v2 ve v3 F5 öncesinde değişmedi. M.2 ve sonraki işlemler bu kayda henüz alınmaz.
+
+Önceki `9763c24` USB yedeğinde 1.600 yol ve 223.372.568 bayt iki kez doğrulandı. Yeni yedek sonucu [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) üzerinde izlenir. İnsan oynanışı, fiziksel kumanda, gerçek Windows x64 IL2CPP ve Steam doğrulaması açık.
+
+## Sonraki çalışma
+
+1. Pencerede SSD’yi hedeflemenin zorluğunu ve diskin eldivenlerden uzakta görünmesini ölçün. Montaj önizlemesini ve yuvanın konumunu değiştirmeden tutuşu ve görünürlüğü iyileştirin.
+2. Soğutucu ve termal macun geçmişinin bağlantılarını, stok ve montaj sırasını inceleyin. v1–v5 geçişlerini ve desteklenmeyen işlemlerde son sağlam kaydın korunmasını sınayın.
+
+## Kayıtlı işlemciyle devam · f50ced6
+
+[Uygulama ve test kanıtı](../Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) ile 1.055 EditMode ve 201 PlayMode geçti. Mac uygulaması yedi ayrı açılışta aynı satıştan işlemciyi takmaya, kilitlemeye ve çıkarmaya kadar ilerledi. İki eski biçim F5 öncesinde değişmedi. Serbest konumlar, RAM montajı ve özel siparişler hâlâ bu yuvaya yazılmaz.
+
+- Mac paketi `../Builds/Local/Garage-f50ced6/` dizinindedir. Dokuz görüntülü çevrimdışı rehber, uygulama ve SHA-256 dökümü bulunur. Kayıtları oyuncu dizinine kopyalamayın.
+- `5cddabb` USB yedeğinin iki okumasında 1.518 yol ve 166.399.486 bayt eşleşti. Yeni yedeğin sonuçlarını [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) üzerinde kontrol edin. Oyuncu kabulü, fiziksel kumanda ve temiz Windows x64 doğrulaması açık.
+
+## Tezgâh ışığı · 2064159
+
+[Görsel karşılaştırma ve doğrulama](../Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md) satıştan dönüldüğünde kartın ve soketin nasıl göründüğünü kaydeder. Kasa içindeki parlaklık örneği 5’ten 50’ye çıktı. Satış ve tezgâh görüntülerinde parlama sınırları korundu. Yeni Mac prototipi `../Builds/Local/Garage-2064159` altında. Aynı dizinde iki görünüm arasında geçiş yapan `Tezgah-Isigi.html` bulunur.
+
+## Satıştan sonra yarım montajı açma
+
+Teknik sürüm `34d6802f7ec4e4d329aff98fb8b87b5b9a768a34`. [Mac uygulaması ve testler](../Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) ile ilk satış, anakartı kasaya oturtma ve vidalama ayrı açılışlarda sınandı. [Önceki uygulama](../Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) satıştan sonra montajı yalnız aynı oturumda tutuyordu.
+
+- İlk raf satışından sonra müşterinin çıkmasını bekleyin. Eller boşken ve diğer dokuz parça başlangıç yerlerindeyken Esc ve F5 kullanın. Anakart yerinde veya kasada olabilir. Takılı kartın gevşek ya da sıkılı vidası, seri kimliği ve işlem geçmişi geri gelir.
+- Gerçek bir eski satış kaydı yeni uygulamada dosyayı değiştirmeden açıldı. F5 ile yeni biçime geçildi. Bozuk ana kopya ile sıkılı kartın sağlam yedeği açıldığında yazma engellendi.
+- Önceki `db340b9` sürümünün USB yedeği iki okumada doğrulandı. Yeni yedeklerin kapsamını [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) kayıtlarından kontrol edin. İnsan oynanışı, fiziksel kumanda ve temiz ThinkPad üzerinde Windows IL2CPP/D3D11 açık. GitHub Windows işçisi yalnız taşınabilir testleri çalıştırdı. ProBuilder kullanıcı ayarını ve yerel test çıktılarını koruyun.
+
+## Önceki teknik checkpoint — Issue #143 / Epic #10
 
 - Inventory kapanış planı, terminal geçmiş ve kimlik yeniden kullanım koruması: 20 yeni senaryo, portable 456/456, tam Unity EditMode 842/842. [Ayrıntı ve sınırlar](../Evidence/INVENTORY-TERMINAL-CONSUMPTION-2026-12-11.md).
 - API henüz gameplay'e bağlı değil; Assembly/Orders/Quality/Fulfillment tarihçesi ve mevcut ledger tahsilatı sıradaki zorunlu entegrasyondur. Save/load uygulanmadı.

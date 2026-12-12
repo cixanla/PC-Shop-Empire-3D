@@ -1,3 +1,4 @@
+using System;
 using System.Reflection;
 using NUnit.Framework;
 using PCShopEmpire3D.Assembly;
@@ -43,6 +44,61 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                     fixture.CoolerSlotContainerId).Error,
                 Is.EqualTo(InventoryFailures.SerializedTransferContainerManaged));
             Assert.That(authority.ValidateInvariants().IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void CoolerRestoreRejectsChangedCornerHostOrPasteBeforeBindingStock()
+        {
+            var f = CoolerFixture.Create();
+            f.PrepareProcessorHost();
+            var b = f.Authority;
+            var seat = OperationId("save.cooler.seat");
+            Assert.That(b.SeatProcessorCooler(seat, f.CoolerItemId, f.CoolerSlotId,
+                ProcessorCoolerMountOrientation.Rotated180, f.AttachId, f.SecureId, f.ProcessorSeatId,
+                f.ProcessorRetainId, b.Revision).IsSuccess, Is.True);
+            var loose = b.CaptureProcessorCoolerSlotSnapshot().Value;
+            var first = b.CaptureProcessorCoolerAssemblyHistory().Value;
+            var retain = OperationId("save.cooler.retain");
+            Assert.That(b.RetainProcessorCooler(retain, f.CoolerItemId, f.CoolerSlotId, f.CoolerBracketId,
+                seat, b.Revision).IsSuccess, Is.True);
+            var slot = b.CaptureProcessorCoolerSlotSnapshot().Value;
+            var journal = b.CaptureProcessorCoolerAssemblyHistory().Value;
+            var original = f.Inventory.CaptureSnapshot().Value;
+            var stock = InventoryAuthority.RestoreSnapshot(f.Products, original).Value;
+            var board = b.CaptureMotherboardSnapshot().Value;
+            var cpu = b.CaptureProcessorSocketSnapshot().Value;
+            var memory = b.CaptureMemorySlotSnapshot().Value;
+            var drive = b.CaptureStorageSlotSnapshot().Value;
+            OperationResult<AssemblyBuildAuthority> Load(byte[] projection, byte[] history) =>
+                b.RestoreProcessorCoolerSlotSnapshot(stock, board, cpu, memory, drive, projection, history);
+
+            Assert.That(Load(loose, journal).IsFailure, Is.True);
+            Assert.That(Load(slot, first).IsFailure, Is.True);
+            foreach (var id in b.ProcessorCoolerRetentionTopology.PhysicalOrder)
+            {
+                var broken = (byte[])slot.Clone();
+                var label = System.Text.Encoding.ASCII.GetBytes(id.Value);
+                int position = broken.AsSpan().IndexOf(label);
+                Assert.That(position, Is.Positive);
+                broken[position] ^= 1;
+                Assert.That(Load(broken, journal).IsFailure, Is.True);
+            }
+            var wrongHost = (byte[])journal.Clone();
+            int start = wrongHost.AsSpan(first.Length)
+                .IndexOf(System.Text.Encoding.ASCII.GetBytes(f.ProcessorRetainId.Value));
+            Assert.That(start, Is.Positive);
+            wrongHost[first.Length + start] ^= 1;
+            Assert.That(Load(slot, wrongHost).IsFailure, Is.True);
+            var unspent = (byte[])journal.Clone();
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(unspent.AsSpan(first.Length - 8),
+                (int)ProcessorCoolerTimState.AppliedConsumed);
+            Assert.That(Load(slot, unspent).IsFailure, Is.True);
+            var loaded = Load(slot, journal);
+            Assert.That(loaded.IsSuccess, Is.True);
+            Assert.That(loaded.Value.CaptureProcessorCoolerAssemblyHistory().Value, Is.EqualTo(journal));
+            Assert.That(loaded.Value.CaptureProcessorCoolerSlotSnapshot().Value, Is.EqualTo(slot));
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(original.CopyBytes()));
+            Assert.That(Load(slot, journal).IsFailure, Is.True);
         }
 
         [Test]
@@ -384,6 +440,65 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
             Assert.That(fixture.Authority.ReceiptCount,
                 Is.EqualTo(finalReceiptCount));
             Assert.That(fixture.Authority.ValidateInvariants().IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void ReceiptHistoryRejectsReopeningAndRelatchingProcessorBeneathCooler()
+        {
+            CoolerFixture fixture = CoolerFixture.Create();
+            fixture.PrepareProcessorHost();
+            var authority = fixture.Authority;
+            var seat = authority.SeatProcessorCooler(
+                OperationId("operation.cooler-before-latch-seat"),
+                fixture.CoolerItemId, fixture.CoolerSlotId,
+                ProcessorCoolerMountOrientation.Primary,
+                fixture.AttachId, fixture.SecureId, fixture.ProcessorSeatId,
+                fixture.ProcessorRetainId, authority.Revision).Value;
+            var remove = authority.RemoveProcessorCooler(
+                OperationId("operation.cooler-before-latch-remove"),
+                fixture.CoolerItemId, fixture.CoolerSlotId, seat.OperationId,
+                authority.Revision).Value;
+            var open = authority.OpenProcessorRetention(
+                OperationId("operation.cooler-before-latch-open"),
+                fixture.ProcessorItemId, fixture.ProcessorSlotId, fixture.ProcessorRetentionId,
+                fixture.ProcessorSeatId, fixture.ProcessorRetainId, authority.Revision).Value;
+            var close = authority.CloseProcessorRetention(
+                OperationId("operation.cooler-before-latch-reclose"),
+                fixture.ProcessorItemId, fixture.ProcessorSlotId, fixture.ProcessorRetentionId,
+                fixture.ProcessorSeatId, authority.Revision).Value;
+            Assert.That(authority.ValidateInvariants().IsSuccess, Is.True);
+
+            // Move cooler removal after the latch cycle. Keep the final stock, CPU and cooler
+            // unchanged and update the intermediate receipts to match the forged sequence.
+            long last = close.AssemblyRevision;
+            SetReceiptField(remove, nameof(remove.AssemblyRevision), last);
+            SetReceiptField(remove, nameof(remove.ExpectedAssemblyRevision), last - 1);
+            foreach (var latch in new[] { open, close })
+            {
+                long before = latch.AssemblyRevision - 1;
+                SetReceiptField(latch, nameof(latch.AssemblyRevision), before);
+                SetReceiptField(latch, nameof(latch.ExpectedAssemblyRevision), before - 1);
+                SetReceiptField(latch, nameof(latch.InventoryRevision), seat.InventoryRevision);
+                SetReceiptField(latch, nameof(latch.PreviousProcessorCoolerSlotState),
+                    seat.ResultingProcessorCoolerSlotState);
+                SetReceiptField(latch, nameof(latch.ResultingProcessorCoolerSlotState),
+                    seat.ResultingProcessorCoolerSlotState);
+                SetReceiptField(latch, nameof(latch.PreviousProcessorCoolerTimState),
+                    seat.ResultingProcessorCoolerTimState);
+                SetReceiptField(latch, nameof(latch.ResultingProcessorCoolerTimState),
+                    seat.ResultingProcessorCoolerTimState);
+            }
+
+            Assert.That(authority.ValidateInvariants().Error,
+                Is.EqualTo(AssemblyFailures.InvariantViolation));
+        }
+
+        private static void SetReceiptField(AssemblyOperationReceipt receipt, string name, object value)
+        {
+            FieldInfo field = typeof(AssemblyOperationReceipt).GetField(
+                "<" + name + ">k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null, name);
+            field.SetValue(receipt, value);
         }
 
         [Test]

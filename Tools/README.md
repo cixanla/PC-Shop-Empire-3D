@@ -14,6 +14,32 @@ Araç Unity checkout'u dışında benzersiz sonuç dizini oluşturur; on bir `no
 
 Beş dakikalık süre sınırında yalnız kendi başlattığı süreç ağacını kapatır; derleyici sunucuları devre dışıdır. `--output` ile yeni ve checkout dışındaki bir dizin belirtilebilir. Unity Editor, PlayMode, native grafik veya Windows ürün kabulü yerine geçmez. Ayrıntı: [bulutta devam sözleşmesi](../Docs/CLOUD-CONTINUITY.md).
 
+## Mac uygulamasında garaj satışı ve yeniden açılış
+
+Bu isteğe bağlı kontrol, Mac üzerinde oyunu ön planda açar ve pencereye gerçek işletim sistemi girişleri gönderir. İnsan oynanışı kabulü ayrıca yapılır. macOS, Swift derleyicisi, Python 3 ve Pillow gerekir. Ekran kaydı ve erişilebilirlik izinlerinin kullanılabildiği, 2× Retina ölçeğinde 1280 × 720 oyun penceresiyle çalışır. Test sürerken klavye ve fareyi başka bir uygulamaya yönlendirmeyin. Odak kaybı veya farklı pencere ölçeği denemeyi keser.
+
+```bash
+python3 Tools/check-garage-sale-macos.py
+```
+
+Varsayılan uygulama `../Builds/Local/macOS/PC Shop Empire 3D.app`. Paket kontrolü için `--app "/tam/yol/PC Shop Empire 3D.app"` kullanılabilir. Yalnız geçici kayıt desteğini içeren yerel Mono geliştirme sürümleri hedeflenir. Her deneme boş ve benzersiz bir test yuvasında başlar. Uygulama normal girişle açılır. Oyun içi otomatik satış veya konum atlama komutu kullanılmaz.
+
+Araç ilk oynanış karesini bekler. W ve fareyi birlikte kullanarak mal kabule yürür, koliyi alıp açar, ürünü rafa koyar, fiyat yayınlar, müşteriyle konuşur ve kasada ödeme alır. Esc ve F5'ten sonra kayıt başlığı, dosya özeti ve on iki bölüm kontrol edilir. Araç yalnız kendi açtığı uygulamayı kapatır. Aynı kayıt yeni süreçte okunur. Başarı için yüklenmiş garaj durumu ve aynı dosya özeti gerekir.
+
+Çıktılar `../TestResults/garage-window-*` altındaki yeni bir dizine gider. Kaydedilen PNG dosyaları yalnız oyun penceresini içerir. İşlem bilgileri, iki açılışın günlükleri ve başarıda `result.json` aynı dizinde bulunur. Bu rota gecikmeye ve fare hassasiyetine duyarlıdır. Başarısızlıkta son ekranı ve günlükleri inceleyin. Otomatik girişin hedefi kaçırması tek başına oyun hatası kanıtı sağlamaz.
+
+`--workbench` seçeneği, aynı satışı üçüncü bir uygulama işleminde açar. Oyuncu kutuların etrafından tezgâha yürür. Araç pencere görüntüsünden anakartı ve yuvayı bulur. Kartı takar, vidayı sıkar, sökmeyi dener, vidayı gevşetir ve kartı söker. Bu sırada kayıt alınmaz. İlk satış dosyasının özeti son işlemden sonra da aynı kalmalıdır.
+
+`python3 Tools/check-garage-sale-macos.py --resume-mount` ilk satışı yapar ve aynı tezgâh rotasını iki ek açılışla sınar. Üçüncü açılışta gevşek, dördüncüde sıkılı anakartı Esc ve F5 ile kaydeder. Beşinci açılışta E ile sökme engelini, sol tıkla gevşetmeyi ve aynı kartı ele almayı denetler. Dosya sırası, montaj geçmişi başlığı, önceki dosyanın SHA-256 değeri, açılış durumu ve eylem metinleri denetlenir. Beş işlem de test için ayrılmış tek bir geçici yuvayı kullanır. Bu rota otomatik Mac giriş kanıtıdır.
+
+`python3 Tools/check-garage-sale-macos.py --resume-processor` aynı akışı yedi uygulama açılışına genişletir. Sıkılı kartı sökmeden işlemciyi oturtur. Açık mandalla kaydedip yeniden açar. Kolu kapatır ve tekrar kaydeder. Son açılışta kilitli işlemciyi doğrudan alamadığını, mandalı açınca aynı parçayı alabildiğini ve yüklemenin kaydı değiştirmediğini sınar. Beş dosya özetini, anakart ve soket revizyonlarını, stok revizyonunu ve ortak geçmiş başlığını karşılaştırır.
+
+`python3 Tools/check-garage-sale-macos.py --resume-memory` işlemciyi kilitli bırakır ve A2 yuvasına RAM takar. İki mandal açıkken ve kapalıyken ayrı kayıt alır. Dokuzuncu açılışta kilitliyken sökmeyi dener, mandalları açar ve RAM’i alır. Yedi kaydın özetlerini, bir önceki dosyayı, üç montaj durumunun revizyonunu ve ortak geçmiş v3 başlığını karşılaştırır.
+
+Bu ek deneme 1280 × 720 Türkçe arayüz ve varsayılan fare hassasiyeti için ayarlandı. Eylem yazılarının genişliğini ve aynı işlemde tekrarlanan yazıların görünen piksellerini karşılaştırır. Eşikte 178 ile 179 arasında yuvarlanan en fazla iki piksel kabul edilir. Üç veya dört piksel için hepsinin yatayda bitişik olması, iki karede de aynı dolu harf çizgisine dayanması ve karşı tarafın eşik altında kalması gerekir. Araç, E tuşundan önce işlemci veya RAM isteminin genişliğini kontrol eder. İşlemci yerine RAM görünürse bir kez yönünü düzeltir ve tekrar sınar. Tam harf piksellerinin kaybı ve metin genişliği ayrıca sınanır. Yazı tipi, arayüz ölçeği, çeviri veya malzeme değişikliklerinde görüntüleri inceleyip ölçüleri yeniden doğrulayın. Ekran denetimi oyun içindeki seri kimliği ve stok kontrollerini tamamlar.
+
+`python3 Tools/make-garage-guide.py <sonuç-dizini>` başarılı bir `--workbench` veya `--resume-mount` koşusundan yedi adımlık çevrimdışı `Garaj-Rehberi.html` dosyasını oluşturur. `--resume-processor` sonucu ile iki işlemci görüntüsü eklenir ve rehber dokuz adıma çıkar. `--resume-memory` sonucu RAM’in hizalamasını ve iki mandalın kapanmasını gösteren iki adım daha ekler. Araç, PNG dosyalarını yalnız kendi sonuç kaydındaki SHA-256 değerleriyle eşleştikten sonra sayfaya gömer. Mevcut bir rehberin üzerine yazmaz. Başlıktaki kısa kimlik, denemede kullanılan sunum derlemesinin özetidir.
+
 ## Checkpoint package verification
 
 `verify-checkpoint-package.sh`, yerel staging, USB `.incoming-*` ve atomik olarak adlandırılmış final milestone ağacını değiştirmeden denetler. Manifest, exact Git blob/path/size eşliği, dışarıdaki canonical evidence dizini, forbidden/cache/credential yolları, secret imzaları ve AppleDouble sidecar kapıları birlikte geçmeden başarı üretmez. Final ad üzerinde çalıştırıldığında aynı parent altındaki kalan `.incoming-*`, `._.incoming-*` ve exact final `._<package-name>` sidecar sayılarını sıfır zorlar; ilgisiz eski milestone sidecar'larına dokunmaz. Incoming ad üzerindeki ilk readback bu final-only residue kapısını bilinçli olarak atlar.

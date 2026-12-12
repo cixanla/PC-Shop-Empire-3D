@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>İlk satış ve montaj · PC Shop Empire 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#e9efed;background:#0d1419;font:16px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1512px;margin:auto;padding:clamp(16px,4.2vw,70px)}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{margin-bottom:clamp(25px,4vw,60px)}
+.word{font-weight:770;font-size:17px;letter-spacing:-.3px}
+.logo{color:#55dfca;border:2px solid;padding:1px 5px;border-radius:4px;margin-right:10px;font-size:13px;font-weight:800}
+small,aside{color:#aab8bf}
+h1{font-size:clamp(31px,3.8vw,60px);margin:0 0 28px;line-height:1.04;letter-spacing:-.045em}
+section{display:grid;grid-template-columns:1.86fr 1fr;gap:clamp(24px,3.5vw,56px);align-items:start}
+figure{margin:0}
+img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 18px 55px #0003}
+button{border:0;cursor:pointer;font:inherit;color:inherit;background:transparent}
+button:focus-visible{outline:2px solid #ffc06d;outline-offset:3px}
+#open{padding:0;width:100%;cursor:zoom-in}
+figcaption{color:#aab8bf;font-size:13px;margin-top:8px}
+article{padding:7px 0}
+.eyebrow{font-weight:690;color:#62dfca;letter-spacing:.08em;font-size:13px}
+h2{font-size:clamp(24px,2.4vw,38px);line-height:1.12;letter-spacing:-.036em;margin:12px 0 18px}
+p{color:#d7e1e3;margin:18px 0 24px;font-size:clamp(16px,1.3vw,20px)}
+aside{border-left:2px solid #efae63;padding-left:14px;font-size:15px}
+#keys{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+kbd{font:600 14px/1.3 ui-monospace,monospace;color:#e4efee;background:#202d34;border:1px solid #41505b;border-bottom-width:3px;border-radius:6px;padding:5px 10px}
+nav{display:flex;gap:5px;margin:34px 0 22px;flex-wrap:wrap}
+nav button{flex:1;white-space:nowrap;min-width:80px;border-top:3px solid #33434c;color:#b1c0c6;padding:11px 1px;text-align:left;font-size:14px}
+nav button[aria-current=step]{color:#6be4cf;border-color:#6be4cf;font-weight:700}
+nav button:hover{border-color:white}
+footer button{border:1px solid #344650;border-radius:6px;padding:10px 20px;font-weight:670}
+#next{color:#081310;border-color:#63e3cd;background:#63e3cd}
+footer button:disabled{opacity:.35;cursor:default}
+dialog{background:#121c22;border:0;border-radius:10px;padding:10px;max-width:96vw;color:white;text-align:right}
+dialog::backdrop{background:#050a0ee8}
+dialog img{max-height:80vh;object-fit:contain;cursor:zoom-out}
+dialog button{padding:10px 14px 0}
+@media(max-width:850px){section{display:block}
+article{margin-top:16px}
+nav{margin:24px 0 12px}
+nav button{min-width:23%;text-align:center;font-size:13px}
+footer small{display:none}
+header small{font-size:11px;max-width:112px;text-align:right}
+.word{font-size:15px}
+h1{margin-bottom:18px}
+aside{font-size:14px}}
+</style>
+<main>
+<header>
+<div class="word"><span class="logo">PC</span>Shop Empire 3D</div><small>Mac prototipi · @@version@@</small></header>
+<h1>İlk satış ve montaj</h1>
+<section><figure><button id="open" aria-label="Görüntüyü büyüt"><img id="shot" width="1280" height="776"></button><figcaption class="row"><span id="cap"></span><span>⤢ Büyüt</span></figcaption></figure>
+<article aria-live="polite">
+<div id="phase" class="eyebrow"></div>
+<h2 id="title"></h2>
+<div id="keys"></div><p id="desc"></p>
+<aside id="note"></aside></article></section>
+<nav aria-label="Rehber adımları"></nav>
+<footer><button id="prev">← Geri</button><small>Adımlar arasında geçmek için ← ve → tuşlarını kullan.</small><button id="next"></button></footer>
+</main>
+<dialog><img id="zoom"><button id="close" autofocus>Kapat ×</button></dialog>
+<script>
+const data=[
+  [
+    "Mal kabul",
+    "A60 kolisini bul",
+    "Başladığın yerde sağ arkana dön. Sarı ışıklı mal kabul panosunun önündeki koliye yaklaş. Nişangâhı kolide tut. Üç ayrı E basışıyla teslim al, koliyi aç ve ekran kartını eline al.",
+    ["E", "E", "E"],
+    "Ekranın sol üstündeki ok yönü gösterir. Alt satır, baktığın nesnede ne yapabileceğini söyler.",
+    "@@step3@@"
+  ],
+  [
+    "Raf A",
+    "Kartı rafa yerleştir",
+    "Mavi rafın önüne geç. Boş yüzeye bakıp sol tıkla yerleştirmeyi önizle. Kutuyu çevirmek için R kullan. Yeşil önizlemeyi ve “Yer hazır” yazısını gördüğünde G ile yerleştir.",
+    ["Sol tık", "R", "G"],
+    "Kutu sığmıyorsa sol tıkla iptal et. Biraz geri çekilip rafın ortasına bakarak yeniden dene.",
+    "@@step15@@"
+  ],
+  [
+    "Müşteri",
+    "Ürünü müşteriye ayır",
+    "Raftaki karta bakıp E ile fiyatı yayınla. Müşteri yaklaşınca ona bakıp E ile ihtiyacını sor. Tekrar rafa dön ve G ile kartı müşterinin sepetine ekle.",
+    ["E", "E", "G"],
+    "Bu satış için müşteriyle ikinci kez konuşma. Bu adım özel bilgisayar siparişine geçebilir.",
+    "@@step24@@"
+  ],
+  [
+    "Kasa",
+    "Ödemeyi al",
+    "Müşteri kasaya gelince kasa ekranına bak. İlk sol tıkla sepeti aç, ikinci sol tıkla ödemeyi al. “Satış tamamlandı” mesajı geldiğinde müşterinin çıkmasını bekle.",
+    ["Sol tık", "Sol tık"],
+    "Bu satışta kasaya 549,99 € girer. Ürünün maliyeti 420,00 €, brüt kârın 129,99 € olur.",
+    "@@step31@@"
+  ],
+  [
+    "Kayıt",
+    "Garajı kaydet",
+    "Esc ile menüyü aç. “Garajı kaydet” düğmesine bas veya F5 kullan. “Kaydedildi” mesajından sonra ⌘ Q ile çıkıp uygulamayı yeniden aç. Son satış otomatik yüklenir.",
+    ["Esc", "F5", "⌘ Q"],
+    "@@supported@@ takılıyken de kaydedebilirsin. Diğer parçaları ilk konumlarında bırak.",
+    "@@saved@@"
+  ],
+  [
+    "Atölye",
+    "Anakartı eline al",
+    "Yeniden açıldığında kasada 549,99 € ve envanterde 10 parça olmalı. Kutuların sağından dolaşarak arka duvardaki tezgâha git. Boş kasanın solundaki anakarta bak ve E ile al.",
+    ["WASD", "Fare", "E"],
+    "Tezgâha yaklaşırken açı daralırsa bir adım geri çekil. Kart eldivenlerin arasında görünmeli.",
+    "@@held@@"
+  ],
+  [
+    "Montaj",
+    "Kartı oturt ve vidayı sık",
+    "Açık kasanın içindeki yuvaya bakıp sol tıkla hizala. Yeşil önizlemede G ile onayla. “Vida gevşek” uyarısı geldiğinde aynı noktaya sol tıkla. Sıkılı vidayı gevşetmeden kartı sökemezsin.",
+    ["Sol tık", "G", "Sol tık"],
+    "Esc ve F5 ile tekrar kaydet. Vida gevşek ya da sıkılı olabilir. Açılışta kart kasada kalır. Sökmek için sıkılı vidayı sol tıkla gevşet, ardından E tuşuna bas.",
+    "@@secured@@"
+  ]
+  /* processor-start */
+  ,[
+    "İşlemci",
+    "İşlemciyi sokete oturt",
+    "Vidayı sık. Tezgâhın ön kenarında, RAM’in solundaki küçük Northstar C-01’e bak. Adı görününce E ile al. Anakartın ortasındaki sokete bakıp sol tıkla hizala, G ile oturt.",
+    ["E", "Sol tık", "G"],
+    "Yön uyarısı görürsen R ile çevir. İşlemci yerine oturduktan sonra mandalı açık bıraksan bile Esc ve F5 ile kaydedebilirsin.",
+    "@@cpualigned@@"
+  ],
+  [
+    "Mandal",
+    "Mandalı kapat ve kaydet",
+    "İşlemciye bakarken sol tıkla kolu kapat. Kaydet ve uygulamayı yeniden aç. Mandal kapalıyken E ile işlemciyi çıkaramazsın.",
+    ["Sol tık", "Esc", "F5"],
+    "Sökmek için önce sokete bakıp sol tıkla mandalı aç. Sonra E ile işlemciyi al. Elinde parça varken kayıt kapalıdır.",
+    "@@cpuretained@@"
+  ]
+  /* processor-end */
+  /* memory-start */
+  ,[
+    "RAM",
+    "Belleği A2 yuvasına oturt",
+    "Tezgâhın önündeki ince Northstar D5 bellek modülünü E ile al. İşlemci soketinin solundaki uzun yuvaya bak. Sol tıkla hizala. DDR5 çentiği hizalanınca G ile oturt.",
+    ["E", "Sol tık", "G"],
+    "Çentik ters taraftaysa R ile döndür. RAM oturduğunda iki mandal da açık kalır. Bu aşamada kaydedebilirsin.",
+    "@@ramaligned@@"
+  ],
+  [
+    "Çift mandal",
+    "İki mandalı da kapat",
+    "RAM’e bakıp sol tıkla. İki mandal sırayla kapanınca Esc ve F5 ile kaydet. Tekrar açtığında E ile sökmeyi dene. Kilitli RAM yerinde kalmalı.",
+    ["Sol tık", "Esc", "F5"],
+    "Sökmek için sol tıkla mandalları aç. İkisi de açılınca E ile belleği al. Elinde parça varken kayıt yapılamaz.",
+    "@@ramretained@@"
+  ]
+  /* memory-end */
+  /* storage-start */
+  ,[
+    "M.2 SSD",
+    "Tezgâhta N4 diskini bul",
+    "RAM’in sağında, siyah soğutucunun hemen solundaki turkuaz çizgili etikete bak. Ekranın altında Northstar N4 1 TB NVMe SSD adı görününce E ile al.",
+    ["Fare", "E"],
+    "Başka bir parça görünüyorsa nişangâhı doğrudan diske getir. Önünü kapatan bir parça varsa yana doğru bir adım at.",
+    "@@ssd-aim@@"
+  ],
+  [
+    "Tutuş",
+    "N4 etiketini kontrol et",
+    "Diski iki ucundan tutuyorsun. Eldivenlerinin arasında N4 ve 1 TB yazılarını görebiliyorsan doğru parçayı aldın. Şimdi açık kasaya dön.",
+    ["Fare"],
+    "Nişangâhı anakart üzerindeki kısa M.2 yuvasına getir. Disk elindeyken kayıt yapılamaz.",
+    "@@ssd-held@@"
+  ],
+  [
+    "Hizalama",
+    "SSD’yi yuvaya oturt",
+    "M.2 yuvasına bakıp sol tıkla. Çentik ters taraftaysa R ile döndür. Yeşil önizlemeyi görünce G ile oturt.",
+    ["Sol tık", "R", "G"],
+    "Vida henüz gevşek. Bu durumda da Esc ve F5 ile kaydedip oyuna dönebilirsin.",
+    "@@ssd-preview@@"
+  ],
+  [
+    "Vida",
+    "Vidayı sık ve kaydet",
+    "SSD’ye bakarken sol tıkla vidayı sık. Esc ve F5 ile kaydet. Tekrar açtığında vida sıkılı kalır. E ile diski çıkarmayı dene.",
+    ["Sol tık", "Esc", "F5"],
+    "Sökmek için önce sol tıkla vidayı gevşet, ardından E ile diski al. Bu prototipte soğutucuyu takmadan önce kaydet.",
+    "@@ssdclosed-return@@"
+  ]
+  /* storage-end */
+  /* cooler-start */
+  ,[
+    "Soğutucu",
+    "Northstar T-90’ı bul",
+    "İşlemci mandalını kapat. Tezgâhın ön kenarında, SSD’nin sağındaki siyah fanı hedefle. T-90 adını görünce E ile al.",
+    ["Fare", "E"],
+    "Tabandaki termal macun tek kullanımlık. G ile işlemcinin üzerine oturttuğunda kullanılmış sayılır.",
+    "@@cooler-focus@@"
+  ]
+  /* paste-start */
+  ,[
+    "Termal macun",
+    "Macun hazır mı?",
+    "Soğutucuyu iki elinde tutarken ekranın altına bak. MACUN HAZIR yazıyorsa işlemciye dönebilirsin.",
+    ["Fare", "G"],
+    "Henüz takmayacaksan G ile parçayı bırak. Soğutucuyu ele almak macunu tüketmez.",
+    "@@cooler-held@@"
+  ]
+  /* paste-end */
+  ,[
+    "Dört köşe",
+    "Fanı hizala ve yönünü seç",
+    "İşlemciye bakıp sol tıkla. R ile iki yön arasında geçiş yapabilirsin. Dört nokta hizalandığında G ile parçayı oturt.",
+    ["Sol tık", "R", "G"],
+    "Gevşekken de kaydedebilirsin. Oyuna döndüğünde soğutucu seçtiğin yönde durur.",
+    "@@cooler-rotate@@"
+  ],
+  [
+    "Sabitleme",
+    "Dört vidayı çapraz sık",
+    "Soğutucuya bakarken bir kez sol tıkla. Vidalar 1, 3, 2, 4 sırasıyla sıkılır. Esc ve F5 ile kaydet. Tekrar açtığında sabit kaldığını kontrol et.",
+    ["Sol tık", "Esc", "F5"],
+    "Sökmek için önce sol tıkla gevşetip E ile al. Sökünce eski macunu tekrar kullanamazsın. Ekran kartını takmadan önce kaydet.",
+    "@@coolerclosed-return@@"
+  ]
+  /* paste-start */
+  ,[
+    "Sökme",
+    "Kullanılmış macunu tanı",
+    "T-90’ı gevşetip E ile aldıysan sol tıkla tekrar hizalamayı dene. YENİ MACUN GEREKLİ uyarısı çıktığında G ile montaj yapılamaz.",
+    ["Sol tık", "G"],
+    "Sol tıkla hizalamadan çık. G ile parçayı güvenle bırak. Bu sürümde yeni macun süremiyorsun. Takılı hâle dönmek için sökmeden önceki kaydını aç.",
+    "@@cooler-blocked@@"
+  ]
+  /* paste-end */
+  /* cooler-end */
+];
+const $ = selector => document.querySelector(selector);
+const dialog = $("dialog");
+const nav = $("nav");
+const steps = data.map(([area], index) => {
+  const button = document.createElement("button");
+  button.textContent = area;
+  button.onclick = () => go(index);
+  nav.append(button);
+  return button;
+});
+let i = 0;
+function go(index) {
+  i = Math.min(data.length - 1, Math.max(0, index));
+  const [area, title, desc, keys, note, src] = data[i];
+  const number = value => String(value).padStart(2, "0");
+  $("#phase").textContent = number(i + 1) + " / " + number(data.length) + "   ·   " + area.toLocaleUpperCase("tr");
+  $("#title").textContent = title;
+  $("#shot").src = src;
+  $("#shot").alt = title;
+  $("#cap").textContent = "Oyun içinden · " + area;
+  $("#desc").textContent = desc;
+  $("#note").textContent = note;
+  $("#keys").replaceChildren(...keys.map(k => {
+    const el = document.createElement("kbd");
+    el.textContent = k;
+    return el;
+  }));
+  $("#prev").disabled = i === 0;
+  $("#next").textContent = i === data.length - 1 ? "Başa dön ↺" : "İleri →";
+  steps.forEach((s, j) => s.setAttribute("aria-current", i === j ? "step" : "false"));
+}
+$("#prev").onclick = () => go(i - 1);
+$("#next").onclick = () => go((i + 1) % data.length);
+$("#open").onclick = () => {
+  $("#zoom").src = $("#shot").src;
+  $("#zoom").alt = $("#shot").alt;
+  dialog.showModal();
+};
+dialog.onclick = () => dialog.close();
+document.onkeydown = e => {
+  if (!dialog.open && ["ArrowRight", "ArrowLeft"].includes(e.key)) {
+    e.preventDefault();
+    go(i + (e.key === "ArrowRight" ? 1 : -1));
+  }
+};
+go(0);
+</script>
+</html>

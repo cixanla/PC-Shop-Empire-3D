@@ -2,11 +2,29 @@
 
 Bu belge, projeyi hiç bilmeyen bir geliştiricinin mevcut sağlam checkpoint'ten güvenle devam etmesi içindir.
 
+[Soğutucu tutuşu ve macun uyarısı](Evidence/GARAGE-T90-GRIP-2026-12-12.md) · `1ccf04f`. Mac paketi `../Builds/Local/Garage-1ccf04f-T90Grip` dizininde. `--resume-cooler` ile son kayıttan dönüşte sabit fanı gevşetip sök, eski macunla oturtmayı dene ve hizalamadan çık. Yeni rehberde 20 adım var. Yeni macun uygulama ve sonraki parça için kayıt desteği bekliyor.
+
+[Garajda soğutucuyla devam](Evidence/GARAGE-COOLER-RESUME-2026-12-12.md) · `dc5b153` · [ADR-0089](ADR-0089-GARAGE-COOLER-RESTORE.md). Mac’te `python3 -B Tools/check-garage-sale-macos.py --resume-cooler` ilk satıştan başlayarak 11 kayıt ve 13 oturumla ilerler. Geçici bir yuva kullanır. V6, montaj geçmişi v5 ile beş parçayı saklar. T-90 söküldüğünde stoktaki tüketim işareti kalmalıdır.
+
 Issue #155 ile gerçek dosyadan iş fişine bağlı montaj kiti geri getiriliyor. Elde, kitte ve montaja teslim aşamaları ile tahsilattan sonraki tezgâh kullanımı sınandı. [Montaj kiti kaydı](ADR-0082-CUSTOM-PC-BUILD-KIT-SNAPSHOT.md). Mac’in henüz Git’e göndermediği oyun kodunu sınayan bulut hattı ve sonucun dönüşü de kesinti tatbikatında doğrulandı. [Bulutta devam](CLOUD-CONTINUITY.md).
 
 #157 ile kasadaki anakart ve vida durumu diskten geri yükleniyor. Boş, takılı, vidalı, gevşetilmiş, sökülmüş ve yeniden takılmış durumlar aynı seri parçayla doğrulandı. Çalışan örnek ve kabul sınırları için [anakart kayıt kararı](ADR-0083-MOTHERBOARD-ASSEMBLY-RESTORE.md).
 
 #159 ile işlemci ve mandal durumu kayıttan yükleniyor. İlk yazıcı Codex Cloud'dan geldi. Mac'te anakart geçmişiyle ortak yükleyici eklendi. Yedi disk kontrol noktası, eski işlemlerin tekrarını ve canlı stokla eşlemeyi kapsıyor. [Uygulama ve kabul sınırları](ADR-0084-PROCESSOR-SOCKET-RESTORE.md).
+
+#161 ile eski montaj isteklerini yeniden uygulamadan RAM, mandallar ve karışık anakart/işlemci geçmişi yükleniyor. #162 ile garajın satın alma siparişi beş aşamada diskten yüklenebiliyor. Kabul edilmiş teslimat tekrar mal girişi yapmıyor. Raf fiyatları ve teklif sürümleri yükleniyor. Sepet kaydı aynı seri parçayı ve rezervasyonu geri buluyor. Ödeme öncesi yüklenen iki ürünlü siparişte aynı tahsilat tekrarlandığında kasa tek işlem yazıyor. Açık kasa fiyatı ve tamamlanmış tahsilatın makbuzu, dört muhasebe hareketiyle diskten yükleniyor. Açık satın alma ve teklifi reddetme kararları ziyaretle eşleşiyor. Satışı tamamlayan müşterinin kararı kasa satırına bağlandı. [İlk satış kaydı](ADR-0086-GARAGE-FIRST-SALE-CONTINUE.md) on iki bölümü tek dosyada tutar. Müşteri çıktıktan sonra Esc ile duraklatıp Garajı kaydet eylemini kullan. Oyunu yeniden açtığında kasa ve raftaki satış ile on montaj parçasını kontrol et. İnsan rotası ve fiziksel Windows doğrulaması açık. [RAM yüklemesi](ADR-0085-DIMM-ASSEMBLY-RESTORE.md). [İlk satıştan sonra devam etme](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
+
+[Kayıt ve uygulama kanıtı](Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md) ile `bdbfe77` doğrulandı. macOS üzerinde ayrı kayıt yuvasında Esc ve F5 dosyayı yeniledi, önceki kopya korundu. Oyuncu ekranında artık sıradaki iş, konum ve mesafe gösteriliyor. Yeni garaj ve korunan önceki kopya için [oyuncu yönlendirmesi](ADR-0087-GARAGE-PLAYER-GUIDE.md) belgesini kullan.
+
+[İlk satış rotası](Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) ile `b620806` sürümünde 1.046 EditMode ve 199 PlayMode testi doğrulandı. Normal başlangıçtan klavye ve fareyle yürüyerek mal kabulden kasaya gidildi. Satış kaydedildi ve yeni uygulama işleminde açıldı. Mac pencere girişleri otomatikti. `0dfd456` ile kasa panosu, eldivenler ve parlama düzeltildi. 1.046 EditMode ve 199 PlayMode testi tekrar geçti. [Paket denemesi](../Tools/README.md) sonrasında aynı kayıttan anakart alınıp kasaya oturtuldu. Tezgâhtaki ters metinler ve eldeki anakartın görünürlüğü `19d741d` ile düzeltildi.
+
+[Mac prototipi 2064159](Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md) tezgâhı aydınlatır. Kullanıcı gözüyle kontrol için ZIP içindeki uygulamayı ve çevrimdışı rehberi kullanın. Aynı sahneyi yeniden üretirken ışık ile difüzörü birlikte hareket ettirin. Montaj kodu ile kayıt biçimi bir önceki sürümle aynıdır.
+
+Mac prototipi `34d6802` ilk satıştan sonra anakartı ve vida durumunu da kaydeder. `python3 Tools/check-garage-sale-macos.py --resume-mount` satış ve iki vida durumu için aynı geçici yuvayı beş ayrı uygulama işleminde sınar. [Test sonuçları](Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) ve [sonraki çalışma](ProjectBible/10_DEVAM_CHECKPOINT.md) kayıt biçimini, eski sürüm uyumluluğunu ve kalan işleri açıklar.
+
+[İşlemci ve mandal kaydı](Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) `f50ced6` sürümünde menüye bağlandı. `python3 Tools/check-garage-sale-macos.py --resume-processor` tek geçici yuvada yedi ayrı açılışı denetler. Eski v1 ve v2 dosyaları F5 öncesinde değiştirilmez.
+
+[DDR5 bellek ve mandallar](Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) `98a6a24` sürümünde aynı menüden kaydediliyor. `python3 Tools/check-garage-sale-macos.py --resume-memory` satıştan kilitli RAM’i sökmeye kadar dokuz açılışı denetler. Üç eski dosyanın ilk açılışta değişmediği, F5 ile v4’e yükseldiği ve önceki dosyanın korunduğu denendi. [M.2 geçmişi ve vida konumu](Evidence/M2-STORAGE-HISTORY-2026-12-12.md) doğrulandı. [Garaj v5](Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) SSD ve tutucu vidasını aynı menüde korur. [N4 tutuş ve kasa doğrulaması](Evidence/GARAGE-N4-GRIP-2026-12-12.md) ile Mac paketi `../Builds/Local/Garage-3d52b90-N4/` altına taşındı. `python3 Tools/check-garage-sale-macos.py --resume-storage` ile 11 açılışlık deneme üretin. Aynı dizini `Tools/make-garage-guide.py` aracına vererek 15 adımlı rehberi hazırlayın. Sıradaki kayıt işi soğutucuyu söktükten sonra da seri parçanın termal macun tüketimini korumaktır. Windows oyuncu derlemesi ve insan kabulü açık.
 
 ## 1. Önce okuyun
 

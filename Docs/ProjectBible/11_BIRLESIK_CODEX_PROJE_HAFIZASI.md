@@ -4,12 +4,14 @@
 **Tek aktif yazma hattı:** `PC Shop Empire 3D — ANA GÖREV`; proje içindeki yardımcı Codex görevleri yalnız bounded salt-okunur denetim yapar
 **Ana görev kimliği:** `01a03e98-bf8c-7190-850e-1bff81843fa8`
 **Canonical Unity/Git kökü:** `/Users/cixanla/Developer/PCShopEmpire3D/Game`
-**Private GitHub:** `cixanla/PC-Shop-Empire-3D`
-**Authoritative Git state:** parent Issue #137 docs head `e3f4e662daef437582e08c4d2919c5d1c0d41654`; active Issue #139 technical head `79ea367af67549592a6ba58acd53afa74e7f25cb`, tree `12dabe0220ffe759750d73cc25e96e2c6774221d`; docs checkpoint `a2f74ec118b8de9021f4e400c1de961af0478ff7`, Repository Guard `33418499473` PASS; draft PR #140
+**GitHub deposu** [cixanla/PC-Shop-Empire-3D](https://github.com/cixanla/PC-Shop-Empire-3D)
+**12 Aralık 2026** · [Issue #162 ve güncel devam kaydı](10_DEVAM_CHECKPOINT.md) · Mac kaynak sürümü `19d741d`. İlk satış kaydı ve tezgâh denemesi doğrulandı. Fiziksel Windows ve USB doğrulaması açık.
+
+**31 Ağustos 2026 tarihli Git kaydı** parent Issue #137 docs head `e3f4e662daef437582e08c4d2919c5d1c0d41654`; active Issue #139 technical head `79ea367af67549592a6ba58acd53afa74e7f25cb`, tree `12dabe0220ffe759750d73cc25e96e2c6774221d`; docs checkpoint `a2f74ec118b8de9021f4e400c1de961af0478ff7`, Repository Guard `33418499473` PASS; draft PR #140
 
 Bu belge, `PC Shop Empire Similator` altındaki üç Codex görevinin proje açısından anlamlı bütün bilgisini tek uygulanabilir hafızada birleştirir. Tam kullanıcı/Codex konuşmaları [CodexHistory indeksinde](../CodexHistory/README.md) korunur. Günlük teknik devam noktası için her zaman [10_DEVAM_CHECKPOINT.md](10_DEVAM_CHECKPOINT.md) daha günceldir.
 
-### 31 Ağustos 2026 üstün gelen güncel durum — Issue #139 Quality-Bound Physical Custom-PC Packaging and Dispatch Custody
+### 31 Ağustos 2026 tarihli durum — Issue #139 Quality-Bound Physical Custom-PC Packaging and Dispatch Custody
 
 - Unity-independent `PSE.Fulfillment` içindeki separate `CustomPcPackageAuthority`, exact current owner `CustomPcQualityReleaseAuthority` ve exact owner work-order/ticket/claim chain'ine reference-bound'dur. İkinci Inventory/Orders/Assembly/Quality/Economy gameplay authority yoktur.
 - Immutable package receipt stable package/seal identity, exact current `ReadyForPackaging` release ve package revision'ını taşır. Exact on serialized reservation'daki yedi component ve üç typed cable source projection'ı seal sonrasında gizlenir; upstream item/receipt/history değişmez ve tek fiziksel `LargeBox` package custody nesnesi olur.

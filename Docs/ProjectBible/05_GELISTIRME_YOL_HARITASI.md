@@ -2,7 +2,7 @@
 
 **Belge durumu:** Ön üretim yol haritası 0.1  
 **Tarih:** 10 Ağustos 2026  
-**Son bütünlük QA güncellemesi:** 11 Aralık 2026<br>
+**Son bütünlük QA güncellemesi:** 12 Aralık 2026<br>
 **Planlama ufku:** Araştırma → teknik prototip → vertical slice → üretim → test → Steam/Windows 1.0 → sonradan macOS.
 
 ## Yönetici özeti
@@ -13,7 +13,11 @@ Bu proje büyük ölçeklidir. En güvenli üretim sırası, bütün özellikler
 
 Bu zincir eğlenceli, anlaşılır, performanslı ve kayıt güvenli olmadan çalışan, şube, yüzlerce ürün veya servis merkezi eklenmeyecek.
 
-### Güncel üretim checkpoint'i
+### 12 Aralık 2026 · Garaj prototipi
+
+Faz 2 ve 3’ün ilk satış ve anakart montajı adımları aynı uygulamada denenebiliyor. [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) ile ilk ödeme kaydediliyor. Montaj ve özel siparişlerin tam kaydı, insan oynanışı ve Windows doğrulaması henüz açık. [Güncel devam kaydı](10_DEVAM_CHECKPOINT.md) sınırları ve sıradaki testleri içerir.
+
+### Önceki üretim durumu · Issue #141
 
 Issue #141 r69, müşteri teslimi ve native başlangıçtaki odaksız sanal aygıt sorununu oyun/test source `526a722c00b3acf7c6b163cadb74f8ba3555448d` üzerinde doğruladı. Hedefli `8/8`, tam EditMode `822/822`, PlayMode `198/198`, universal Mac ve üç native teslim senaryosu geçti. [Kanıt](../Evidence/NATIVE-INPUT-CLOUD-2026-12-11.md). Windows fiziksel/grafik, insan girdisi ve USB kapıları bekler; PR #142 draft ve Issue #141 açıktır.
 

@@ -14,7 +14,7 @@ namespace PCShopEmpire3D.Retail
     /// snapshot through the preflighted Basket/Inventory commit boundary. Beginning checkout
     /// never consumes stock; completion deliberately does not claim payment settlement.
     /// </summary>
-    public sealed class RetailCheckoutAuthority
+    public sealed partial class RetailCheckoutAuthority
     {
         private readonly ShelfOfferAuthority _offers;
         private readonly RetailBasketAuthority _baskets;
@@ -34,6 +34,8 @@ namespace PCShopEmpire3D.Retail
             _baskets = baskets;
             _inventory = inventory;
         }
+
+        internal RetailBasketAuthority Baskets => _baskets;
 
         internal InventoryAuthority Inventory => _inventory;
 
@@ -276,13 +278,15 @@ namespace PCShopEmpire3D.Retail
                 return OperationResult.Fail(RetailCheckoutFailures.CompletionPlanStale);
             }
 
-            if (plan.BasketPlan == null)
+            if (plan.BasketPlan == null || plan.BasketPlan.CheckoutId != plan.Completion.CheckoutId ||
+                !_checkouts.TryGetValue(plan.Completion.CheckoutId, out var source))
             {
                 return OperationResult.Fail(RetailCheckoutFailures.CompletionPlanInvalid);
             }
 
+            string receipt = Receipt(source, plan.Completion);
             OperationResult consume =
-                _baskets.CommitPreparedCheckoutConsumption(plan.BasketPlan);
+                _baskets.CommitPreparedCheckoutConsumption(plan.BasketPlan, receipt);
             if (consume.IsFailure)
             {
                 return consume;
@@ -520,9 +524,13 @@ namespace PCShopEmpire3D.Retail
                 return RetailCheckoutFailures.CostBasisInvalid;
             }
 
+            if (line.IsActionOwned && line.DecisionHash.Length == 0)
+                return RetailCheckoutFailures.CheckoutBasketDrift;
+
+            var price = line.IsActionOwned ? line.AcceptedPrice : offer.Price;
             if (!string.Equals(
                     item.UnitCost.CurrencyCode,
-                    offer.Price.Currency.Value,
+                    price.Currency.Value,
                     StringComparison.Ordinal))
             {
                 return RetailCheckoutFailures.CostCurrencyMismatch;
@@ -545,8 +553,9 @@ namespace PCShopEmpire3D.Retail
                 offer.ProductId,
                 offer.ShelfContainerId,
                 item.UnitCost,
-                offer.Price,
-                offer.OfferRevision);
+                price,
+                line.IsActionOwned ? line.AcceptedRevision : offer.OfferRevision,
+                line.DecisionHash);
             return Failure.None;
         }
 
@@ -645,6 +654,10 @@ namespace PCShopEmpire3D.Retail
                 if (!_baskets.TryGetLine(
                         snapshot.BasketLineId,
                         out RetailBasketLineRecord currentLine) ||
+                    currentLine.DecisionHash != snapshot.DecisionHash ||
+                    (currentLine.IsActionOwned && (currentLine.DecisionHash.Length == 0 ||
+                        currentLine.AcceptedPrice != snapshot.UnitPrice ||
+                        currentLine.AcceptedRevision != snapshot.SourceOfferRevision)) ||
                     currentLine.BasketId != checkout.BasketId ||
                     currentLine.CustomerId != checkout.CustomerId ||
                     currentLine.OfferId != snapshot.OfferId ||
@@ -750,6 +763,7 @@ namespace PCShopEmpire3D.Retail
                 RetailCheckoutLineSnapshot left = checkoutLines[index];
                 RetailCheckoutLineSnapshot right = completionLines[index];
                 if (left == null || right == null ||
+                    left.DecisionHash != right.DecisionHash ||
                     left.BasketLineId != right.BasketLineId ||
                     left.OfferId != right.OfferId ||
                     left.ItemId != right.ItemId ||

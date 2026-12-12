@@ -6,7 +6,7 @@ namespace PCShopEmpire3D.Inventory
     /// <summary>Owned versioned inventory section, without live authority or capability references.</summary>
     public sealed class InventorySnapshot
     {
-        public const int SchemaVersion = 1;
+        public const int SchemaVersion = 2;
         public const int MaximumBytes = 4 * 1024 * 1024;
         private readonly byte[] _bytes;
 

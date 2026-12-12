@@ -659,7 +659,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     Failure.FromCode("assembly-memory.projection-invariant"));
         }
 
-        private void CaptureInitialLoosePose()
+        internal void CaptureInitialLoosePose()
         {
             if (_hasInitialLoosePose || physicalItem == null)
             {

@@ -103,7 +103,7 @@ namespace PCShopEmpire3D.Save
                     }
                     if (stream.Position != stream.Length) return Failed(SaveFailures.Corrupt);
                     var snapshot = new SaveSnapshot(slotId, snapshotId, sequence, schema, build, catalog, sections);
-                    OperationResult valid = contract.Validate(snapshot);
+                    OperationResult valid = contract.ValidateForRead(snapshot);
                     return valid.IsSuccess ? OperationResult<SaveSnapshot>.Success(snapshot) : Failed(valid.Error);
                 }
                 catch (EndOfStreamException) { return Failed(SaveFailures.Corrupt); }

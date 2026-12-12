@@ -329,13 +329,7 @@ namespace PCShopEmpire3D.World.Interaction
             }
 
             Ownership = PhysicalItemOwnership.PlayerHands;
-            body.useGravity = false;
-            body.isKinematic = true;
-            body.detectCollisions = false;
-            SetColliderState(false, heldLayer);
-            transform.SetParent(carryAnchor, false);
-            transform.localPosition = carryLocalPosition;
-            transform.localRotation = Quaternion.Euler(carryLocalEulerAngles);
+            ApplyCarryState(carryAnchor, heldLayer);
             return OperationResult.Success();
         }
 
@@ -571,6 +565,9 @@ namespace PCShopEmpire3D.World.Interaction
             body.useGravity = false;
             body.isKinematic = true;
             body.detectCollisions = false;
+            // The camera anchor drives the pose every frame. A delayed physics pose can
+            // pull the carton back through the camera as the player walks or turns.
+            body.interpolation = RigidbodyInterpolation.None;
             SetColliderState(false, heldLayer);
             transform.SetParent(carryAnchor, false);
             transform.localPosition = carryLocalPosition;

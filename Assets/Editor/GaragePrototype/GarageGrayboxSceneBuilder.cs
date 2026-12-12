@@ -34,6 +34,8 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
         private const string InteractableLayerName = "Interactable";
         private const string HeldItemLayerName = "HeldItem";
         private const string ViewModelLayerName = "ViewModel";
+        private static readonly Vector3 MotherboardSeatPosition = new Vector3(-0.75f, 1.30f, 4.35f);
+        private static readonly Vector3 BenchLampPosition = new Vector3(-0.75f, 2.01f, 3f);
 
         private enum SurfacePattern
         {
@@ -1332,18 +1334,22 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 rubber,
                 false);
 
+            // Bring the emitter in front of the upper case rail on a pegboard arm.
+            Vector3 beam = (MotherboardSeatPosition - BenchLampPosition).normalized;
+            Vector3 diffuser = BenchLampPosition - beam * 0.052f;
+            Vector3 mount = new Vector3(diffuser.x, 2.43f, 4.75f);
             CreateDetailCube(
                 "WorkbenchLightHousing",
                 workshop,
-                new Vector3(0f, 2.43f, 4.63f),
-                new Vector3(1.95f, 0.10f, 0.18f),
-                brushedSteel);
+                (mount + diffuser) * 0.5f,
+                new Vector3(0.10f, 0.06f, Vector3.Distance(mount, diffuser)),
+                brushedSteel).transform.localRotation = Quaternion.LookRotation(mount - diffuser);
             CreateDetailCube(
                 "WorkbenchLightDiffuser",
                 workshop,
-                new Vector3(0f, 2.375f, 4.56f),
-                new Vector3(1.72f, 0.025f, 0.08f),
-                lightDiffuser);
+                diffuser,
+                new Vector3(0.56f, 0.036f, 0.09f),
+                lightDiffuser).transform.localRotation = Quaternion.FromToRotation(Vector3.down, beam);
 
             BuildAssemblyWorkbenchHeroReadability(
                 workshop,
@@ -1554,7 +1560,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             seatRoot.SetParent(chassis, false);
             Transform snapAnchor = new GameObject("MotherboardSnapAnchor").transform;
             snapAnchor.SetParent(seatRoot, false);
-            snapAnchor.localPosition = new Vector3(-0.75f, 1.30f, 4.350f);
+            snapAnchor.localPosition = MotherboardSeatPosition;
             snapAnchor.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
             GameObject statusPlate = CreateBeveledCube(
@@ -1645,12 +1651,12 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 .AddComponent<TextMesh>();
             fastenerStatusText.transform.SetParent(statusPlate.transform, false);
             fastenerStatusText.transform.localPosition = new Vector3(0f, 0f, -0.010f);
-            fastenerStatusText.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            fastenerStatusText.transform.localRotation = Quaternion.identity;
             fastenerStatusText.anchor = TextAnchor.MiddleCenter;
             fastenerStatusText.alignment = TextAlignment.Center;
-            fastenerStatusText.characterSize = 0.011f;
+            fastenerStatusText.characterSize = 0.0055f;
             fastenerStatusText.fontSize = 36;
-            fastenerStatusText.color = new Color(0.88f, 0.92f, 0.90f);
+            fastenerStatusText.color = Color.black;
             DisableDecorativeRendererCost(fastenerStatusText.GetComponent<Renderer>());
 
             MotherboardFastenerProjection fastener = fastenerRoot.gameObject.AddComponent<
@@ -2048,7 +2054,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 GarageStockFlowSession.MotherboardDisplayName,
                 body,
                 new Vector3(0.127f, 0.127f, 0.045f),
-                new Vector3(0f, -0.05f, 0f),
+                new Vector3(0f, -0.05f, -0.65f),
                 new Vector3(0f, 180f, 0f),
                 PhysicalCarryProfile.PcComponent);
             MotherboardAssemblyItemBinding binding = motherboardRoot.AddComponent<
@@ -2128,8 +2134,8 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 GarageStockFlowSession.MemoryDisplayName,
                 memoryBody,
                 new Vector3(0.068f, 0.018f, 0.010f),
-                new Vector3(0f, -0.055f, 0f),
-                new Vector3(0f, 180f, 90f),
+                new Vector3(0f, -0.01f, -0.83f),
+                new Vector3(0f, 180f, 0f),
                 PhysicalCarryProfile.PcComponent);
             DimmAssemblyItemBinding dimmBinding =
                 memoryRoot.AddComponent<DimmAssemblyItemBinding>();
@@ -2178,9 +2184,9 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             GameObject storageLabel = CreateDetailCube(
                 "M2NvmeLabel",
                 storageRoot.transform,
-                new Vector3(0.012f, 0f, 0.005f),
-                new Vector3(0.048f, 0.018f, 0.001f),
-                labelPaper);
+                new Vector3(0.006f, 0f, 0.005f),
+                new Vector3(0.054f, 0.018f, 0.001f),
+                BakeStorageLabel());
             DisableDecorativeRendererCost(storageController.GetComponent<Renderer>());
             DisableDecorativeRendererCost(storageNandA.GetComponent<Renderer>());
             DisableDecorativeRendererCost(storageNandB.GetComponent<Renderer>());
@@ -2222,7 +2228,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 GarageStockFlowSession.StorageDisplayName,
                 storageBody,
                 new Vector3(0.041f, 0.012f, 0.006f),
-                new Vector3(0f, -0.045f, 0f),
+                new Vector3(0f, 0.013f, -0.92f),
                 new Vector3(0f, 180f, 0f),
                 PhysicalCarryProfile.PcComponent);
             M2StorageAssemblyItemBinding storageBinding =
@@ -2310,35 +2316,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             Transform coolerFan = new GameObject("ProcessorCoolerFan").transform;
             coolerFan.SetParent(processorCoolerRoot.transform, false);
             coolerFan.localPosition = new Vector3(0f, 0f, 0.078f);
-            GameObject fanHub = CreateCylinder(
-                "ProcessorCoolerFanHub",
-                coolerFan,
-                Vector3.zero,
-                new Vector3(0.014f, 0.006f, 0.014f),
-                Quaternion.Euler(90f, 0f, 0f),
-                rubber);
-            UnityEngine.Object.DestroyImmediate(fanHub.GetComponent<Collider>());
-            DisableDecorativeRendererCost(fanHub.GetComponent<Renderer>());
-            for (int bladeIndex = 0; bladeIndex < 7; bladeIndex++)
-            {
-                Transform bladePivot = new GameObject(
-                    $"ProcessorCoolerFanBladePivot_{bladeIndex + 1}").transform;
-                bladePivot.SetParent(coolerFan, false);
-                bladePivot.localRotation = Quaternion.Euler(
-                    0f,
-                    0f,
-                    bladeIndex * (360f / 7f));
-                GameObject blade = CreateBeveledCube(
-                    $"ProcessorCoolerFanBlade_{bladeIndex + 1}",
-                    bladePivot,
-                    new Vector3(0.026f, 0f, 0f),
-                    new Vector3(0.042f, 0.012f, 0.004f),
-                    0.002f,
-                    rubber,
-                    false);
-                UnityEngine.Object.DestroyImmediate(blade.GetComponent<Collider>());
-                DisableDecorativeRendererCost(blade.GetComponent<Renderer>());
-            }
+            BuildCoolerFan(coolerFan);
 
             Transform[] coolerGeometryPoints = new Transform[4];
             for (int pointIndex = 0; pointIndex < coolerGeometryPoints.Length;
@@ -2373,8 +2351,8 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 GarageStockFlowSession.ProcessorCoolerDisplayName,
                 processorCoolerBody,
                 new Vector3(0.060f, 0.060f, 0.043f),
-                new Vector3(0f, -0.075f, 0f),
-                new Vector3(0f, 180f, 0f),
+                new Vector3(0f, -0.004f, -0.836f),
+                new Vector3(-12f, 180f, 0f),
                 PhysicalCarryProfile.PcComponent,
                 new Vector3(0f, 0f, 0.040f));
             ProcessorCoolerAssemblyItemBinding processorCoolerBinding =
@@ -2561,12 +2539,12 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             CreateSpotLight(
                 parent,
                 "WorkbenchTaskLight",
-                new Vector3(0.35f, 2.34f, 4.44f),
-                new Vector3(-0.68f, 1.30f, 4.28f),
+                BenchLampPosition,
+                MotherboardSeatPosition,
                 new Color(1f, 0.88f, 0.76f),
-                0.4f,
+                6f,
                 2.8f,
-                62f);
+                32f);
 
             GameObject reflectionObject = new GameObject("GarageReflectionProbe");
             reflectionObject.transform.SetParent(parent, false);
@@ -2608,6 +2586,8 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             bloom.intensity.Override(0.14f);
             bloom.threshold.Override(1.05f);
             bloom.scatter.Override(0.52f);
+            // Bound isolated HDR spikes without dimming the authored light diffusers.
+            bloom.clamp.Override(4f);
 
             Vignette vignette = GetOrAddVolumeComponent<Vignette>(profile);
             vignette.intensity.Override(0.08f);
@@ -2752,14 +2732,11 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             float yaw,
             Material material)
         {
-            GameObject hand = CreateCube(name, parent, position, new Vector3(0.13f, 0.11f, 0.38f), material);
+            GameObject hand = new GameObject(name);
+            hand.transform.SetParent(parent, false);
+            hand.transform.localPosition = position;
             hand.transform.localRotation = Quaternion.Euler(12f, yaw, 0f);
-            Collider collider = hand.GetComponent<Collider>();
-            if (collider != null)
-            {
-                UnityEngine.Object.DestroyImmediate(collider);
-            }
-
+            FitWorkGlove(hand, material, position.x < 0f ? -1 : 1);
             return hand.transform;
         }
 
@@ -3005,13 +2982,13 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             CreateDetailCube(
                 "OuterParcelManifestLabel",
                 sealedParcel.transform,
-                new Vector3(0.19f, 0.02f, -0.356f),
+                new Vector3(-0.19f, 0.04f, 0.356f),
                 new Vector3(0.36f, 0.22f, 0.012f),
                 labelPaper);
             CreateDetailCube(
                 "OuterParcelSealBand",
                 sealedParcel.transform,
-                new Vector3(0f, -0.10f, -0.358f),
+                new Vector3(0f, -0.15f, 0.358f),
                 new Vector3(0.84f, 0.08f, 0.014f),
                 accent);
             SetLayerRecursively(sealedParcel, interactableLayer);
@@ -3028,13 +3005,13 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             CreateDetailCube(
                 "NorthstarA60RetailBand",
                 productVisual.transform,
-                new Vector3(0f, -0.07f, -0.268f),
+                new Vector3(0f, -0.135f, -0.268f),
                 new Vector3(0.68f, 0.07f, 0.014f),
                 accent);
             CreateDetailCube(
                 "NorthstarA60RetailLabel",
                 productVisual.transform,
-                new Vector3(0.16f, 0.01f, -0.266f),
+                new Vector3(0.16f, 0.055f, -0.266f),
                 new Vector3(0.30f, 0.18f, 0.012f),
                 labelPaper);
             SetLayerRecursively(productVisual, interactableLayer);
@@ -3086,7 +3063,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 GarageStockFlowSession.ProductDisplayName,
                 body,
                 new Vector3(0.36f, 0.23f, 0.26f),
-                Vector3.zero,
+                new Vector3(0f, -0.14f, 0f),
                 Vector3.zero,
                 PhysicalCarryProfile.SmallBox);
             DeliveryParcelProjection parcel = itemRoot.AddComponent<DeliveryParcelProjection>();
@@ -3103,16 +3080,14 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 false);
             TextMesh statusText = new GameObject("ReceivingStatusText").AddComponent<TextMesh>();
             statusText.transform.SetParent(statusBoard.transform, false);
-            statusText.transform.localPosition = new Vector3(0f, 0f, -0.038f);
+            statusText.transform.localPosition = new Vector3(0f, 0f, 0.038f);
             statusText.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             statusText.anchor = TextAnchor.MiddleCenter;
             statusText.alignment = TextAlignment.Center;
-            statusText.characterSize = 0.047f;
+            statusText.characterSize = 0.020f;
             statusText.fontSize = 46;
             statusText.color = new Color(0.90f, 0.94f, 0.96f);
-            statusText.text = "SİPARİŞ: GELDİ • KABUL BEKLİYOR\nKOLİ: KAPALI\n" +
-                              "ÜRÜN: KABUL BEKLİYOR • STOK 0\nFİYAT: FİYAT YOK\n" +
-                              "SEPET: BOŞ\nKASA: BEKLİYOR";
+            statusText.text = GarageStockFlowRuntime.AwaitingIntake;
 
             GameObject indicator = CreateDetailCube(
                 "ReceivingStatusIndicator",
@@ -3156,7 +3131,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 shelfSurfaceMaterial);
             BoxCollider shelfCollider = shelfSurfaceObject.GetComponent<BoxCollider>();
             PlacementSurface shelfSurface = shelfSurfaceObject.AddComponent<PlacementSurface>();
-            shelfSurface.Configure("prototype.retail-shelf-a", shelfCollider, 0.25f, 90f);
+            shelfSurface.Configure("prototype.retail-shelf-a", shelfCollider, 0.25f, 90f, centerShelfDepth: true);
             InventoryPlacementZone shelfZone = shelfSurfaceObject.AddComponent<InventoryPlacementZone>();
             shelfZone.Configure(
                 GarageStockFlowSession.ShelfContainerIdValue,
@@ -3167,14 +3142,14 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             GameObject shelfLabelBoard = CreateDetailCube(
                 "RetailShelfLabelBoard",
                 shelf,
-                new Vector3(3.03f, 1.60f, 0.55f),
+                new Vector3(3.83f, 1.60f, 0.55f),
                 new Vector3(0.05f, 0.46f, 1.30f),
                 accent);
             TextMesh shelfLabel = new GameObject("RetailShelfLabel").AddComponent<TextMesh>();
             // The board is a scaled primitive. Keep the glyph transform outside that scale so
             // line width and height remain proportional on both Mac and Windows renderers.
             shelfLabel.transform.SetParent(shelf, false);
-            shelfLabel.transform.localPosition = new Vector3(2.998f, 1.60f, 0.48f);
+            shelfLabel.transform.localPosition = new Vector3(3.798f, 1.60f, 0.55f);
             shelfLabel.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             shelfLabel.anchor = TextAnchor.MiddleCenter;
             shelfLabel.alignment = TextAlignment.Center;
@@ -3283,7 +3258,8 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             checkoutStatusText.characterSize = 0.015f;
             checkoutStatusText.fontSize = 42;
             checkoutStatusText.lineSpacing = 0.88f;
-            checkoutStatusText.color = new Color(0.88f, 0.96f, 0.98f);
+            checkoutStatusText.fontStyle = FontStyle.Bold;
+            checkoutStatusText.color = new Color32(0, 0, 0, 255);
             checkoutStatusText.text = "KASA İSTASYONU\nMÜŞTERİYİ BEKLİYOR";
             CheckoutStationProjection checkoutProjection =
                 checkoutStation.gameObject.AddComponent<CheckoutStationProjection>();
@@ -3306,7 +3282,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             flowText.fontSize = 44;
             flowText.lineSpacing = 0.82f;
             flowText.color = new Color(0.82f, 0.93f, 0.96f);
-            flowText.text = "MÜŞTERİ AKIŞI: TEKLİF BEKLİYOR\nROTA BEKLEMEDE";
+            flowText.text = GarageCustomerFlowRuntime.WaitingForOffer;
 
             GameObject customer = new GameObject("PrototypeCustomer");
             customer.transform.SetParent(parent, false);

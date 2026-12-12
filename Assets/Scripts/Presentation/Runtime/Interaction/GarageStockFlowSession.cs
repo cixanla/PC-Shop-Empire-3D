@@ -7,6 +7,7 @@ using PCShopEmpire3D.Economy;
 using PCShopEmpire3D.Inventory;
 using PCShopEmpire3D.Orders;
 using PCShopEmpire3D.Retail;
+using PCShopEmpire3D.Save;
 
 namespace PCShopEmpire3D.Presentation.Interaction
 {
@@ -594,6 +595,12 @@ namespace PCShopEmpire3D.Presentation.Interaction
         public static GarageStockFlowSession CreateArrived(
             bool includeAssemblyPrototype = false)
         {
+            return CreateConfigured(includeAssemblyPrototype, null).Value;
+        }
+
+        private static OperationResult<GarageStockFlowSession> CreateConfigured(
+            bool includeAssemblyPrototype, SaveSnapshot saved)
+        {
             ProductDefinition product = ProductDefinition.Create(
                 StableId<ProductDefinitionIdScope>.Parse(ProductIdValue),
                 StableId<ProductCategoryIdScope>.Parse(ProductCategoryIdValue),
@@ -1072,6 +1079,22 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     StableId<ContainerIdScope>.Parse(HandsContainerIdValue),
                     StableId<ContainerIdScope>.Parse(WorkbenchContainerIdValue),
                     MotherboardFormFactor.MicroAtx).Value;
+            CustomerRetailIdentityBinding prototypeCustomerBinding =
+                CustomerRetailIdentityBinding.Create(
+                    StableId<CustomerRetailIdentityBindingIdScope>.Parse(
+                        PrototypeCustomerBindingIdValue),
+                    StableId<CustomerIdScope>.Parse(PrototypeActorCustomerIdValue),
+                    StableId<RetailCustomerIdScope>.Parse(
+                        PrototypeCustomerIdValue)).Value;
+
+            // Only empty container definitions and the assembly layout exist at this point.
+            // A loaded game must never issue an opening order or receive the starter parts.
+            if (saved != null)
+            {
+                return RestorePaidGarage(saved, catalog, components, inventory, assemblyBuild,
+                    prototypeCustomerBinding);
+            }
+
             PcPowerBudgetAuthority powerBudget = includeAssemblyPrototype
                 ? CreatePrototypePowerBudget(components, assemblyBuild)
                 : null;
@@ -1117,13 +1140,6 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     retailBaskets,
                     customerVisits,
                     customerConsultations).Value;
-            CustomerRetailIdentityBinding prototypeCustomerBinding =
-                CustomerRetailIdentityBinding.Create(
-                    StableId<CustomerRetailIdentityBindingIdScope>.Parse(
-                        PrototypeCustomerBindingIdValue),
-                    StableId<CustomerIdScope>.Parse(PrototypeActorCustomerIdValue),
-                    StableId<RetailCustomerIdScope>.Parse(
-                        PrototypeCustomerIdValue)).Value;
             StableId<PurchaseOrderIdScope> orderId =
                 StableId<PurchaseOrderIdScope>.Parse(PurchaseOrderIdValue);
             StableId<DeliveryIdScope> deliveryId =
@@ -1155,92 +1171,14 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
             if (includeAssemblyPrototype)
             {
-                RequireSuccess(inventory.ReceiveSerializedItem(
-                    StableId<ItemInstanceIdScope>.Parse(MotherboardItemInstanceIdValue),
-                    motherboardProduct.Id,
-                    StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
-                    InventoryCondition.New,
-                    InventoryUnitCost.Create(
-                        PrototypeCurrencyCode,
-                        MotherboardUnitCostMinorUnits).Value));
-                RequireSuccess(inventory.ReceiveSerializedItem(
-                    StableId<ItemInstanceIdScope>.Parse(ProcessorItemInstanceIdValue),
-                    processorProduct.Id,
-                    StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
-                    InventoryCondition.New,
-                    InventoryUnitCost.Create(
-                        PrototypeCurrencyCode,
-                        ProcessorUnitCostMinorUnits).Value));
-                RequireSuccess(inventory.ReceiveSerializedItem(
-                    StableId<ItemInstanceIdScope>.Parse(MemoryItemInstanceIdValue),
-                    memoryProduct.Id,
-                    StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
-                    InventoryCondition.New,
-                    InventoryUnitCost.Create(
-                        PrototypeCurrencyCode,
-                        MemoryUnitCostMinorUnits).Value));
-                RequireSuccess(inventory.ReceiveSerializedItem(
-                    StableId<ItemInstanceIdScope>.Parse(StorageItemInstanceIdValue),
-                    storageProduct.Id,
-                    StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
-                    InventoryCondition.New,
-                    InventoryUnitCost.Create(
-                        PrototypeCurrencyCode,
-                        StorageUnitCostMinorUnits).Value));
-                RequireSuccess(inventory.ReceiveSerializedItem(
-                    StableId<ItemInstanceIdScope>.Parse(
-                        ProcessorCoolerItemInstanceIdValue),
-                    processorCoolerProduct.Id,
-                    StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
-                    InventoryCondition.New,
-                    InventoryUnitCost.Create(
-                        PrototypeCurrencyCode,
-                        ProcessorCoolerUnitCostMinorUnits).Value));
-                RequireSuccess(inventory.ReceiveSerializedItem(
-                    StableId<ItemInstanceIdScope>.Parse(
-                        GraphicsCardAssemblyItemInstanceIdValue),
-                    product.Id,
-                    StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
-                    InventoryCondition.New,
-                    InventoryUnitCost.Create(
-                        PrototypeCurrencyCode,
-                        GraphicsCardAssemblyUnitCostMinorUnits).Value));
-                RequireSuccess(inventory.ReceiveSerializedItem(
-                    StableId<ItemInstanceIdScope>.Parse(
-                        PowerSupplyItemInstanceIdValue),
-                    powerSupplyProduct.Id,
-                    StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
-                    InventoryCondition.New,
-                    InventoryUnitCost.Create(
-                        PrototypeCurrencyCode,
-                        PowerSupplyUnitCostMinorUnits).Value));
-                RequireSuccess(inventory.ReceiveSerializedItem(
-                    StableId<ItemInstanceIdScope>.Parse(
-                        Atx24PowerCableItemInstanceIdValue),
-                    atx24PowerCableProduct.Id,
-                    StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
-                    InventoryCondition.New,
-                    InventoryUnitCost.Create(
-                        PrototypeCurrencyCode,
-                        Atx24PowerCableUnitCostMinorUnits).Value));
-                RequireSuccess(inventory.ReceiveSerializedItem(
-                    StableId<ItemInstanceIdScope>.Parse(
-                        Eps12vPowerCableItemInstanceIdValue),
-                    eps12vPowerCableProduct.Id,
-                    StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
-                    InventoryCondition.New,
-                    InventoryUnitCost.Create(
-                        PrototypeCurrencyCode,
-                        Eps12vPowerCableUnitCostMinorUnits).Value));
-                RequireSuccess(inventory.ReceiveSerializedItem(
-                    StableId<ItemInstanceIdScope>.Parse(
-                        PcieGpuPowerCableItemInstanceIdValue),
-                    pcieGpuPowerCableProduct.Id,
-                    StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
-                    InventoryCondition.New,
-                    InventoryUnitCost.Create(
-                        PrototypeCurrencyCode,
-                        PcieGpuPowerCableUnitCostMinorUnits).Value));
+                foreach (var part in StarterParts)
+                {
+                    RequireSuccess(inventory.ReceiveSerializedItem(
+                        part.Item, part.Product,
+                        StableId<ContainerIdScope>.Parse(WorldFloorContainerIdValue),
+                        InventoryCondition.New,
+                        InventoryUnitCost.Create(PrototypeCurrencyCode, part.Cost).Value));
+                }
             }
 
             var session = new GarageStockFlowSession(
@@ -1265,7 +1203,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 customerOfferActions,
                 prototypeCustomerBinding);
             RequireSuccess(session.ValidateInvariants());
-            return session;
+            return OperationResult<GarageStockFlowSession>.Success(session);
         }
 
         public OperationResult AcceptArrivedDelivery()

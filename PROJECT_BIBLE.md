@@ -5,7 +5,35 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 580 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 621 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
+
+## Garaj kaydı ve montaja devam
+
+[T-90 tutuşu ve macun uyarısı](Docs/Evidence/GARAGE-T90-GRIP-2026-12-12.md) · `1ccf04f`. #162 kapsamında soğutucu iki el arasında tutuluyor. Kullanılmış macunla montaj kırmızı önizleme veriyor. 1.277 Unity testi ve 13 otomatik Mac oturumu geçti. Fiziksel oynanış, Windows, Steam ve USB kontrolleri bekliyor.
+
+[T-90 ve dört vida](Docs/Evidence/GARAGE-COOLER-RESUME-2026-12-12.md) · `dc5b153`. Satıştan sonra gevşek veya sabit soğutucu, yönü ve tek kullanımlık macunuyla yükleniyor. İlk beş garaj biçimi açılabiliyor. Ekran kartı montajına geçmeden önce kaydet. Sökülmüş soğutucuya yeni macun uygulama açık. [Kayıt kararı](Docs/ADR-0089-GARAGE-COOLER-RESTORE.md).
+
+[Northstar N4 ve satıştan montaja dönüş](Docs/Evidence/GARAGE-N4-GRIP-2026-12-12.md) · `3d52b90`. SSD iki elin arasında tutulur. Üzerine doğrudan bakıldığında yan parçalar seçimi devralmaz. Aynı garaj kaydıyla 11 otomatik açılışta ödeme ve envanter denetlendi. Tam Mac taramasında 1.066 EditMode ve 204 PlayMode geçti. İnsan ve Windows oyuncu kabulü açık.
+
+[M.2 SSD ve vidası](Docs/ADR-0088-M2-STORAGE-RESTORE.md) garaj menüsünde kaydediliyor. [Mac uygulamasında](Docs/Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) SSD’nin takılı, vidası sıkılı ve sökülmüş durumları sınandı. Eski kayıtlar yalnız oyuncu açıkça kaydedince yeni biçime geçer. Soğutucu ve devamındaki montaj henüz bu yuvaya kaydedilmez.
+
+RAM yuvası ve mandallar diskten yüklenebiliyor. Garaj siparişi yerleştirmeden fiziksel teslime kadar beş aşamada aynı kimlik ve geçmişle devam edebiliyor. Tüketilmiş parça stokta yeniden oluşmuyor. Raf etiketi ve fiyatın hangi sürümde olduğu kayıtla korunuyor. Aynı fiyata geri dönülse bile önceki müşteri kararı geçerli hale gelmiyor. Açık sepet yüklenince aynı ürün yeniden ayrılmıyor. İlk satışın kasa fişi ve dört muhasebe hareketi diskten dönüyor. İlk satıştan sonra müşteri ayrıldığında oyuncu duraklatma menüsünden garajını kaydedebilir. Kayıt, sonraki açılışta aynı siparişi, kasa fişini, müşteriyi ve on montaj parçasını geri getirir. Anakartın vidası, işlemci mandalı ve A2 yuvasındaki RAM’in iki mandalı aynı garaj kaydında korunur. M.2 SSD de takılı olabilir. Diğer altı parça başlangıç yerlerinde kalmalıdır. [`98a6a24` sürümünde RAM kaydı](Docs/Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) dokuz ayrı Mac açılışında denendi. [Kayıt sınırları ve hata yönetimi](Docs/ADR-0086-GARAGE-FIRST-SALE-CONTINUE.md). [RAM kararı](Docs/ADR-0085-DIMM-ASSEMBLY-RESTORE.md). [Garaj kaydı #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
+
+İlk satıştan devam eden `bdbfe77` sürümünde 1.043 EditMode ve 199 PlayMode testi geçti. Bir Mac uygulama oturumunda satış yapıldı, sonraki iki açılışta kasa ve kalan parçalar doğrulandı. [Kayıt ve uygulama kanıtı](Docs/Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md).
+
+Sıradaki iş, yatay mesafe ve kameraya göre yön fiziksel satış boyunca güncellenir. Satış sonunda fişteki tahsilat ve kalan seri parça sayısı görünür. Ürün maliyeti ile brüt sonuç duraklatma menüsündedir. [Garaj yönlendirmesi](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md).
+
+[İlk satış rotası](Docs/Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) ile `b620806` sürümünde mal kabul, sabit elde taşıma, dar rafa yerleştirme, müşteri kararı, tahsilat ve yeniden açılış tek rotada doğrulandı. `0dfd456` sürümünde eldivenler ve kasa panosu yenilendi. Paketlenmiş oyunda ilk satış kaydı açıldıktan sonra tezgâhtaki anakart kasaya takılabildi. İnsan oynanışı ve Windows kabulü açık.
+
+### 12 Aralık 2026 · Satıştan tezgâha
+
+`19d741d` sürümünde paketlenmiş Mac uygulaması, ilk satış kaydını açıp kalan anakartı tutma, oturtma, sıkma ve sökme adımlarından geçti. Sıkılı vidada sökme engellendi. Tek satış dosyası değişmeden kaldı. [Doğrulama sonuçları](Docs/Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) ve [oyuncu adımları](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md) ayrı tutulur.
+
+[`34d6802` sürümünde](Docs/Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) müşteri çıktıktan sonra kasaya takılan anakart ve vidası kaydedilebilir. Gevşek ve sıkılı durumlar ayrı açılışlarda doğrulandı. Diğer dokuz parça ilk yerlerinde kalmalıdır. [Güncel devam kaydı](Docs/ProjectBible/10_DEVAM_CHECKPOINT.md).
+
+[Tezgâh ışığı 2064159](Docs/Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md) ile satıştan sonra geri yüklenen kartın soketi, mandalı ve bağlantıları kasa açıklığından aydınlanır. Altı montaj noktasına ulaşan ışık, satışı ve vida durumlarını içeren Mac rotasında sınandı. Bu sürümde garaj kaydı anakart ve vidasına kadar ilerliyordu.
+
+[`f50ced6` işlemci kaydı](Docs/Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) satış, anakart, vida, işlemci ve mandalı yedi Mac açılışında aynı garajda korudu. Önceki iki dosya biçimi açıkça kaydedilene kadar değişmeden kaldı. 1.055 EditMode ve 201 PlayMode testi geçti. Sonraki montaj adımı RAM yuvasını ve mandallarını aynı kayda bağlamak.
 
 ## Issue #159 — İşlemci yuvasının kaydı
 

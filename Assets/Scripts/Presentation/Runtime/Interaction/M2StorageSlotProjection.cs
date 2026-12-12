@@ -19,6 +19,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
         [SerializeField, Min(0.1f)] private float maximumRange = 2f;
         [SerializeField, Range(0f, 1f)] private float minimumFocusDot = 0.94f;
 
+        private bool _hasOpenScrewPose;
         private Vector3 _openScrewLocalPosition;
         private Quaternion _openScrewLocalRotation = Quaternion.identity;
         private AssemblySeatState _motherboardState = AssemblySeatState.Empty;
@@ -83,8 +84,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 : throw new ArgumentNullException(nameof(authoredCaptiveScrewPivot));
             maximumRange = Mathf.Max(0.1f, range);
             minimumFocusDot = Mathf.Clamp01(focusDot);
-            _openScrewLocalPosition = captiveScrewPivot.localPosition;
-            _openScrewLocalRotation = captiveScrewPivot.localRotation;
+            _hasOpenScrewPose = false;
             ApplyAuthoritativeState(AssemblySeatState.Empty, StorageSlotState.EmptyOpen);
         }
 
@@ -178,15 +178,34 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
             if (captiveScrewPivot != null)
             {
-                bool secured = storageState == StorageSlotState.StorageDeviceSecured;
-                captiveScrewPivot.localPosition = _openScrewLocalPosition +
-                    (secured ? Vector3.down * 0.004f : Vector3.zero);
-                captiveScrewPivot.localRotation = secured
-                    ? _openScrewLocalRotation * Quaternion.AngleAxis(120f, Vector3.up)
-                    : _openScrewLocalRotation;
+                // A loaded scene skips Configure. Capture before the first sync, which may
+                // run from another component's Awake and may already request a tight screw.
+                if (!_hasOpenScrewPose)
+                {
+                    _openScrewLocalPosition = captiveScrewPivot.localPosition;
+                    _openScrewLocalRotation = captiveScrewPivot.localRotation;
+                    _hasOpenScrewPose = true;
+                }
+                var pose = ScrewPose(storageState);
+                captiveScrewPivot.SetLocalPositionAndRotation(pose.position, pose.rotation);
             }
 
             ResetFeedback();
+        }
+
+        private Pose ScrewPose(StorageSlotState state) => state == StorageSlotState.StorageDeviceSecured
+            ? new Pose(_openScrewLocalPosition + Vector3.down * 0.004f,
+                _openScrewLocalRotation * Quaternion.AngleAxis(120f, Vector3.up))
+            : new Pose(_openScrewLocalPosition, _openScrewLocalRotation);
+
+        internal bool MatchesPhysicalState(AssemblySeatState board, StorageSlotState storage)
+        {
+            if (!IsConfigured || !_hasOpenScrewPose || !MatchesLogicalAuthorityState(board, storage) ||
+                !captiveScrewPivot.gameObject.activeInHierarchy || !focusCollider.gameObject.activeInHierarchy ||
+                focusCollider.enabled != (storage != StorageSlotState.Unsupported && board != AssemblySeatState.Empty))
+                return false;
+            var pose = ScrewPose(storage);
+            return captiveScrewPivot.localPosition == pose.position && captiveScrewPivot.localRotation == pose.rotation;
         }
 
         public bool MatchesLogicalAuthorityState(

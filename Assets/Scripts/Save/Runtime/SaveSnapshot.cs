@@ -118,8 +118,11 @@ namespace PCShopEmpire3D.Save
     {
         private readonly Dictionary<string, int> _sections = new Dictionary<string, int>(StringComparer.Ordinal);
 
+        private readonly SaveSectionSchema _oldestReadable;
+
         public SaveContract(int schemaVersion, string buildFingerprint, string catalogFingerprint,
-            IReadOnlyList<SaveSectionSchema> sections)
+            IReadOnlyList<SaveSectionSchema> sections, SaveSectionSchema readablePrevious = null,
+            params SaveSectionSchema[] earlier)
         {
             if (schemaVersion < 1 || !SaveSnapshot.IsFingerprint(buildFingerprint) ||
                 !SaveSnapshot.IsFingerprint(catalogFingerprint)) throw new ArgumentException("Invalid save contract.");
@@ -131,6 +134,20 @@ namespace PCShopEmpire3D.Save
                     throw new ArgumentException("Duplicate or missing section contract.", nameof(sections));
                 _sections.Add(section.Id, section.Version);
             }
+            // Only one section may migrate. Require each predecessor explicitly, newest first.
+            if (readablePrevious != null &&
+                (!_sections.TryGetValue(readablePrevious.Id, out int current) ||
+                 readablePrevious.Version != current - 1))
+                throw new ArgumentException("Expected a declared predecessor.", nameof(readablePrevious));
+            _oldestReadable = readablePrevious;
+            if (earlier == null) throw new ArgumentNullException(nameof(earlier));
+            foreach (var prior in earlier)
+            {
+                if (prior == null || _oldestReadable == null || prior.Id != _oldestReadable.Id ||
+                    prior.Version != _oldestReadable.Version - 1)
+                    throw new ArgumentException("Expected consecutive declared predecessors.", nameof(earlier));
+                _oldestReadable = prior;
+            }
             SchemaVersion = schemaVersion;
             BuildFingerprint = buildFingerprint;
             CatalogFingerprint = catalogFingerprint;
@@ -140,7 +157,12 @@ namespace PCShopEmpire3D.Save
         public string BuildFingerprint { get; }
         public string CatalogFingerprint { get; }
 
-        public OperationResult Validate(SaveSnapshot snapshot)
+        public OperationResult Validate(SaveSnapshot snapshot) => Validate(snapshot, false);
+
+        /// <summary>Allow declared predecessors on input only. Publication still requires Validate.</summary>
+        public OperationResult ValidateForRead(SaveSnapshot snapshot) => Validate(snapshot, true);
+
+        private OperationResult Validate(SaveSnapshot snapshot, bool reading)
         {
             if (snapshot == null) return OperationResult.Fail(SaveFailures.Corrupt);
             if (snapshot.SchemaVersion != SchemaVersion) return OperationResult.Fail(SaveFailures.UnsupportedSchema);
@@ -148,7 +170,10 @@ namespace PCShopEmpire3D.Save
                 return OperationResult.Fail(SaveFailures.ContentMismatch);
             if (snapshot.Sections.Count != _sections.Count) return OperationResult.Fail(SaveFailures.SectionMismatch);
             foreach (SaveSection section in snapshot.Sections)
-                if (!_sections.TryGetValue(section.Schema.Id, out int version) || version != section.Schema.Version)
+                if (!_sections.TryGetValue(section.Schema.Id, out int version) ||
+                    (version != section.Schema.Version &&
+                     !(reading && _oldestReadable != null && _oldestReadable.Id == section.Schema.Id &&
+                       section.Schema.Version >= _oldestReadable.Version && section.Schema.Version < version)))
                     return OperationResult.Fail(SaveFailures.SectionMismatch);
             return OperationResult.Success();
         }

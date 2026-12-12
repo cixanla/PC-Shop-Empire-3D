@@ -625,25 +625,28 @@ namespace PCShopEmpire3D.Presentation
                                        stockFlow.Session != null &&
                                        stockFlow.Session.Order.Status ==
                                        PCShopEmpire3D.Orders.PurchaseOrderStatus.Arrived;
-            bool hasShelfOfferAuthority = hasArrivedStockFlow &&
+            bool continued = stockFlow != null && stockFlow.ResumedPaidGarage;
+            bool stockReady = hasArrivedStockFlow || continued;
+            int saleCount = continued ? 1 : 0;
+            bool hasShelfOfferAuthority = stockReady &&
                                           stockFlow.Session.RetailOffers != null &&
-                                          stockFlow.Session.RetailOffers.Count == 0;
-            bool hasBasketAuthority = hasArrivedStockFlow &&
+                                          stockFlow.Session.RetailOffers.Count == saleCount;
+            bool hasBasketAuthority = stockReady &&
                                       stockFlow.Session.RetailBaskets != null &&
                                       stockFlow.Session.RetailBaskets.Count == 0;
-            bool hasCheckoutAuthority = hasArrivedStockFlow &&
+            bool hasCheckoutAuthority = stockReady &&
                                         stockFlow.Session.RetailCheckouts != null &&
-                                        stockFlow.Session.RetailCheckouts.Count == 0;
+                                        stockFlow.Session.RetailCheckouts.Count == saleCount;
             bool hasCheckoutCompletionAuthority = hasCheckoutAuthority &&
-                                                  stockFlow.Session.RetailCheckouts.CompletionCount == 0;
+                                                  stockFlow.Session.RetailCheckouts.CompletionCount == saleCount;
             bool hasEconomySettlementAuthority = hasCheckoutAuthority &&
                                                  stockFlow.Session.CheckoutSettlements != null &&
-                                                 stockFlow.Session.CheckoutSettlements.SettlementCount == 0;
+                                                 stockFlow.Session.CheckoutSettlements.SettlementCount == saleCount;
             bool hasCashLedgerAuthority = hasEconomySettlementAuthority &&
-                                          stockFlow.Session.CheckoutSettlements.TransactionCount == 0;
-            bool hasCustomerVisitAuthority = hasArrivedStockFlow &&
+                                          stockFlow.Session.CheckoutSettlements.TransactionCount == saleCount;
+            bool hasCustomerVisitAuthority = stockReady &&
                                              stockFlow.Session.CustomerVisits != null &&
-                                             stockFlow.Session.CustomerVisits.Count == 0;
+                                             stockFlow.Session.CustomerVisits.Count == saleCount;
             bool hasCustomerConsultationAuthority = hasCustomerVisitAuthority &&
                                                     stockFlow.Session.CustomerConsultations != null &&
                                                     !stockFlow.Session.PrototypeCustomerConsultationId.IsEmpty;
@@ -668,9 +671,9 @@ namespace PCShopEmpire3D.Presentation
                                                  CustomPcQuoteAuthority.GraphicsFirstGamingLineCount &&
                                              customerFlow != null &&
                                              customerFlow.StockFlow == stockFlow;
-            bool hasCustomerBuyActionAuthority = hasArrivedStockFlow &&
+            bool hasCustomerBuyActionAuthority = stockReady &&
                                                  stockFlow.Session.CustomerOfferActions != null &&
-                                                 stockFlow.Session.CustomerOfferActions.Count == 0;
+                                                 stockFlow.Session.CustomerOfferActions.Count == saleCount;
             bool hasCustomerLeaveActionAuthority = hasCustomerBuyActionAuthority &&
                                                    !stockFlow.Session.PrototypeCustomerLeaveActionId.IsEmpty &&
                                                    stockFlow.Session.PrototypeCustomerLeaveActionId !=
@@ -710,6 +713,23 @@ namespace PCShopEmpire3D.Presentation
                 customPcWorkTicketStation.StationIdValue ==
                     CustomPcWorkTicketStationProjection.PrototypeStationIdValue;
             GarageStockFlowSession assemblySession = stockFlow?.Session;
+            var initialBoard = assemblySession?.AssemblyBuild?.MotherboardSeatState ?? AssemblySeatState.Empty;
+            bool resumedBoard = continued && initialBoard != AssemblySeatState.Empty;
+            var initialSocket = assemblySession?.AssemblyBuild?.ProcessorSocketState ?? ProcessorSocketState.EmptyOpen;
+            bool resumedProcessor = resumedBoard && (initialSocket == ProcessorSocketState.ProcessorSeatedOpen ||
+                                                    initialSocket == ProcessorSocketState.ProcessorRetained);
+            var initialMemory = assemblySession?.AssemblyBuild?.MemorySlotState ?? MemorySlotState.EmptyOpen;
+            bool resumedMemory = resumedBoard && (initialMemory == MemorySlotState.MemoryModuleSeatedOpen ||
+                                                  initialMemory == MemorySlotState.MemoryModuleRetained);
+            var initialStorage = assemblySession?.AssemblyBuild?.StorageSlotState ?? StorageSlotState.EmptyOpen;
+            bool resumedStorage = resumedBoard && (initialStorage == StorageSlotState.StorageDeviceSeatedUnsecured ||
+                                                   initialStorage == StorageSlotState.StorageDeviceSecured);
+            var initialCooler = assemblySession?.AssemblyBuild?.ProcessorCoolerSlotState ?? ProcessorCoolerSlotState.EmptyOpen;
+            bool resumedCooler = resumedProcessor && (initialCooler == ProcessorCoolerSlotState.CoolerSeatedUnsecured ||
+                                                       initialCooler == ProcessorCoolerSlotState.CoolerRetained);
+            bool coolerUsed = continued && assemblySession?.AssemblyBuild != null &&
+                              assemblySession.AssemblyBuild.HasProcessorCoolerSeatHistory(assemblySession.ProcessorCoolerItemId);
+            if (resumedBoard) playerCarry?.SyncAssemblyProjections();
             bool hasMotherboardSeat = motherboardSeat != null &&
                                       motherboardSeat.IsConfigured;
             bool hasMotherboardFastener = motherboardFastener != null &&
@@ -718,8 +738,7 @@ namespace PCShopEmpire3D.Presentation
                                               GarageStockFlowSession.MotherboardFastenerIdValue &&
                                           motherboardFastener.Screwdriver != null &&
                                           motherboardFastener.StatusText != null &&
-                                          motherboardFastener.MatchesAuthorityState(
-                                              AssemblySeatState.Empty);
+                                          motherboardFastener.MatchesAuthorityState(initialBoard);
             bool hasMotherboardIdentity = assemblySession != null &&
                                           motherboardBinding != null &&
                                           motherboardBinding.PhysicalItem != null &&
@@ -733,8 +752,9 @@ namespace PCShopEmpire3D.Presentation
                                           motherboardItem.Id == assemblySession.MotherboardItemId &&
                                           motherboardItem.ProductId ==
                                               assemblySession.MotherboardProductId &&
-                                          motherboardItem.ContainerId ==
-                                              assemblySession.WorldFloorContainerId &&
+                                          motherboardItem.ContainerId == (resumedBoard
+                                              ? assemblySession.WorkbenchContainerId
+                                              : assemblySession.WorldFloorContainerId) &&
                                           CountCanonicalMotherboardProjections(
                                               assemblySession.MotherboardItemId.Value) == 1 &&
                                           motherboardBinding.ValidateProjectionInvariant().IsSuccess;
@@ -748,10 +768,11 @@ namespace PCShopEmpire3D.Presentation
                                           motherboardBinding.PhysicalItem.CarryProfile ==
                                               PhysicalCarryProfile.PcComponent &&
                                           assemblySession != null &&
-                                          assemblySession.AssemblyBuild.MotherboardSeatState ==
-                                              AssemblySeatState.Empty &&
-                                          assemblySession.AssemblyBuild.Revision == 0 &&
-                                          assemblySession.AssemblyBuild.ReceiptCount == 0 &&
+                                          (resumedBoard
+                                              ? assemblySession.CanSavePaidGarage()
+                                              : initialBoard == AssemblySeatState.Empty &&
+                                                assemblySession.AssemblyBuild.Revision == 0 &&
+                                                assemblySession.AssemblyBuild.ReceiptCount == 0) &&
                                           assemblySession.AssemblyBuild.ValidateInvariants().IsSuccess &&
                                           hasMotherboardIdentity;
             bool hasProcessorSocket = processorSocket != null &&
@@ -760,9 +781,7 @@ namespace PCShopEmpire3D.Presentation
                                           GarageStockFlowSession.ProcessorSlotIdValue &&
                                       processorSocket.RetentionIdValue ==
                                           GarageStockFlowSession.ProcessorRetentionIdValue &&
-                                      processorSocket.MatchesAuthorityState(
-                                          AssemblySeatState.Empty,
-                                          ProcessorSocketState.EmptyOpen);
+                                      processorSocket.MatchesAuthorityState(initialBoard, initialSocket);
             bool hasProcessorIdentity = assemblySession != null &&
                                         processorBinding != null &&
                                         processor != null &&
@@ -776,8 +795,9 @@ namespace PCShopEmpire3D.Presentation
                                         processorItem.Id == assemblySession.ProcessorItemId &&
                                         processorItem.ProductId ==
                                             assemblySession.ProcessorProductId &&
-                                        processorItem.ContainerId ==
-                                            assemblySession.WorldFloorContainerId &&
+                                        processorItem.ContainerId == (resumedProcessor
+                                            ? assemblySession.ProcessorSocketContainerId
+                                            : assemblySession.WorldFloorContainerId) &&
                                         CountCanonicalProcessorProjections(
                                             assemblySession.ProcessorItemId.Value) == 1 &&
                                         processorBinding.ValidateProjectionInvariant().IsSuccess;
@@ -789,8 +809,7 @@ namespace PCShopEmpire3D.Presentation
                                             PhysicalCarryProfile.PcComponent &&
                                         assemblySession != null &&
                                         assemblySession.AssemblyBuild.HasProcessorSocket &&
-                                        assemblySession.AssemblyBuild.ProcessorSocketState ==
-                                            ProcessorSocketState.EmptyOpen;
+                                        (resumedProcessor || initialSocket == ProcessorSocketState.EmptyOpen);
             bool hasDimmSlot = assemblySession != null &&
                                dimmSlot != null &&
                                dimmSlot.IsConfigured &&
@@ -818,8 +837,8 @@ namespace PCShopEmpire3D.Presentation
                                          out InventoryItemRecord memoryItem) &&
                                      memoryItem.Id == assemblySession.MemoryItemId &&
                                      memoryItem.ProductId == assemblySession.MemoryProductId &&
-                                     memoryItem.ContainerId ==
-                                         assemblySession.WorldFloorContainerId &&
+                                     memoryItem.ContainerId == (resumedMemory
+                                         ? assemblySession.MemorySlotContainerId : assemblySession.WorldFloorContainerId) &&
                                      CountCanonicalMemoryProjections(
                                          assemblySession.MemoryItemId.Value) == 1 &&
                                      dimmBinding.ValidateProjectionInvariant().IsSuccess;
@@ -834,8 +853,7 @@ namespace PCShopEmpire3D.Presentation
                                          PhysicalCarryProfile.PcComponent &&
                                      assemblySession != null &&
                                      assemblySession.AssemblyBuild.HasMemorySlot &&
-                                     assemblySession.AssemblyBuild.MemorySlotState ==
-                                         MemorySlotState.EmptyOpen;
+                                     (resumedMemory || initialMemory == MemorySlotState.EmptyOpen);
             bool hasStorageSlot = assemblySession != null &&
                                   storageSlot != null &&
                                   storageSlot.IsConfigured &&
@@ -862,8 +880,9 @@ namespace PCShopEmpire3D.Presentation
                                       storageItem.Id == assemblySession.StorageItemId &&
                                       storageItem.ProductId ==
                                           assemblySession.StorageProductId &&
-                                      storageItem.ContainerId ==
-                                          assemblySession.WorldFloorContainerId &&
+                                      storageItem.ContainerId == (resumedStorage
+                                          ? assemblySession.StorageSlotContainerId
+                                          : assemblySession.WorldFloorContainerId) &&
                                       CountCanonicalStorageProjections(
                                           assemblySession.StorageItemId.Value) == 1 &&
                                       storageBinding.ValidateProjectionInvariant().IsSuccess;
@@ -877,8 +896,8 @@ namespace PCShopEmpire3D.Presentation
                                       storageDevice.CarryProfile ==
                                           PhysicalCarryProfile.PcComponent &&
                                       assemblySession.AssemblyBuild.HasStorageSlot &&
-                                      assemblySession.AssemblyBuild.StorageSlotState ==
-                                          StorageSlotState.EmptyOpen;
+                                      (resumedStorage || initialStorage == StorageSlotState.EmptyOpen) &&
+                                      storageSlot.MatchesPhysicalState(initialBoard, initialStorage);
             bool hasProcessorCoolerSlot = assemblySession != null &&
                                           processorCoolerSlot != null &&
                                           processorCoolerSlot.IsConfigured &&
@@ -905,7 +924,7 @@ namespace PCShopEmpire3D.Presentation
                                           processorCoolerSlot.ClearanceBlockers.Length == 1 &&
                                           processorCoolerSlot.ClearanceBlockers[0] ==
                                               memoryModule.GetComponent<Collider>() &&
-                                          processorCoolerSlot.MatchesLogicalAuthorityState(
+                                          processorCoolerSlot.MatchesPhysicalState(
                                               assemblySession.AssemblyBuild
                                                   .MotherboardSeatState,
                                               assemblySession.AssemblyBuild
@@ -928,10 +947,12 @@ namespace PCShopEmpire3D.Presentation
                                                   assemblySession.ProcessorCoolerItemId &&
                                               coolerItem.ProductId ==
                                                   assemblySession.ProcessorCoolerProductId &&
-                                              coolerItem.ContainerId ==
-                                                  assemblySession.WorldFloorContainerId &&
-                                              coolerItem.StateFlags ==
-                                                  InventorySerializedItemStateFlags.None &&
+                                              coolerItem.ContainerId == (resumedCooler
+                                                  ? assemblySession.ProcessorCoolerSlotContainerId
+                                                  : assemblySession.WorldFloorContainerId) &&
+                                              coolerItem.StateFlags == (coolerUsed
+                                                  ? InventorySerializedItemStateFlags.PreAppliedConsumableConsumed
+                                                  : InventorySerializedItemStateFlags.None) &&
                                               CountCanonicalProcessorCoolerProjections(
                                                   assemblySession.ProcessorCoolerItemId.Value) ==
                                                   1 &&
@@ -950,9 +971,7 @@ namespace PCShopEmpire3D.Presentation
                                                   PhysicalCarryProfile.PcComponent &&
                                               assemblySession.AssemblyBuild
                                                   .HasProcessorCoolerSlot &&
-                                              assemblySession.AssemblyBuild
-                                                      .ProcessorCoolerSlotState ==
-                                                  ProcessorCoolerSlotState.EmptyOpen &&
+                                              (resumedCooler || initialCooler == ProcessorCoolerSlotState.EmptyOpen) &&
                                               HasProcessorCoolerR27Runtime;
             bool hasGraphicsCardSlot = assemblySession != null &&
                                        graphicsCardSlot != null &&
@@ -967,7 +986,7 @@ namespace PCShopEmpire3D.Presentation
                                            GarageStockFlowSession
                                                .GraphicsCardBracketFastenerIdValue &&
                                        graphicsCardSlot.MatchesLogicalAuthorityState(
-                                           false,
+                                           initialBoard == AssemblySeatState.SeatedSecured,
                                            GraphicsCardSlotProjectionState.EmptyOpen);
             bool hasGraphicsCardIdentity = assemblySession != null &&
                                            graphicsCardBinding != null &&
@@ -1251,8 +1270,8 @@ namespace PCShopEmpire3D.Presentation
                 $"rotation={(hasRotationAction && hasRotationSurface ? "ok" : "missing")} " +
                 $"stacking={(smallBoxCount >= 2 ? "ok" : "missing")} " +
                 $"transport-cart={(transportCart != null ? "ok" : "missing")} " +
-                $"inventory-flow={(hasArrivedStockFlow ? "arrived" : "missing")} " +
-                $"parcel={(stockFlow?.Parcel != null && stockFlow.Parcel.IsSealed ? "sealed" : "missing")} " +
+                $"inventory-flow={(continued ? "resumed" : hasArrivedStockFlow ? "arrived" : "missing")} " +
+                $"parcel={(continued && stockFlow.Parcel.IsOpened ? "opened" : stockFlow?.Parcel != null && stockFlow.Parcel.IsSealed ? "sealed" : "missing")} " +
                 $"shelf-offer={(hasShelfOfferAuthority ? "ready" : "missing")} " +
                 $"basket-reservation={(hasBasketAuthority ? "ready" : "missing")} " +
                 $"checkout-snapshot={(hasCheckoutAuthority ? "ready" : "missing")} " +
@@ -1294,19 +1313,24 @@ namespace PCShopEmpire3D.Presentation
                 $"customer-navmesh={(hasCustomerNavigation ? "ready" : "missing")} " +
                 $"checkout-station={(hasPhysicalCheckoutStation ? "ready" : "missing")} " +
                 $"assembly={(hasMotherboardAssembly && hasProcessorAssembly && hasMemoryAssembly && hasStorageAssembly && hasProcessorCoolerAssembly && hasGraphicsCardAssembly && hasPowerSupplyAssembly && hasAtx24PowerCableAssembly && hasEps12vPowerCableAssembly && hasPcieGpuPowerCableAssembly ? "ready" : "missing")} " +
+                $"motherboard-state={initialBoard} " +
                 $"motherboard-seat={(hasMotherboardSeat ? "ready" : "missing")} " +
                 $"motherboard-fastener={(hasMotherboardFastener ? "ready" : "missing")} " +
                 $"screwdriver={(hasMotherboardFastener ? "ready" : "missing")} " +
                 $"motherboard-identity={(hasMotherboardIdentity ? "stable" : "missing")} " +
+                $"processor-state={initialSocket} " +
                 $"processor-socket={(hasProcessorSocket ? "ready" : "missing")} " +
                 $"processor-retention={(hasProcessorAssembly ? "ready" : "missing")} " +
                 $"processor-identity={(hasProcessorIdentity ? "stable" : "missing")} " +
+                $"memory-state={initialMemory} " +
                 $"dimm-slot={(hasDimmSlot ? "ready" : "missing")} " +
                 $"dimm-dual-latch={(hasMemoryAssembly ? "ready" : "missing")} " +
                 $"dimm-identity={(hasMemoryIdentity ? "stable" : "missing")} " +
+                $"storage-state={initialStorage} " +
                 $"m2-slot={(hasStorageSlot ? "ready" : "missing")} " +
                 $"m2-captive-screw={(hasStorageAssembly ? "ready" : "missing")} " +
                 $"m2-identity={(hasStorageIdentity ? "stable" : "missing")} " +
+                $"processor-cooler-state={initialCooler} cooler-tim={(coolerUsed ? "spent" : "unused")} " +
                 $"processor-cooler-slot={(hasProcessorCoolerSlot ? "ready" : "missing")} " +
                 $"processor-cooler-retention={(hasProcessorCoolerAssembly ? "ready" : "missing")} " +
                 $"processor-cooler-identity={(hasProcessorCoolerIdentity ? "stable" : "missing")} " +
@@ -1448,7 +1472,10 @@ namespace PCShopEmpire3D.Presentation
                     "-pse-retail-checkout-hero-readability-smoke");
             bool requireWindowsD3D11 =
                 HasCommandLineArgument("-pse-require-d3d11");
-            int smokeCount = (cartSmokeRequested ? 1 : 0) +
+            bool saveSale = HasCommandLineArgument("-pse-garage-sale-smoke");
+            bool loadSale = HasCommandLineArgument("-pse-garage-resume-smoke");
+            int smokeCount = (saveSale ? 1 : 0) + (loadSale ? 1 : 0) +
+                             (cartSmokeRequested ? 1 : 0) +
                              (runStockFlowSmoke ? 1 : 0) +
                              (runCustomerFlowSmoke ? 1 : 0) +
                              (runAssemblySmoke ? 1 : 0) +
@@ -1701,6 +1728,16 @@ namespace PCShopEmpire3D.Presentation
                 }
 
                 Debug.Log(WindowsD3D11RuntimeHostMarker);
+            }
+
+            if (saveSale || loadSale)
+            {
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                StartCoroutine(RunGarageSaveSmoke(loadSale));
+#else
+                Debug.LogError("GARAGE_SAVE_SMOKE development-build-required");
+#endif
+                return;
             }
 
             if (cartSmokeRequested && !Debug.isDebugBuild)

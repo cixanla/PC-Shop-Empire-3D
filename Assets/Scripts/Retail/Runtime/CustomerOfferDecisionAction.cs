@@ -178,7 +178,7 @@ namespace PCShopEmpire3D.Retail
     /// Buy commits an exact reservation plus checkout navigation; Leave commits only the
     /// prepared OfferDeclined customer exit while all commerce authorities remain untouched.
     /// </summary>
-    public sealed class CustomerOfferDecisionActionAuthority
+    public sealed partial class CustomerOfferDecisionActionAuthority
     {
         private readonly ShelfOfferAuthority _offers;
         private readonly RetailBasketAuthority _baskets;
@@ -346,6 +346,16 @@ namespace PCShopEmpire3D.Retail
                     CustomerOfferDecisionActionFailures.RevisionOverflow);
             }
 
+            var record = new CustomerOfferDecisionActionRecord(
+                actionId,
+                customerBinding,
+                sourceDecision,
+                lineId,
+                basketId,
+                itemId,
+                reservationId,
+                claimId,
+                appliedAt);
             OperationResult<RetailBasketReservationPlan> basketPlan =
                 _baskets.PrepareActionOwnedSerializedOfferReservation(
                     lineId,
@@ -355,7 +365,7 @@ namespace PCShopEmpire3D.Retail
                     itemId,
                     reservationId,
                     claimId,
-                    actionId);
+                    actionId, DecisionHash(record));
             if (basketPlan.IsFailure)
             {
                 return OperationResult.Fail(basketPlan.Error);
@@ -385,16 +395,6 @@ namespace PCShopEmpire3D.Retail
                     CustomerOfferDecisionActionFailures.InvariantViolation);
             }
 
-            var record = new CustomerOfferDecisionActionRecord(
-                actionId,
-                customerBinding,
-                sourceDecision,
-                lineId,
-                basketId,
-                itemId,
-                reservationId,
-                claimId,
-                appliedAt);
             _actions.Add(actionId, record);
             _actionsByVisit.Add(sourceDecision.VisitId, record);
             Revision++;

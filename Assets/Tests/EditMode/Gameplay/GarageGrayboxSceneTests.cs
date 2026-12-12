@@ -146,6 +146,18 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(camera.farClipPlane, Is.EqualTo(150f).Within(0.001f));
                 Assert.That(motor.ViewSettings.MotionReduced, Is.True);
                 Assert.That(hands.childCount, Is.EqualTo(2));
+                foreach (Transform hand in hands)
+                {
+                    var glove = hand.GetComponent<MeshFilter>().sharedMesh;
+                    Assert.That(glove.name, Is.EqualTo(hand.name + "Glove"));
+                    Assert.That(glove.subMeshCount, Is.EqualTo(3));
+                    Assert.That(glove.vertexCount, Is.InRange(300, 1800));
+                    Assert.That(hand.GetComponent<MeshRenderer>().sharedMaterials,
+                        Has.Length.EqualTo(glove.subMeshCount).And.All.Not.Null);
+                    Assert.That(hand.GetComponentsInChildren<Collider>(true), Is.Empty);
+                    Assert.That(hand.localScale, Is.EqualTo(Vector3.one));
+                    Assert.That(hand.gameObject.layer, Is.EqualTo(hands.gameObject.layer));
+                }
                 Assert.That(handsPresenter, Is.Not.Null);
                 Assert.That(physicalItems.Length, Is.EqualTo(15));
                 Assert.That(
@@ -543,6 +555,23 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(marker.StockFlow.Session.CheckoutSettlements.SettlementCount, Is.Zero);
                 Assert.That(marker.StockFlow.Session.CheckoutSettlements.TransactionCount, Is.Zero);
                 Assert.That(marker.StockFlow.EconomyStatusText, Is.EqualTo("HAREKET YOK"));
+                var sign = scene.GetRootGameObjects().SelectMany(root =>
+                    root.GetComponentsInChildren<TextMesh>(true)).Single(text => text.name == "ReceivingStatusText");
+                Assert.That(sign.text, Is.EqualTo(GarageStockFlowRuntime.AwaitingIntake));
+                Assert.That(sign.characterSize, Is.EqualTo(0.02f).Within(0.0001f));
+                Assert.That(sign.transform.localPosition.z, Is.GreaterThan(0.03f));
+                var outer = marker.StockFlow.Parcel.SealedVisualRoot.transform;
+                var manifest = outer.Find("OuterParcelManifestLabel");
+                var band = outer.Find("OuterParcelSealBand");
+                Assert.That(manifest.localPosition.z, Is.GreaterThan(0.35f));
+                Assert.That(band.localPosition.z, Is.GreaterThan(0.35f));
+                Assert.That(manifest.localPosition.y - manifest.localScale.y / 2f,
+                    Is.GreaterThan(band.localPosition.y + band.localScale.y / 2f));
+                var retail = marker.StockFlow.Parcel.ProductVisualRoot.transform;
+                var label = retail.Find("NorthstarA60RetailLabel");
+                var stripe = retail.Find("NorthstarA60RetailBand");
+                Assert.That(label.localPosition.y - label.localScale.y / 2f,
+                    Is.GreaterThan(stripe.localPosition.y + stripe.localScale.y / 2f));
                 Assert.That(marker.StockFlow.StatusText, Does.Contain("MUHASEBE: HAREKET YOK"));
                 Assert.That(marker.StockFlow.Session.CustomerVisits.Count, Is.Zero);
                 Assert.That(marker.StockFlow.Session.CustomerConsultations, Is.Not.Null);
@@ -569,7 +598,8 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(customerFocusCollider, Is.Not.Null);
                 Assert.That(customerFocusCollider.isTrigger, Is.True);
                 Assert.That(marker.CustomerFlow.CustomerStatusText.text,
-                    Does.Contain("MÜŞTERİ AKIŞI: TEKLİF BEKLİYOR"));
+                    Is.EqualTo(GarageCustomerFlowRuntime.WaitingForOffer));
+                Assert.That(marker.CustomerFlow.StatusText, Does.Contain("MÜŞTERİ AKIŞI: TEKLİF BEKLİYOR"));
                 Assert.That(marker.CustomerFlow.CustomerSpeechText, Is.Not.Null);
                 Assert.That(marker.CustomerFlow.CustomerSpeechText.text,
                     Does.Contain("MÜŞTERİ 001"));
@@ -681,6 +711,10 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                     "Build Kit support must sit on, not overlap, the workbench top.");
                 Assert.That(motherboardBuildKit.ProgressText.gameObject.layer,
                     Is.EqualTo(LayerMask.NameToLayer("Ignore Raycast")));
+                Assert.That(motherboardBuildKit.ProgressText.transform.forward,
+                    Is.EqualTo(Vector3.forward));
+                Assert.That(motherboardBuildKit.ProgressText.color, Is.EqualTo(Color.white));
+                Assert.That(motherboardBuildKit.ProgressText.characterSize, Is.EqualTo(0.013f));
                 Assert.That(motherboardBuildKit.ProgressText.text,
                     Does.Contain("BUILD KIT"));
                 Assert.That(motherboardBuildKit.StagedComponentCount,
@@ -2253,22 +2287,49 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Light taskLight = sceneLights.Single(light =>
                     light.name == "WorkbenchTaskLight");
                 Assert.That(taskLight.type, Is.EqualTo(LightType.Spot));
-                Assert.That(taskLight.intensity, Is.EqualTo(0.4f).Within(0.0001f));
+                Assert.That(taskLight.intensity, Is.EqualTo(6f).Within(0.0001f));
                 Assert.That(taskLight.range, Is.EqualTo(2.8f).Within(0.0001f));
-                Assert.That(taskLight.spotAngle, Is.EqualTo(62f).Within(0.0001f));
+                Assert.That(taskLight.spotAngle, Is.EqualTo(32f).Within(0.0001f));
                 Assert.That(taskLight.innerSpotAngle,
-                    Is.EqualTo(38.44f).Within(0.001f));
+                    Is.EqualTo(19.84f).Within(0.001f));
                 Assert.That(taskLight.shadows, Is.EqualTo(LightShadows.Soft));
                 Assert.That(taskLight.shadowStrength,
                     Is.EqualTo(0.68f).Within(0.0001f));
-                Assert.That(Vector3.Distance(
-                    taskLight.transform.localPosition,
-                    new Vector3(0.35f, 2.34f, 4.44f)), Is.LessThan(0.0001f));
-                Assert.That(Quaternion.Angle(
-                    taskLight.transform.localRotation,
-                    Quaternion.LookRotation(
-                        new Vector3(-0.68f, 1.30f, 4.28f) -
-                        new Vector3(0.35f, 2.34f, 4.44f))), Is.LessThan(0.01f));
+                Transform seat = transforms.Single(t => t.name == "MotherboardSnapAnchor");
+                Transform diffuser = transforms.Single(t => t.name == "WorkbenchLightDiffuser");
+                Vector3 toLamp = taskLight.transform.position - seat.position;
+                Assert.That(Vector3.Dot(seat.forward, toLamp.normalized),
+                    Is.GreaterThan(0.8f), "The lamp must face the component side of the board.");
+                Assert.That(toLamp.magnitude, Is.LessThan(taskLight.range));
+                Assert.That(Vector3.Angle(taskLight.transform.forward, -toLamp),
+                    Is.LessThan(0.1f));
+                Vector3 emitter = diffuser.InverseTransformPoint(taskLight.transform.position);
+                Assert.That(emitter.y, Is.LessThan(-0.5f));
+                Assert.That(Vector3.Distance(taskLight.transform.position, diffuser.position),
+                    Is.LessThan(0.06f));
+                Assert.That(Vector3.Angle(-diffuser.up, taskLight.transform.forward),
+                    Is.LessThan(0.1f));
+                Transform arm = transforms.Single(t => t.name == "WorkbenchLightHousing");
+                Assert.That(pegboard.bounds.Contains(arm.TransformPoint(Vector3.forward * 0.5f)),
+                    Is.True);
+                Assert.That(diffuser.GetComponent<Renderer>().bounds.Contains(
+                    arm.TransformPoint(Vector3.back * 0.5f)), Is.True);
+
+                // The combined mesh holds eight vertices for each of the six standoff boxes.
+                Transform marks = transforms.Single(t => t.name == "StandoffMarkArray");
+                Vector3[] vertices = marks.GetComponent<MeshFilter>().sharedMesh.vertices;
+                Assert.That(vertices.Length, Is.EqualTo(6 * 8));
+                for (int i = 0; i < vertices.Length; i += 8)
+                {
+                    Vector3 point = marks.TransformPoint((vertices[i] + vertices[i + 6]) * 0.5f);
+                    Vector3 offset = taskLight.transform.position - point;
+                    Assert.That(Vector3.Angle(taskLight.transform.forward, -offset),
+                        Is.LessThan(taskLight.innerSpotAngle * 0.5f));
+                    var ray = new Ray(point, offset);
+                    Assert.That(chassisTopRail.bounds.IntersectRay(ray, out float distance)
+                        && distance < offset.magnitude, Is.False,
+                        "The case roof must not shadow the motherboard mounting points.");
+                }
             }
             finally
             {
@@ -2744,7 +2805,10 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(shelfLabel.transform.localScale, Is.EqualTo(Vector3.one));
                 Assert.That(Vector3.Distance(
                     shelfLabel.transform.localPosition,
-                    new Vector3(2.998f, 1.60f, 0.48f)), Is.LessThan(0.0001f));
+                    new Vector3(3.798f, 1.60f, 0.55f)), Is.LessThan(0.0001f));
+                Transform board = shelfRoot.Find("RetailShelfLabelBoard");
+                Assert.That(board.position.x, Is.GreaterThan(retailSurface.transform.position.x));
+                Assert.That(shelfLabel.transform.position.x, Is.LessThan(board.position.x));
                 Assert.That(shelfLabel.characterSize,
                     Is.EqualTo(0.014f).Within(0.0001f));
                 Assert.That(shelfLabel.fontSize, Is.EqualTo(64));
@@ -2765,6 +2829,8 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 TextMesh checkoutStatus = transforms.Single(transform =>
                         transform.name == "CheckoutStationStatusText")
                     .GetComponent<TextMesh>();
+                Assert.That(checkoutStatus.fontStyle, Is.EqualTo(FontStyle.Bold));
+                Assert.That((Color32)checkoutStatus.color, Is.EqualTo(new Color32(0, 0, 0, 255)));
                 Assert.That(checkoutStatus.transform.parent,
                     Is.SameAs(checkoutStation));
                 Assert.That(Vector3.Distance(
@@ -3237,6 +3303,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(coolerGeometry.PreAppliedTim, Is.SameAs(coolerTim));
                 Assert.That(coolerGeometry.FinStack, Is.SameAs(coolerFinStack));
                 Assert.That(coolerGeometry.Fan, Is.SameAs(coolerFan));
+                AssertCoolerFan(coolerFan);
                 Assert.That(coolerGeometry.Bracket, Is.SameAs(coolerMountingFrame));
                 Assert.That(coolerGeometry.RetentionPoints.Length, Is.EqualTo(4));
                 Assert.That(coolerGeometry.RetentionPoints.Distinct().Count(),
@@ -3694,7 +3761,9 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(Vector3.Distance(
                     fastener.StatusText.transform.localPosition,
                     new Vector3(0f, 0f, -0.010f)), Is.LessThan(0.0001f));
-                Assert.That(fastener.StatusText.characterSize, Is.EqualTo(0.011f));
+                Assert.That(fastener.StatusText.transform.forward, Is.EqualTo(Vector3.forward));
+                Assert.That(fastener.StatusText.color, Is.EqualTo(Color.black));
+                Assert.That(fastener.StatusText.characterSize, Is.EqualTo(0.0055f));
                 Assert.That(fastener.StatusText.fontSize, Is.EqualTo(36));
                 Renderer fastenerTextRenderer = fastener.StatusText.GetComponent<Renderer>();
                 Assert.That(fastenerTextRenderer.shadowCastingMode,
@@ -3772,6 +3841,8 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(tonemapping.mode.value, Is.EqualTo(TonemappingMode.ACES));
                 Assert.That(volume.sharedProfile.TryGet(out Bloom bloom), Is.True);
                 Assert.That(bloom.intensity.value, Is.InRange(0.05f, 0.25f));
+                Assert.That(bloom.clamp.overrideState, Is.True);
+                Assert.That(bloom.clamp.value, Is.InRange(3.2f, 4f));
 
                 Camera camera = marker.PlayerMotor.GetComponentInChildren<Camera>(true);
                 UniversalAdditionalCameraData cameraData = camera.GetUniversalAdditionalCameraData();
@@ -3796,6 +3867,32 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
             finally
             {
                 EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        private static void AssertCoolerFan(Transform fan)
+        {
+            Assert.That(fan.GetComponentsInChildren<Collider>(true), Is.Empty);
+            Transform hub = fan.Find("ProcessorCoolerFanHub");
+            Mesh housing = hub.GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(housing.subMeshCount, Is.EqualTo(3));
+            Assert.That(hub.GetComponent<MeshRenderer>().sharedMaterials.Select(m => m.name),
+                Is.EqualTo(new[] { "T90Graphite", "T90Nickel", "T90Amber" }));
+            Assert.That(housing.bounds.size.x, Is.InRange(0.102f, 0.104f));
+
+            var blades = fan.GetComponentsInChildren<MeshFilter>(true)
+                .Where(f => f.transform != hub).ToArray();
+            Assert.That(blades, Has.Length.EqualTo(7));
+            Mesh blade = blades[0].sharedMesh;
+            Assert.That(blade.bounds.size.z, Is.GreaterThan(0.004f));
+            foreach (MeshFilter part in blades)
+            {
+                Assert.That(part.sharedMesh, Is.SameAs(blade));
+                Vector3[] points = blade.vertices.Select(p =>
+                    fan.InverseTransformPoint(part.transform.TransformPoint(p))).ToArray();
+                Assert.That(points.All(p => p.z > -0.006f && p.z < 0.003f), Is.True);
+                float tip = points.Max(p => new Vector2(p.x, p.y).magnitude);
+                Assert.That(tip, Is.InRange(0.045f, 0.046f), "Blade must clear the stationary rim");
             }
         }
 

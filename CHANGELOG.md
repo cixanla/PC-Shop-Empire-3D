@@ -4,7 +4,77 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ## Unreleased
 
+### Soğutucuyu elde inceleme
+
+- T-90 artık iki elin arasında duruyor. Metal çerçeve, eğimli kanatlar ve turuncu göbek karanlıkta da seçiliyor.
+- Sökülen soğutucu için **YENİ MACUN GEREKLİ** uyarısı çıkıyor. [Kırmızı önizleme ve 20 adımlı rehber](Docs/Evidence/GARAGE-T90-GRIP-2026-12-12.md) Mac prototipinde doğrulandı.
+
+### T-90 işlemci soğutucusuyla oyuna dönme
+
+- Soğutucu 0° veya 180° yönünde gevşek ya da sabit kaydedilebilir. Dört vida artık tek noktada üst üste binmiyor. Soğutucuyu söksen de kullanılmış termal macun bilgisi kalıyor. [Kayıt ve Mac denemeleri](Docs/Evidence/GARAGE-COOLER-RESUME-2026-12-12.md).
+
+### Northstar N4 SSD ve işlemci mandalı
+
+- SSD’ye doğrudan baktığında yakındaki RAM veya ekran kartı yerine diski alırsın. N4 ve 1 TB baskıları eldivenlerin arasında görünür. [15 adımlı rehber ve Mac denemeleri](Docs/Evidence/GARAGE-N4-GRIP-2026-12-12.md).
+- Soğutucu takılıyken işlemci mandalının açıldığını gösteren tutarsız montaj geçmişi reddedilir.
+
+### Takılı M.2 SSD ile oyuna dönme
+
+- İlk satıştan sonra M.2 SSD takılıyken garajı kaydedebilirsin. Vida gevşek veya sıkılı kaldığı yerden devam eder. Dört eski kayıt biçimi açılabilir. [Mac denemeleri](Docs/Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) ve [oyuncu rehberi](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md).
+- Soğutucuyu takmadan önce kaydet. Soğutucunun işlem geçmişi bu sürümde henüz desteklenmiyor.
+
+### M.2 SSD vidası
+
+- Garaj açıldığında SSD vidasının bağlantı noktasından kayması düzeltildi. Vidayı gevşettiğinde ilk konumuna geri döner.
+- [M.2 montaj geçmişi](Docs/Evidence/M2-STORAGE-HISTORY-2026-12-12.md) bağımsız olarak diskten okunabiliyor. Garaj menüsünden devam etmek için SSD’yi takmadan önce kaydet.
+
+### Garajda RAM ve iki mandalla devam
+
+- İlk satıştan sonra A2 yuvasındaki belleği mandalları açık veya kapalı kaydedebilirsin. Garajı açınca mandallar bıraktığın konumda kalır. Mandallar hareket ederken kayıt alınamaz.
+- RAM iki kısa kenarından yatay tutulur. Tezgâhtaki SSD’ye doğrudan baktığında RAM mandalları artık E tuşunu engellemez.
+- Önceki üç kayıt biçimi açılışta korunur. Oyuncu F5 ile kaydettiğinde v4 yazılır. Belleğin fiziksel bağlantısı yanlış yuvadaysa yazma engellenir.
+- [Mac ve taşınabilir testler](Docs/Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) ile [11 adımlık rehber](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md) güncellendi.
+
+### İşlemci takılı garajı yeniden açma
+
+- İlk satıştan sonra işlemciyi oturtup açık ya da kapalı mandalla kaydedebilirsin. Oyunu açtığında aynı işlemci sokette kalır. Açılıştan sonra yerinden alınan işlemciyi kurtarırken tezgâhtaki ilk konumu korunur.
+- Önceki iki kayıt biçimi açılışta değiştirilmez. Oyuncu açıkça kaydettiğinde dosya yükseltilir. [Yedi açılış ve eski dosyaların kontrolü](Docs/Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md).
+
+### Garaj aydınlatması
+
+- Anakart ve işlemci soketi artık kasa açıklığından ışık alıyor. Yeni ışık veya kamera eklenmedi. [Mac karşılaştırması ve sınamalar](Docs/Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md).
+
 ### Added
+
+- İlk satıştan sonra kasaya oturtulan anakart artık gevşek veya sıkılı vidasıyla kaydedilir. Önceki satış dosyası ilk açılışta değişmez. [Sürüm geçişi ve beş açılışlı garaj denemesi](Docs/Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md).
+
+### Fixed
+
+- Anakart aşağı bakarken tezgâhın ardında kaybolmuyor. İki el kartın kenarlarında kalıyor. Vida durumu ve montaj listesi düz yönde görünüyor. [Tezgâh denemesi](Docs/Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md).
+
+- Ödeme sonrasında kasa panosu artık satışın tamamlandığını bildiriyor. Garajdaki yoğun ışık parlaması azaltıldı.
+
+- Özel PC teslim noktası, oyuncunun elinde paket yokken kolinin E tuşunu tüketmiyor. [Oyun ve kayıt testleri](Docs/Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md).
+
+- Yürürken ürünün kameraya kayması, dar rafın kenarına denk gelen kartın yerleştirilememesi ve mal kabul metninin panodan taşması düzeltildi. Raf panosu ürünün arkasında. [İlk satış rotası](Docs/Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md).
+
+### Added
+
+- Parça taşırken görünen iş eldivenleri ve [Mac satış rotası](Tools/README.md) eklendi. Paketlenmiş oyunda kayıt sonrası anakart alınabildi ve kasaya oturtuldu.
+
+- [Garaj yönlendirmesi](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md) sıradaki işi ve hedefin yönünü gösterir. Duvardan ve kutuların arkasından görünen istasyon yazıları sınırlandı. Duraklatma menüsünde kayıt engeli, ürün maliyeti ve brüt sonuç okunabiliyor.
+
+- İlk satıştan sonra duraklatma menüsünden garajı kaydetme ve sonraki açılışta aynı satıştan devam etme eklendi. Henüz taşınmış montaj parçaları bu kayda dahil edilemiyor.
+- Müşterinin kabul ettiği fiyat, sonraki raf fiyatı değişikliklerine karşı korundu. Eski sepet ve açık kasa kayıtları, müşteri kararı doğrulandıktan sonra yeni biçime taşınabiliyor.
+- Garaj kasasının turkuaz ekranında ödeme durumu kalın siyah yazıyla gösteriliyor.
+
+- Garaj kaydında açık kasanın satış fiyatı, tamamlanan nakit satışın fişi ve dört muhasebe hareketi geri yüklenebiliyor. Aynı kayıt tekrar açıldığında kasaya ikinci kez para girmiyor. Eski stok dosyası aynı kayıt yuvasında güncellenebiliyor.
+
+- Garaj sepetinin kayıt bölümü, müşteri için ayrılan seri parçaları ve rezervasyonları diskten yükler. İki ürünlü sepet yüklenip ödendiğinde stok bir kez kapanır ve kasa bir kez tahsilat yapar.
+
+- Raf etiketleri, raf boşaldıktan sonra da fiyat ve teklif sürümüyle yükleniyor. İki sipariş aynı teslimata bağlanmışsa yükleme reddediliyor.
+
+- RAM mandalları, seri modül ve fiziksel teslim alınmış satın alma siparişi diskten yüklenebiliyor. Aynı kayıt tekrar açıldığında stok girişi tekrarlanmıyor. [Garaj kaydı](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
 
 - Yarım montajda soketteki seri işlemci, mandal ve anakartla olan işlem bağlantıları kayıttan geri yükleniyor. [İşlemci yuvası](Docs/ADR-0084-PROCESSOR-SOCKET-RESTORE.md).
 

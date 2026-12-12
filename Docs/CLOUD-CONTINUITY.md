@@ -2,9 +2,9 @@
 
 ## Hedef ve tek kaynak
 
-[Tam Steam 1.0 hedefi](GOAL-OBJECTIVE.md), kullanıcının 11 Aralık 2026'da güncellediği Goal dosyasının tam kopyasıdır. Bu kopya bulut ortamında yerel attachment yoluna erişim gerektirmeden okunabilir. Yeni kullanıcı kararı veya Goal değişirse ana görev bu kopyayı da günceller. Eski Issue numarası veya kısa checkpoint, ürün hedefinin yerine geçmez.
+[Tam Steam 1.0 hedefi](GOAL-OBJECTIVE.md), kullanıcının 12 Aralık 2026'da güncellediği Goal dosyasının tam kopyasıdır. Bu kopya bulut ortamında yerel attachment yoluna erişim gerektirmeden okunabilir. Yeni kullanıcı kararı veya Goal değişirse ana görev bu kopyayı da günceller. Eski Issue numarası veya kısa checkpoint, ürün hedefinin yerine geçmez.
 
-Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; işlemci yüklemesinin geliştirme dalı `codex/issue159-processor-save` (PR #160). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
+Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; RAM ve garaj siparişi yüklemesinin geliştirme dalı `codex/garage-save-memory-and-purchases` (tabanı PR #160). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
 
 ## Şu anda kurulmuş olan
 
@@ -120,3 +120,45 @@ Aynı sürümü temel alan Codex Cloud görevi RAM seri numarası, yuva ve manda
 
 
 Mac hizmeti bulutun yalnızca yayımlanmış kaynağı sınadığı koşularda da sonuçları alır. Özel gelen kutusuna kaynak imzası ve her testin sonucu birlikte kaydedilir. İlk geri okumada `0a64e18` sürümünün 580 ayrı test sonucu doğrulandı. Yanlış Git sürümü, eksik test sayısı, başarısız test ve boş sonuç dosyasıyla yapılan dört deneme reddedildi.
+
+
+## Normal garaj oturumunun buluta aktarılması
+
+`62548eb` kaynağının 1.441 dosyası ile 53 Git dalı ve etiketi kurtarma paketinden doğrulandı. RAM montajı ve garaj siparişi birlikte çalışan sürümde 590 test geçti. [Özel kaynak paketi](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/releases/tag/source-20261212T013610Z-a6beb133f6). [İki platformun test sonuçları](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48913877741).
+
+Raf etiketlerini ve fiyat sürümlerini kaydeden dört dosyalık öneri bağımsız sunucuda 594 test geçti. Kesinti işçisi ayrıca iki farklı siparişin aynı teslimat kimliğini sahiplenmesini engelleyen bir regresyon üretti. Bu yeni test 591 testin içinde ayrıca çalıştı. Her iki yamanın içeriği ve kaynak sürümü Mac gelen kutusunda doğrulandı. [Raf ve sipariş için bağımsız sonuçlar](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48915234675).
+
+12 Aralık'ta saatlik denetimin kaydı yenilenip sunucudan etkin olarak geri okundu. Yerel saatle 03.14 kontrolünde otomatik zamanlama olayı henüz görünmüyordu. Yukarıdaki sonuçlar elle başlatılan kesinti tatbikatlarına aittir.
+
+Mac ana görevi iki yamayı birlikte aldı. Hedefli 40 Unity testi ve 595 taşınabilir test geçti. Dört raf testi ve sunucunun hazırladığı çift teslimat sahipliği testi Unity çıktısında isimleriyle doğrulandı.
+
+## İlk satıştan sonra devam
+
+`bdbfe77` için şifreli paketten 1.466 dosya ve 53 Git referansı geri okundu. [Kaynak yedeği](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/releases/tag/source-20261212T033621Z-015353aab2). Ubuntu, Windows ve Mac üzerinde aynı 202 kaynak dosyasıyla 616 test geçti. [Kayıt ve uygulama kanıtı](Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md).
+
+
+`b620806` için 1.472 kaynak dosyası ve 53 Git referansı şifreli yedekten doğrulandı. [İlk satış rotası](Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) Mac girişlerinin, GitHub kontrollerinin ve yedek sürümünün kanıtını içerir.
+
+`0dfd456` için 1.479 kaynak dosyası ve 53 Git referansı şifreli yedekten doğrulandı. [Mac kontrol aracı](../Tools/README.md) pencere girişlerini yerelde yeniden oynatır. Uygulama paketi ve geçici oyuncu kayıtları kaynak yedeğine dahil değildir.
+
+`19d741d` için şifreli yedekten 1.481 dosya ve 53 Git referansı doğrulandı. [Mac uygulaması ve tezgâh denemesi](Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) altında kaynak sürümü, kayıt, paket ve test özetleri bulunur. GitHub Windows işçisi yalnız taşınabilir oyun mantığını çalıştırdı.
+
+`34d6802` için kayıt ve montaj kodu [aynı dalda](Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) yayımlandı. Şifreli yedekten 1.483 dosya ve 53 Git referansı doğrulandı. Windows ve Ubuntu işçilerinin 202 kaynak özeti Mac ile aynı. Her ortamda 616 taşınabilir test geçti. Oyuncu kayıtları ve geliştirme paketi kaynak yedeğinin dışında kalır.
+
+[2064159 aydınlatma değişikliği](Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md) aynı dalda yayımlandı. [GitHub Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48946962927) üzerinde 616 test geçti. 202 taşınabilir kaynak Mac ile eşleşti. Mac uygulaması, rehber ve görüntüler yerel prototip dizinindedir. Temiz Windows oyuncu denemesi ayrıca gereklidir.
+
+[İşlemci ve mandal kaydı](Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) için `f50ced6` şifreli kaynak yedeği 1.485 dosya ile 53 Git referansını içerir. [Windows ve Ubuntu testleri](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48951460540) ile Mac koşusunun her biri 616 test geçti. 202 taşınabilir kaynak özeti aynı. Gerçek Windows oyun testi ve insan kabulü açık.
+
+[RAM ve çift mandal](Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) için `98a6a24` şifreli kaynak yedeği 1.486 dosya ve 53 Git referansıyla geri okundu. [GitHub Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48960406134) ile Mac’te 616 test geçti. 202 taşınabilir kaynak özeti aynı. Windows oyun derlemesi, ekran kartı ve insan denemesi açık.
+
+[M.2 montaj geçmişi](Evidence/M2-STORAGE-HISTORY-2026-12-12.md) `645350e` sürümünde 619 taşınabilir testle doğrulandı. [Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48964801170) ile Mac’te 203 girdi özeti eşleşti. Şifreli kaynak yedeği 1.489 dosya ve 53 Git referansıyla geri okundu.
+
+[Garaj kaydı v5](Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) `97f2187` sürümünde 619 taşınabilir testle doğrulandı. [Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48968539895) ile Mac’te 203 girdi özeti eşleşti. Şifreli kaynak yedeği 1.491 dosya ve 53 Git referansıyla geri okundu. Mac yeniden bağlandığında yerel değişiklikleri koruyun.
+
+[Northstar N4 ve soğutucu geçmişi](Evidence/GARAGE-N4-GRIP-2026-12-12.md) `3d52b90` sürümünde 620 taşınabilir testle doğrulandı. [Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48976559353) ile Mac aynı 203 kaynak dosyasını kullandı. Şifreli yedek 1498 kaynak dosyası ve 53 Git referansı içeriyor. Tam Unity ve yerel uygulama sonuçları Mac üzerinde alındı.
+
+[T-90 soğutucu kaydı](Evidence/GARAGE-COOLER-RESUME-2026-12-12.md) `dc5b153` sürümünde 621 taşınabilir test ve 204 ortak dosya ile doğrulandı. [Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48982474217) sonuçları Mac ile karşılaştırıldı. Özel şifreli yedek `source-20261212T135650Z-f7e44ee9d2` üzerinden 1.501 dosya ve 53 Git referansı doğrulandı. Fiziksel Windows oyun denemesi açık.
+
+## T-90 tutuşu ve macun uyarısı · 1ccf04f
+
+[Mac kanıtı](Evidence/GARAGE-T90-GRIP-2026-12-12.md) ve [Windows ile Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48996305169) üzerinde 621 taşınabilir test geçti. 204 ortak kaynak özeti aynıydı. Teknik sürümde şifreli yedekten 1517 dosya ve 53 Git referansı doğrulandı. Gerçek Windows oyun testi ve USB aktarımı bekliyor.

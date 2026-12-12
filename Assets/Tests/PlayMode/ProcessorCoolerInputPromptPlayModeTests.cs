@@ -50,6 +50,58 @@ namespace PCShopEmpire3D.Tests.PlayMode
             AssertKeyboardPrompts(marker);
         }
 
+        private static void AssertCoolerGrip(GaragePrototypeMarker marker)
+        {
+            var camera = marker.PlayerMotor.GetComponentInChildren<Camera>(true);
+            Transform body = marker.ProcessorCooler.transform;
+            var hub = body.Find("ProcessorCoolerFan");
+            var center = camera.WorldToViewportPoint(hub.position);
+            Assert.That(center.z, Is.InRange(0.39f, 0.53f), "T-90 fan depth");
+            Assert.That(center.y, Is.InRange(0.20f, 0.34f), "Keep the socket visible");
+            Assert.That(Vector3.Dot(body.forward, -camera.transform.forward), Is.GreaterThan(0.94f));
+            var hands = camera.GetComponentInChildren<VisibleHandsPresenter>(true);
+            Assert.That(hands.transform.childCount, Is.EqualTo(2));
+            foreach (Transform glove in hands.transform)
+            {
+                float side = Mathf.Sign(glove.localPosition.x);
+                var thumb = glove.TransformPoint(new Vector3(-side * 0.075f, -0.004f, 0.066f));
+                var edge = body.InverseTransformPoint(thumb);
+                Assert.That(-side * edge.x, Is.InRange(0.050f, 0.065f), "Support the T-90 outside the blades");
+                Assert.That(edge.y, Is.InRange(-0.035f, 0.012f));
+                Assert.That(edge.z, Is.InRange(0.062f, 0.091f));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CoolerGripKeepsFanClearAndOriginalWorldPoseAcrossCameraMotion()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            InputSystem.AddDevice<Mouse>();
+            yield return LoadGarage();
+            var marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+            marker.PlayerMotor.SetPaused(false);
+            var fan = marker.ProcessorCooler;
+            var before = new Pose(fan.transform.position, fan.transform.rotation);
+            Vector3 scale = fan.transform.lossyScale;
+            AimPlayerAtItem(marker, fan, -Vector3.forward);
+            marker.PlayerCarry.ProcessInputFrame();
+            PressKeyboard(marker, keyboard, Key.E);
+            Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(fan));
+            AssertCoolerGrip(marker);
+            ReleaseKeyboard(marker, keyboard);
+            MovePlayerToFocus(marker, marker.ProcessorCoolerSlot.FocusCollider);
+            marker.PlayerCarry.ProcessInputFrame();
+            yield return new WaitForFixedUpdate();
+            AssertCoolerGrip(marker);
+            Assert.That(Vector3.Distance(fan.transform.lossyScale, scale), Is.LessThan(0.00001f));
+            Assert.That(Vector3.Distance(fan.LastSafePosition, before.position), Is.LessThan(0.00001f));
+            Assert.That(Quaternion.Angle(fan.LastSafeRotation, before.rotation), Is.LessThan(0.05f));
+            Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+            Assert.That(Vector3.Distance(fan.transform.position, before.position), Is.LessThan(0.00001f));
+            Assert.That(Quaternion.Angle(fan.transform.rotation, before.rotation), Is.LessThan(0.05f));
+            Assert.That(marker.ProcessorCoolerBinding.IsAuthorityLooseWorld, Is.True);
+        }
+
         [UnityTest]
         public IEnumerator KeyboardMouseCompletesCoolerRetentionRemovalAndRecovery()
         {
@@ -142,6 +194,25 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(session.AssemblyBuild.ProcessorCoolerSlotState,
                 Is.EqualTo(ProcessorCoolerSlotState.EmptyOpen));
 
+            Assert.That(marker.PlayerCarry.PromptText, Does.Contain("YENİ MACUN GEREKLİ"));
+            ReleaseKeyboard(marker, keyboard);
+            var inventory = session.Inventory.Revision;
+            var revision = session.AssemblyBuild.Revision;
+            PressMouse(marker, mouse);
+            Assert.That(marker.PlayerCarry.IsProcessorCoolerSeatMode, Is.True);
+            Assert.That(marker.PlayerCarry.PlacementValid, Is.False);
+            Assert.That(marker.PlayerCarry.PlacementPreview.IsShowingValidPose, Is.False);
+            Assert.That(marker.ProcessorCoolerSlot.LastEvaluation.CanSeat, Is.False);
+            Assert.That(marker.PlayerCarry.PromptText, Does.Contain("YENİ MACUN GEREKLİ").And.Not.Contain("[OK]"));
+            ReleaseMouse(marker, mouse);
+            PressKeyboard(marker, keyboard, Key.G);
+            Assert.That(marker.PlayerCarry.LastFailureCode, Is.EqualTo(AssemblyFailures.ProcessorCoolerTimConsumed.Code));
+            Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(cooler));
+            Assert.That(session.Inventory.Revision, Is.EqualTo(inventory));
+            Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(revision));
+            AssertCoolerGrip(marker);
+            ReleaseKeyboard(marker, keyboard);
+
             OperationResult recovery = marker.PlayerCarry.TryRecoverHeldItem();
             AssertRecoveredCooler(
                 marker,
@@ -224,6 +295,13 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(cooler));
             Assert.That(session.AssemblyBuild.ProcessorCoolerSlotState,
                 Is.EqualTo(ProcessorCoolerSlotState.EmptyOpen));
+
+            ReleaseGamepad(marker, gamepad);
+            PressGamepadTrigger(marker, gamepad);
+            Assert.That(marker.PlayerCarry.PlacementValid, Is.False);
+            Assert.That(marker.PlayerCarry.PromptText, Does.Contain("YENİ MACUN GEREKLİ").And.Contain("RT"));
+            AssertCoolerGrip(marker);
+            ReleaseGamepad(marker, gamepad);
 
             OperationResult recovery = marker.PlayerCarry.TryRecoverHeldItem();
             AssertRecoveredCooler(

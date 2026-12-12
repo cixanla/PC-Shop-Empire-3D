@@ -34,6 +34,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay.Interaction
             Rigidbody body = itemObject.AddComponent<Rigidbody>();
             body.useGravity = true;
             body.isKinematic = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
             PhysicalItemProjection item = itemObject.AddComponent<PhysicalItemProjection>();
             item.Configure(
                 "tests.item-001",
@@ -49,6 +50,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay.Interaction
             Assert.That(body.isKinematic, Is.True);
             Assert.That(body.useGravity, Is.False);
             Assert.That(body.detectCollisions, Is.False);
+            Assert.That(body.interpolation, Is.EqualTo(RigidbodyInterpolation.None));
             Assert.That(item.GetComponent<Collider>().enabled, Is.False);
 
             Pose dropPose = new Pose(new Vector3(2f, 0.5f, 3f), Quaternion.Euler(0f, 45f, 0f));
@@ -58,6 +60,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay.Interaction
             Assert.That(body.isKinematic, Is.False);
             Assert.That(body.useGravity, Is.True);
             Assert.That(body.detectCollisions, Is.True);
+            Assert.That(body.interpolation, Is.EqualTo(RigidbodyInterpolation.Interpolate));
             Assert.That(item.GetComponent<Collider>().enabled, Is.True);
             Assert.That(item.gameObject.layer, Is.EqualTo(7));
             Assert.That(item.ItemIdValue, Is.EqualTo(identityBefore));

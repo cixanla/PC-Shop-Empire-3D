@@ -199,7 +199,14 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
         public void ApplyAuthoritativeState(
             AssemblySeatState motherboardState,
-            MemorySlotState memoryState)
+            MemorySlotState memoryState) =>
+            ApplyAuthoritativeState(motherboardState, memoryState, true);
+
+        // A restored slot has no pending hand action. Both pivots must match before the first frame.
+        internal void RestoreAuthoritativeState(AssemblySeatState motherboardState, MemorySlotState memoryState) =>
+            ApplyAuthoritativeState(motherboardState, memoryState, false);
+
+        private void ApplyAuthoritativeState(AssemblySeatState motherboardState, MemorySlotState memoryState, bool animate)
         {
             AssemblySeatState previousMotherboardState = _motherboardState;
             MemorySlotState previousMemoryState = _memoryState;
@@ -212,7 +219,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 focusCollider.enabled = slotAvailable;
             }
 
-            if (previousMotherboardState == motherboardState &&
+            if (animate && previousMotherboardState == motherboardState &&
                 previousMemoryState == memoryState)
             {
                 return;
@@ -222,13 +229,13 @@ namespace PCShopEmpire3D.Presentation.Interaction
                            previousMemoryState == MemorySlotState.MemoryModuleSeatedOpen;
             bool isOpen = memoryState == MemorySlotState.EmptyOpen ||
                           memoryState == MemorySlotState.MemoryModuleSeatedOpen;
-            if (wasOpen && !isOpen)
+            if (animate && wasOpen && !isOpen)
             {
                 ApplyRotation(leftLatchPivot, openLeftLatchRotation);
                 ApplyRotation(rightLatchPivot, openRightLatchRotation);
                 LatchVisualPhase = DimmLatchVisualPhase.ClosingLeft;
             }
-            else if (!wasOpen && isOpen)
+            else if (animate && !wasOpen && isOpen)
             {
                 ApplyRotation(leftLatchPivot, closedLeftLatchRotation);
                 ApplyRotation(rightLatchPivot, closedRightLatchRotation);

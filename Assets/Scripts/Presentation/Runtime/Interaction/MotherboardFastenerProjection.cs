@@ -288,7 +288,9 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 readyToolRotation = screwdriver.localRotation;
             }
 
-            if ((!IsFinite(openScrewPosition) ||
+            // An earlier garage Awake can already have moved the screw to its closed pose.
+            if (_authoritativeState == AssemblySeatState.Empty &&
+                (!IsFinite(openScrewPosition) ||
                  (openScrewPosition == Vector3.zero &&
                   screwHead != null &&
                   screwHead.localPosition != Vector3.zero)) &&

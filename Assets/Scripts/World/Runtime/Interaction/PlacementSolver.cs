@@ -149,15 +149,15 @@ namespace PCShopEmpire3D.World.Interaction
                     continue;
                 }
 
+                Quaternion snappedRotation = hasSurface
+                    ? surface.SnapRotation(requestedRotation)
+                    : SnapStackRotation(stackSupport.transform.rotation, requestedRotation);
                 Vector3 snappedSurfacePoint = hasSurface
-                    ? surface.SnapPoint(support.point)
+                    ? surface.SnapFootprint(support.point, halfExtents, snappedRotation)
                     : new Vector3(
                         stackSupport.transform.position.x,
                         support.point.y,
                         stackSupport.transform.position.z);
-                Quaternion snappedRotation = hasSurface
-                    ? surface.SnapRotation(requestedRotation)
-                    : SnapStackRotation(stackSupport.transform.rotation, requestedRotation);
                 Pose snappedPose = new Pose(
                     snappedSurfacePoint + (Vector3.up * (halfExtents.y + SurfaceClearance)),
                     snappedRotation);

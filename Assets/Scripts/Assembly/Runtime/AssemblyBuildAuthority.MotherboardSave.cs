@@ -12,9 +12,29 @@ namespace PCShopEmpire3D.Assembly
     {
         private const int MotherboardHistoryVersion = 1;
 
-        public OperationResult<byte[]> CaptureMotherboardHistory() => CaptureAssemblyHistory(false);
+        // Used by the pause menu without serializing or sorting the complete receipt journal.
+        public bool HasOnlyMotherboardOperations() =>
+            HasOperationsThrough(AssemblyOperationKind.UnsecureMotherboardFastener);
 
-        private OperationResult<byte[]> CaptureAssemblyHistory(bool includeProcessor)
+        public bool HasOnlyMotherboardProcessorAndMemoryOperations() =>
+            HasOperationsThrough(AssemblyOperationKind.OpenMemoryRetention);
+
+        public bool HasOnlyOperationsThroughStorage() =>
+            HasOperationsThrough(AssemblyOperationKind.UnsecureStorageDevice);
+
+        private bool HasOperationsThrough(AssemblyOperationKind lastSupported)
+        {
+            foreach (var receipt in _receipts.Values)
+                if (receipt.OperationKind < AssemblyOperationKind.AttachMotherboard ||
+                    receipt.OperationKind > lastSupported)
+                    return false;
+            return _atx24PowerCableReceipts.Count == 0 && _eps12vPowerCableReceipts.Count == 0 &&
+                   _pcieGpuPowerCableReceipts.Count == 0;
+        }
+
+        public OperationResult<byte[]> CaptureMotherboardHistory() => CaptureAssemblyHistory(MotherboardHistoryVersion);
+
+        private OperationResult<byte[]> CaptureAssemblyHistory(int version)
         {
             var validation = ValidateInvariants();
             if (validation.IsFailure)
@@ -28,10 +48,13 @@ namespace PCShopEmpire3D.Assembly
             {
                 using (var writer = new SnapshotSectionWriter())
                 {
-                    writer.Int(includeProcessor ? ProcessorHistoryVersion : MotherboardHistoryVersion);
+                    writer.Int(version);
                     writer.Id(BuildId);
                     writer.Int(ReceiptCount);
-                    var lastSupportedKind = includeProcessor ? AssemblyOperationKind.OpenProcessorRetention :
+                    var lastSupportedKind = version == ProcessorCoolerHistoryVersion ? AssemblyOperationKind.UnretainProcessorCooler :
+                        version == StorageHistoryVersion ? AssemblyOperationKind.UnsecureStorageDevice :
+                        version == MemoryHistoryVersion ? AssemblyOperationKind.OpenMemoryRetention :
+                        version == ProcessorHistoryVersion ? AssemblyOperationKind.OpenProcessorRetention :
                         AssemblyOperationKind.UnsecureMotherboardFastener;
                     foreach (var receipt in GetReceipts())
                     {
@@ -45,7 +68,29 @@ namespace PCShopEmpire3D.Assembly
                         writer.Id(receipt.SourceAttachOperationId);
                         writer.Id(receipt.SourceSecureOperationId);
                         writer.Long(receipt.InventoryRevision);
-                        if (IsProcessorOperation(receipt.OperationKind))
+                        if (IsProcessorCoolerOperation(receipt.OperationKind))
+                        {
+                            writer.Id(receipt.SourceProcessorSeatOperationId);
+                            writer.Id(receipt.SourceProcessorRetentionOperationId);
+                            writer.Id(receipt.SourceProcessorCoolerSeatOperationId);
+                            writer.Id(receipt.SourceProcessorCoolerRetentionOperationId);
+                            writer.Int((int)receipt.ProcessorCoolerMountOrientation);
+                            writer.Int((int)receipt.PreviousProcessorCoolerTimState);
+                            writer.Int((int)receipt.ResultingProcessorCoolerTimState);
+                        }
+                        else if (IsStorageOperation(receipt.OperationKind))
+                        {
+                            writer.Id(receipt.SourceStorageSeatOperationId);
+                            writer.Id(receipt.SourceStorageRetentionOperationId);
+                            writer.Int((int)receipt.M2KeyOrientation);
+                        }
+                        else if (IsMemoryOperation(receipt.OperationKind))
+                        {
+                            writer.Id(receipt.SourceMemorySeatOperationId);
+                            writer.Id(receipt.SourceMemoryRetentionOperationId);
+                            writer.Int((int)receipt.DimmKeyOrientation);
+                        }
+                        else if (IsProcessorOperation(receipt.OperationKind))
                         {
                             writer.Id(receipt.SourceProcessorSeatOperationId);
                             writer.Id(receipt.SourceProcessorRetentionOperationId);
@@ -64,11 +109,14 @@ namespace PCShopEmpire3D.Assembly
             RestoreAssemblySnapshot(inventory, snapshot, null, history);
 
         private OperationResult<AssemblyBuildAuthority> RestoreAssemblySnapshot(
-            InventoryAuthority inventory, byte[] snapshot, byte[] processorSnapshot, byte[] history)
+            InventoryAuthority inventory, byte[] snapshot, byte[] processorSnapshot, byte[] history,
+            byte[] memorySnapshot = null, byte[] storageSnapshot = null, byte[] coolerSnapshot = null)
         {
             if (inventory == null || !inventory.IsSnapshotCandidate || ReferenceEquals(inventory, _inventory) ||
                 !inventory.UsesCatalog(_componentCatalog.OwnerCatalog) || snapshot == null ||
-                snapshot.Length > SnapshotSectionWriter.MaximumBytes || history?.Length > SnapshotSectionWriter.MaximumBytes)
+                snapshot.Length > SnapshotSectionWriter.MaximumBytes || processorSnapshot?.Length > SnapshotSectionWriter.MaximumBytes ||
+                memorySnapshot?.Length > SnapshotSectionWriter.MaximumBytes || storageSnapshot?.Length > SnapshotSectionWriter.MaximumBytes ||
+                coolerSnapshot?.Length > SnapshotSectionWriter.MaximumBytes || history?.Length > SnapshotSectionWriter.MaximumBytes)
                 return InvalidAssemblySave();
 
             if (!_inventory.TryGetContainer(HandsContainerId, out var expectedHands) ||
@@ -110,12 +158,17 @@ namespace PCShopEmpire3D.Assembly
                     using (var reader = new SnapshotSectionReader(history))
                     {
                         int version = reader.Int();
-                        bool allowProcessor = processorSnapshot != null && version == ProcessorHistoryVersion;
-                        if ((!allowProcessor && version != MotherboardHistoryVersion) || reader.Id<PcBuildIdScope>() != BuildId)
+                        int maximumVersion = coolerSnapshot != null ? ProcessorCoolerHistoryVersion :
+                            storageSnapshot != null ? StorageHistoryVersion :
+                            memorySnapshot != null ? MemoryHistoryVersion :
+                            processorSnapshot != null ? ProcessorHistoryVersion : MotherboardHistoryVersion;
+                        if (version < MotherboardHistoryVersion || version > maximumVersion ||
+                            (storageSnapshot != null && version != maximumVersion) ||
+                            reader.Id<PcBuildIdScope>() != BuildId)
                             return InvalidAssemblySave();
                         int count = reader.Count();
                         for (int i = 0; i < count; i++)
-                            if (!candidate.ReadAssemblyReceipt(reader, allowProcessor)) return InvalidAssemblySave();
+                            if (!candidate.ReadAssemblyReceipt(reader, version)) return InvalidAssemblySave();
                         reader.Finish();
                     }
                 }
@@ -133,10 +186,28 @@ namespace PCShopEmpire3D.Assembly
                 var socket = candidate.CaptureProcessorSocketSnapshot();
                 if (socket.IsFailure || !socket.Value.SequenceEqual(processorSnapshot)) return InvalidAssemblySave();
             }
+            if (memorySnapshot != null)
+            {
+                var memory = candidate.CaptureMemorySlotSnapshot();
+                if (memory.IsFailure || !memory.Value.SequenceEqual(memorySnapshot)) return InvalidAssemblySave();
+            }
+            if (storageSnapshot != null)
+            {
+                var storage = candidate.CaptureStorageSlotSnapshot();
+                if (storage.IsFailure || !storage.Value.SequenceEqual(storageSnapshot)) return InvalidAssemblySave();
+            }
+            if (coolerSnapshot != null)
+            {
+                var cooler = candidate.CaptureProcessorCoolerSlotSnapshot();
+                if (cooler.IsFailure || !cooler.Value.SequenceEqual(coolerSnapshot)) return InvalidAssemblySave();
+            }
             foreach (var id in mounts.Keys)
             {
                 bool occupied = (id == WorkbenchContainerId && !candidate._motherboardItemId.IsEmpty) ||
-                    (id == ProcessorSocketContainerId && !candidate._processorItemId.IsEmpty);
+                    (id == ProcessorSocketContainerId && !candidate._processorItemId.IsEmpty) ||
+                    (id == MemorySlotContainerId && !candidate._memoryItemId.IsEmpty) ||
+                    (id == StorageSlotContainerId && !candidate._storageItemId.IsEmpty) ||
+                    (id == ProcessorCoolerSlotContainerId && !candidate._processorCoolerItemId.IsEmpty);
                 var quantity = inventory.GetContainerQuantity(id);
                 if (quantity.IsFailure || quantity.Value != (occupied ? 1 : 0)) return InvalidAssemblySave();
             }
@@ -144,7 +215,7 @@ namespace PCShopEmpire3D.Assembly
             return OperationResult<AssemblyBuildAuthority>.Success(candidate);
         }
 
-        private bool ReadAssemblyReceipt(SnapshotSectionReader reader, bool allowProcessor)
+        private bool ReadAssemblyReceipt(SnapshotSectionReader reader, int version)
         {
             var operation = reader.Id<AssemblyOperationIdScope>();
             var kind = (AssemblyOperationKind)reader.Int();
@@ -157,13 +228,27 @@ namespace PCShopEmpire3D.Assembly
                 !_inventory.TryGetSerializedItem(item, out var physical) || physical.ProductId != product ||
                 !_componentCatalog.TryGet(product, out var specification))
                 return false;
-            if (IsProcessorOperation(kind))
+            if (IsProcessorCoolerOperation(kind))
+                return version == ProcessorCoolerHistoryVersion && HasProcessorCoolerSlot &&
+                    ReadProcessorCoolerReceipt(reader, kind, operation, item, product, attach, secure, inventoryRevision, specification);
+            if (IsStorageOperation(kind))
+                return version >= StorageHistoryVersion && HasStorageSlot &&
+                    ReadStorageReceipt(reader, kind, operation, item, product, attach, secure, inventoryRevision, specification);
+            if (IsProcessorOperation(kind) || IsMemoryOperation(kind))
             {
-                if (!allowProcessor || !HasProcessorSocket ||
-                    !_componentCatalog.TryGet(_motherboardProductId, out var motherboard) ||
+                if (!_componentCatalog.TryGet(_motherboardProductId, out var motherboard)) return false;
+                if (IsMemoryOperation(kind))
+                {
+                    if (version < MemoryHistoryVersion || !HasMemorySlot) return false;
+                    // Descendants must match the validated seat via IsMatchingMemorySeatReceipt.
+                    if (kind == AssemblyOperationKind.SeatMemoryModule &&
+                        !AssemblyCompatibilityEvaluator.EvaluateMemoryModuleSeat(specification, motherboard,
+                            SupportedDimmType, DimmKeyOrientation.NotchAligned).IsCompatible) return false;
+                }
+                else if (version < ProcessorHistoryVersion || !HasProcessorSocket ||
                     !AssemblyCompatibilityEvaluator.EvaluateProcessorSeat(specification, motherboard, SupportedCpuSocketFamily).IsCompatible)
                     return false;
-                return ReadProcessorReceipt(reader, kind, operation, item, product, attach, secure, inventoryRevision);
+                return ReadSocketReceipt(reader, kind, operation, item, product, attach, secure, inventoryRevision);
             }
             if (!AssemblyCompatibilityEvaluator.EvaluateMotherboardSeat(specification, SupportedMotherboardFormFactor).IsCompatible)
                 return false;
@@ -215,10 +300,18 @@ namespace PCShopEmpire3D.Assembly
             // has an independent transfer journal from the moment a reserved part is handed over.
             var moves = _receipts.Values.Where(r => !r.SourceContainerId.IsEmpty).ToDictionary(r => r.InventoryRevision);
             var reservedSince = _inventory.GetLiveManagedReservationRevisions();
-            foreach (var kit in _inventory.LiveMotherboardAndProcessorKitRegistrations())
+            foreach (var kit in _inventory.LiveAssemblyKitRegistrations())
             {
                 var pickup = kit.PickupReceipt;
-                var mount = pickup.ComponentKind == PcComponentKind.Processor ? ProcessorSocketContainerId : WorkbenchContainerId;
+                var mount = pickup.ComponentKind switch
+                {
+                    PcComponentKind.Motherboard => WorkbenchContainerId,
+                    PcComponentKind.Processor => ProcessorSocketContainerId,
+                    PcComponentKind.MemoryModule => MemorySlotContainerId,
+                    PcComponentKind.StorageDevice => StorageSlotContainerId,
+                    PcComponentKind.ProcessorCooler => ProcessorCoolerSlotContainerId,
+                    _ => default
+                };
                 if (mount.IsEmpty || kit.AssemblyHandoffReceipt?.WorkbenchContainerId != mount) continue;
                 foreach (var transfer in kit.AssemblyTransferReceipts)
                 {

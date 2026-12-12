@@ -3,6 +3,7 @@
   "rootNamespace": "PCShopEmpire3D.Presentation",
   "references": [
     "PSE.Core",
+    "PSE.Save",
     "PSE.Catalog",
     "PSE.Actors",
     "PSE.Inventory",

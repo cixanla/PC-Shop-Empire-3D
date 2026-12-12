@@ -996,6 +996,20 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(marker.MotherboardBinding.IsAuthorityInHands, Is.True);
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("HASSAS PARÇA"));
 
+            Camera view = marker.PlayerMotor.GetComponentInChildren<Camera>(true);
+            Vector3 boardPosition = view.transform.InverseTransformPoint(motherboard.transform.position);
+            Assert.That(boardPosition.z, Is.InRange(0.65f, 0.75f));
+            Vector3 boardScreen = view.WorldToViewportPoint(motherboard.transform.position);
+            Assert.That(boardScreen.y, Is.InRange(0.20f, 0.40f));
+            var grips = view.GetComponentInChildren<VisibleHandsPresenter>(true);
+            Assert.That(grips.transform.childCount, Is.EqualTo(2));
+            foreach (Transform glove in grips.transform)
+            {
+                Vector3 edge = motherboard.transform.InverseTransformPoint(glove.position);
+                Assert.That(Mathf.Abs(edge.x), Is.InRange(0.12f, 0.18f));
+                Assert.That(Mathf.Abs(edge.z), Is.LessThan(0.07f));
+            }
+
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             InputSystem.Update();
             MovePlayerToMotherboardSeat(marker);
@@ -2209,6 +2223,15 @@ namespace PCShopEmpire3D.Tests.PlayMode
             int seatedReceiptCount = session.AssemblyBuild.ReceiptCount;
 
             MovePlayerToMotherboardFastener(marker);
+            Vector3 viewer = marker.PlayerMotor.GetComponentInChildren<Camera>(true).transform.position;
+            foreach (TextMesh label in new[] {
+                         marker.MotherboardFastener.StatusText, marker.MotherboardBuildKit.ProgressText })
+            {
+                Vector3 towardPlayer = (viewer - label.transform.position).normalized;
+                Assert.That(Vector3.Dot(-label.transform.forward, towardPlayer), Is.GreaterThan(0.1f),
+                    label.name);
+            }
+
             marker.PlayerMotor.SetPaused(true);
             InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
             InputSystem.Update();
@@ -3353,9 +3376,20 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("teslimatını kabul et"));
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain(marker.PlayerInput.InteractBindingPrompt));
             Assert.That(parcel.IsSealed, Is.True);
+            var guideHud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Koliyi teslim al"));
+            var intakeSign = GameObject.Find("ReceivingStatusText").GetComponent<TextMesh>();
+            Assert.That(intakeSign.text, Is.EqualTo(GarageStockFlowRuntime.AwaitingIntake));
+            Assert.That(guideHud.CurrentGuide.Target, Is.SameAs(binding.transform));
+            Assert.That(guideHud.PauseHint(false), Does.Contain("müşteri ayrılınca"));
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
             InputSystem.Update();
+            // The handover zone overlaps the parcel. Without a sealed custom PC it must
+            // yield the press even when its Update runs before the carry controller.
+            marker.CustomPcCustomerHandover.ProcessInputFrame();
+            Assert.That(marker.PlayerInput.InteractPressedThisFrame, Is.True);
+            Assert.That(marker.CustomPcCustomerHandover.PromptText, Is.Empty);
             marker.PlayerCarry.ProcessInputFrame();
 
             Assert.That(marker.PlayerCarry.HeldItem, Is.Null);
@@ -3363,6 +3397,11 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(stockFlow.Session.Order.Status, Is.EqualTo(PurchaseOrderStatus.Accepted));
             AssertInventoryLocation(stockFlow, stockFlow.Session.ReceivingContainerId);
             Assert.That(binding.LocationLabel, Does.Contain("KOLİ KAPALI"));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Koliyi aç"));
+            Assert.That(intakeSign.text, Does.Contain("TESLİM ALINDI"));
+            Vector3 signSize = intakeSign.GetComponent<Renderer>().bounds.size;
+            Assert.That(signSize.x, Is.InRange(0.1f, 2.30f));
+            Assert.That(signSize.y, Is.InRange(0.1f, 0.90f));
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("kolisini aç"));
 
             long inventoryRevisionBeforeOpen = stockFlow.Session.Inventory.Revision;
@@ -3375,6 +3414,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             marker.PlayerCarry.ProcessInputFrame();
 
             Assert.That(marker.PlayerCarry.HeldItem, Is.Null);
+            Assert.That(intakeSign.text, Does.Contain("KOLİ AÇIK"));
             Assert.That(parcel.IsOpened, Is.True);
             Assert.That(parcel.OpenTransitionCount, Is.EqualTo(1));
             Assert.That(parcel.ProductVisualRoot.activeSelf, Is.True);
@@ -3394,11 +3434,23 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(item.IsCarried, Is.True);
             Assert.That(item.ItemIdValue, Is.EqualTo(binding.InventoryItemId.Value));
             AssertInventoryLocation(stockFlow, stockFlow.Session.HandsContainerId);
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Kartı rafa yerleştir"));
+            Assert.That(intakeSign.text, Does.Contain("ÇIKIŞ YAPILDI"));
+            Assert.That(item.Body.interpolation, Is.EqualTo(RigidbodyInterpolation.None));
+            Vector3 heldOffset = item.transform.localPosition;
+            Assert.That(heldOffset.y, Is.EqualTo(-0.14f).Within(0.001f));
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("OYUNCU ELİNDE"));
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             InputSystem.Update();
+            Assert.That(guideHud.CurrentGuide.Detail, Does.Contain("önizlemeyi aç"));
             MovePlayerToAuthoritativeShelf(marker);
+            // Aim at the front corner of the shelf, away from the original center-only pose.
+            marker.PlayerMotor.transform.position += new Vector3(-0.25f, 0f, -0.65f);
+            Physics.SyncTransforms();
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            Assert.That(Vector3.Distance(item.transform.localPosition, heldOffset), Is.LessThan(0.001f));
             InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
@@ -3412,7 +3464,10 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(marker.PlayerCarry.CurrentStackSupport, Is.Null);
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("GEÇERLİ"));
 
+            Assert.That(guideHud.CurrentGuide.Detail, Does.Contain("onayla"));
             Pose shelfPose = marker.PlayerCarry.PlacementPreview.CurrentPose;
+            Assert.That(shelfPose.position.x, Is.EqualTo(3.47f).Within(0.001f));
+            Assert.That(shelfPose.position.z, Is.EqualTo(0.18f).Within(0.001f));
             InputSystem.QueueStateEvent(mouse, new MouseState());
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.G));
             InputSystem.Update();
@@ -3427,6 +3482,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
                 stockFlow.Session.ProductId).Value, Is.EqualTo(2));
             AssertAssemblyGraphicsCardIsolated(stockFlow.Session);
             Assert.That(stockFlow.StatusText, Does.Contain("RAF A"));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Fiyatı yayınla"));
             Assert.That(stockFlow.Session.RetailOffers.Revision, Is.Zero);
             Assert.That(stockFlow.ShelfOfferText.text,
                 Is.EqualTo("RAF A • FİYAT YOK\nSEPET: BOŞ\nKASA: BEKLİYOR"));
@@ -3479,6 +3535,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(customerFlow.VisitStarted, Is.True);
             Assert.That(customerFlow.CustomerVisible, Is.True);
             Assert.That(customerFlow.CurrentVisit.State, Is.EqualTo(CustomerVisitState.Entering));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Müşteriyi bekle"));
             yield return WaitForCustomerRoute(customerFlow);
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
@@ -3530,6 +3587,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             customerFlow.ProcessInputFrame();
             Assert.That(customerFlow.ConsultationCompleted, Is.False);
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Müşteriyle konuş"));
             MovePlayerToCustomer(marker, customerFlow);
             customerFlow.RefreshPresentation();
             Assert.That(customerFlow.CanConsultCurrentCustomer, Is.True);
@@ -3744,6 +3802,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
                 customerFlow,
                 CustomerVisitState.AwaitingCheckout);
             Assert.That(customerFlow.StateText, Does.Contain("KASADA BEKLİYOR"));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Satışı başlat"));
             MovePlayerToCheckoutStation(
                 marker,
                 checkoutStation.InteractionRange + 0.75f);
@@ -3828,6 +3887,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(checkout.TotalMinorUnits,
                 Is.EqualTo(GarageStockFlowSession.PrototypePriceMinorUnits));
             Assert.That(checkout.Lines.Count, Is.EqualTo(1));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Ödemeyi al"));
             Assert.That(checkout.Lines[0].ItemId, Is.EqualTo(stockFlow.Session.ItemId));
             Assert.That(stockFlow.Session.Inventory.Revision,
                 Is.EqualTo(inventoryRevisionBeforeCheckout));
@@ -3955,7 +4015,802 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(customerFlow.CurrentVisit.RouteFallbackUsed, Is.False);
             Assert.That(customerFlow.CustomerVisible, Is.False);
             Assert.That(customerFlow.StateText, Does.Contain("SATIŞ TAMAMLANDI"));
+            Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Satış tamamlandı"));
+            Assert.That(customerFlow.CustomerStatusText.text, Is.EqualTo("SATIŞ TAMAMLANDI\nÖDEME ALINDI"));
+            Assert.That(customerFlow.StatusText, Does.Not.Contain("REZERVASYON KİLİTLİ"));
+            var counterTextBounds = customerFlow.CustomerStatusText.GetComponent<Renderer>().bounds;
+            Assert.That(counterTextBounds.size.x, Is.InRange(0.1f, 0.88f));
+            Assert.That(counterTextBounds.size.y, Is.InRange(0.1f, 0.32f));
+            Assert.That(intakeSign.text, Does.Contain("SATILDI").And.Not.Contain("MUHASEBE"));
+            Assert.That(guideHud.CurrentGuide.Detail, Does.Contain("549,99 EUR").And.Contain("10 parça"));
             Assert.That(stockFlow.Session.ValidateInvariants().IsSuccess, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator SavedSaleReopensTwiceWithoutRestockingAndMotherboardCanBePickedUp()
+        {
+            string path = System.IO.Path.Combine(Application.temporaryCachePath,
+                "pse-sale-" + System.Guid.NewGuid().ToString("N"));
+            GarageStockFlowRuntime.TestSaveDirectory = path;
+            try
+            {
+                yield return KeyboardMouseCompletesPhysicalFlowAndSettlesExactCash();
+                var initial = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                initial.PlayerMotor.SetPaused(true);
+                Assert.That(initial.StockFlow.CanSave, Is.True, initial.StockFlow.SaveMessage);
+                var hud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+                Assert.That(hud.PauseHint(true), Does.Contain("420,00 EUR").And.Contain("Brüt kâr  129,99 EUR"));
+                hud.SaveFromMenu();
+                Assert.That(initial.StockFlow.SaveMessage, Does.Contain("Kaydedildi"));
+                long revision = initial.StockFlow.Session.Inventory.Revision;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+                    yield return new WaitForFixedUpdate();
+                    yield return null;
+                    var marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                    var stock = marker.StockFlow;
+                    var session = stock.Session;
+                    Assert.That(stock.ResumedPaidGarage, Is.True, stock.SaveMessage);
+                    Assert.That(stock.CustomerFlow.CustomerStatusText.text,
+                        Does.Contain("ÖDEME ALINDI").And.Not.Contain("KİLİTLİ"));
+                    Assert.That(GameObject.Find("ReceivingStatusText").GetComponent<TextMesh>().text,
+                        Does.Contain("SATILDI").And.Not.Contain("STOK 0"));
+                    var currentHud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+                    Assert.That(currentHud.CurrentGuide.Detail,
+                        Does.Contain("549,99 EUR").And.Contain("10 parça").And.Not.Contain("STOK 0"));
+                    Assert.That(stock.SaveMessage, Does.Not.Contain("NAKİT ALINDI"));
+                    Assert.That(stock.ShelfOfferText.GetComponent<Renderer>().forceRenderingOff, Is.True);
+                    currentHud.enabled = false;
+                    Assert.That(stock.ShelfOfferText.GetComponent<Renderer>().forceRenderingOff, Is.False);
+                    currentHud.enabled = true;
+                    Assert.That(stock.ItemBinding.Projection.gameObject.activeSelf, Is.False);
+                    Assert.That(stock.Parcel.IsOpened, Is.True);
+                    Assert.That(stock.Parcel.OpenedShellVisualRoot.activeInHierarchy, Is.True);
+                    Assert.That(stock.CheckoutStatusText, Does.Contain("NAKİT ALINDI"));
+                    Assert.That(stock.ItemBinding.TryPreparePickupTransfer().IsFailure, Is.True);
+                    Assert.That(session.Inventory.Revision, Is.EqualTo(revision));
+                    Assert.That(session.Inventory.SerializedItemCount, Is.EqualTo(10));
+                    Assert.That(session.CheckoutSettlements.TransactionCount, Is.EqualTo(1));
+                    Assert.That(marker.CustomerFlow.CustomerVisible, Is.False);
+                    Assert.That(marker.CustomerFlow.VisitStarted, Is.True);
+                    Assert.That(marker.CustomerFlow.HasAssignedRoute, Is.False);
+                    Assert.That(marker.CustomerFlow.StateText, Does.Contain("SATIŞ TAMAMLANDI"));
+                    Assert.That(stock.CanSave, Is.True);
+                    var board = FindPhysicalItem(MotherboardPhysicalItemId);
+                    marker.PlayerMotor.SetPaused(false);
+                    AimPlayerAtItem(marker, board, -Vector3.forward);
+                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.E));
+                    InputSystem.Update();
+                    marker.PlayerCarry.ProcessInputFrame();
+                    Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(board));
+                    Assert.That(marker.MotherboardBinding.IsAuthorityInHands, Is.True);
+                    Assert.That(stock.CanSave, Is.False);
+                    Assert.That(session.ValidateInvariants().IsSuccess, Is.True);
+                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+                    InputSystem.Update();
+                }
+            }
+            finally
+            {
+                GarageStockFlowRuntime.TestSaveDirectory = null;
+                if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SavedCoolerReopensOrientedWithFourFastenersAndSpentPaste()
+        {
+            string path = System.IO.Path.Combine(Application.temporaryCachePath,
+                "pse-cooler-" + System.Guid.NewGuid().ToString("N"));
+            GarageStockFlowRuntime.TestSaveDirectory = path;
+            string startup = null;
+            void ObserveStartup(string text, string trace, LogType type)
+            {
+                if (text.StartsWith("GARAGE_GRAYBOX_RUNTIME_READY ")) startup = text;
+            }
+            Application.logMessageReceived += ObserveStartup;
+            try
+            {
+                yield return KeyboardMouseCompletesPhysicalFlowAndSettlesExactCash();
+                var marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+                var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+                void InputFrame(KeyboardState keys = default, bool click = false)
+                {
+                    InputSystem.QueueStateEvent(mouse, new MouseState { buttons = (ushort)(click ? 1 : 0) });
+                    InputSystem.QueueStateEvent(keyboard, keys);
+                    InputSystem.Update();
+                    marker.PlayerCarry.ProcessInputFrame();
+                }
+
+                marker.PlayerMotor.SetPaused(false);
+                PrepareSecuredMotherboardForProcessor(marker, marker.MotherboardBinding.PhysicalItem);
+                void FocusCooler()
+                {
+                    MovePlayerToProcessorSocket(marker);
+                    var camera = marker.PlayerMotor.transform.Find("CameraPivot");
+                    camera.LookAt(marker.ProcessorCoolerSlot.FocusCollider.bounds.center);
+                    Physics.SyncTransforms();
+                    InputFrame();
+                }
+
+                void PickUp(PhysicalItemProjection item)
+                {
+                    AimPlayerAtItem(marker, item, -Vector3.forward);
+                    InputFrame();
+                    InputFrame(new KeyboardState(Key.E));
+                    Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(item), marker.PlayerCarry.PromptText);
+                }
+
+                PickUp(marker.ProcessorBinding.PhysicalItem);
+                MovePlayerToProcessorSocket(marker);
+                InputFrame();
+                InputFrame(click: true);
+                InputFrame();
+                InputFrame(new KeyboardState(Key.G));
+                InputFrame();
+                InputFrame(click: true);
+                InputFrame();
+                Assert.That(marker.ProcessorBinding.IsRetained, Is.True, marker.PlayerCarry.PromptText);
+                var cooler = marker.ProcessorCoolerBinding.PhysicalItem;
+                var loose = new Pose(cooler.transform.position, cooler.transform.rotation);
+                var open = marker.ProcessorCoolerSlot.RetentionPoints
+                    .Select(x => new Pose(x.localPosition, x.localRotation)).ToArray();
+                PickUp(cooler);
+                FocusCooler();
+                InputFrame(click: true);
+                InputFrame();
+                InputFrame(new KeyboardState(Key.R));
+                InputFrame();
+                InputFrame(new KeyboardState(Key.G));
+                InputFrame();
+                Assert.That(marker.ProcessorCoolerBinding.IsSeated, Is.True, marker.PlayerCarry.LastFailureCode);
+
+                var states = new[] { ProcessorCoolerSlotState.CoolerSeatedUnsecured,
+                    ProcessorCoolerSlotState.CoolerRetained, ProcessorCoolerSlotState.CoolerSeatedUnsecured,
+                    ProcessorCoolerSlotState.EmptyOpen };
+                for (int pass = 0; pass < states.Length; pass++)
+                {
+                    var expected = states[pass];
+                    bool tight = expected == ProcessorCoolerSlotState.CoolerRetained;
+                    bool empty = expected == ProcessorCoolerSlotState.EmptyOpen;
+                    var stock = marker.StockFlow;
+                    var session = stock.Session;
+                    Assert.That(session.AssemblyBuild.ProcessorCoolerSlotState, Is.EqualTo(expected));
+                    long revision = session.Inventory.Revision;
+                    long assemblyRevision = session.AssemblyBuild.Revision;
+                    marker.PlayerMotor.SetPaused(true);
+                    var hud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+                    Assert.That(stock.CanSave, Is.True, hud.PauseHint(false));
+                    var point = marker.ProcessorCoolerSlot.RetentionPoints[pass];
+                    var position = point.localPosition;
+                    point.localPosition += Vector3.right * 0.002f;
+                    Assert.That(stock.CanSave, Is.False, "Moved cooler screw");
+                    point.localPosition = position;
+                    var angle = point.localRotation;
+                    point.localRotation *= Quaternion.Euler(0f, 20f, 0f);
+                    Assert.That(stock.CanSave, Is.False, "Turned cooler screw");
+                    point.localRotation = angle;
+                    Assert.That(stock.CanSave, Is.True);
+                    hud.SaveFromMenu();
+                    Assert.That(stock.SaveMessage, Does.Contain("Kaydedildi"));
+                    startup = null;
+                    yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+                    yield return new WaitForFixedUpdate();
+                    yield return null;
+                    marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                    stock = marker.StockFlow;
+                    session = stock.Session;
+                    cooler = marker.ProcessorCoolerBinding.PhysicalItem;
+                    Assert.That(stock.ResumedPaidGarage, Is.True, stock.SaveMessage);
+                    Assert.That(startup, Does.Contain("processor-cooler-state=" + expected)
+                        .And.Contain("cooler-tim=spent").And.Contain("assembly=ready"), startup);
+                    Assert.That(session.AssemblyBuild.ProcessorCoolerSlotState, Is.EqualTo(expected));
+                    Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(assemblyRevision));
+                    Assert.That(session.Inventory.Revision, Is.EqualTo(revision));
+                    Assert.That(session.Inventory.SerializedItemCount, Is.EqualTo(10));
+                    Assert.That(session.CheckoutSettlements.TransactionCount, Is.EqualTo(1));
+                    Assert.That(session.TryGetProcessorCoolerItem(out var item), Is.True);
+                    Assert.That(item.StateFlags, Is.EqualTo(InventorySerializedItemStateFlags.PreAppliedConsumableConsumed));
+                    Assert.That(stock.CanSave, Is.True, stock.SaveMessage);
+                    var slot = marker.ProcessorCoolerSlot;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var screw = slot.RetentionPoints[i];
+                        var offset = tight ? Vector3.down * 0.003f : Vector3.zero;
+                        var turn = tight ? Quaternion.AngleAxis(90f, Vector3.up) : Quaternion.identity;
+                        Assert.That(Vector3.Distance(screw.localPosition, open[i].position + offset), Is.LessThan(0.00001f));
+                        Assert.That(Quaternion.Angle(screw.localRotation, open[i].rotation * turn), Is.LessThan(0.05f));
+                    }
+                    marker.PlayerMotor.SetPaused(false);
+                    var pose = empty ? loose : slot.ResolveSeatPose(ProcessorCoolerMountOrientation.Rotated180).Value;
+                    Assert.That(Vector3.Distance(cooler.transform.position, pose.position), Is.LessThan(0.00001f));
+                    Assert.That(Quaternion.Angle(cooler.transform.rotation, pose.rotation), Is.LessThan(0.05f));
+                    if (empty)
+                    {
+                        Assert.That(marker.ProcessorCoolerBinding.IsAuthorityLooseWorld, Is.True);
+                        Assert.That(session.ValidateInvariants().IsSuccess, Is.True);
+                        PickUp(cooler);
+                        Assert.That(marker.PlayerCarry.PromptText, Does.Contain("YENİ MACUN GEREKLİ"));
+                        FocusCooler();
+                        InputFrame(click: true);
+                        Assert.That(marker.PlayerCarry.PlacementValid, Is.False);
+                        Assert.That(slot.LastEvaluation.Status, Is.EqualTo(ProcessorCoolerSlotStatus.TimConsumed));
+                        InputFrame();
+                        InputFrame(new KeyboardState(Key.G));
+                        Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(cooler));
+                        Assert.That(marker.PlayerCarry.LastFailureCode, Is.EqualTo(AssemblyFailures.ProcessorCoolerTimConsumed.Code));
+                        Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+                        Assert.That(stock.CanSave, Is.True);
+                        continue;
+                    }
+                    Assert.That(session.AssemblyBuild.ProcessorCoolerMountOrientation,
+                        Is.EqualTo(ProcessorCoolerMountOrientation.Rotated180));
+                    FocusCooler();
+                    if (tight)
+                    {
+                        InputFrame(new KeyboardState(Key.E));
+                        Assert.That(marker.PlayerCarry.HeldItem, Is.Null);
+                        Assert.That(marker.ProcessorCoolerBinding.IsRetained, Is.True);
+                        InputFrame();
+                    }
+                    if (pass < 2)
+                    {
+                        InputFrame(click: true);
+                        InputFrame();
+                        Assert.That(marker.ProcessorCoolerBinding.IsRetained, Is.EqualTo(!tight));
+                        continue;
+                    }
+                    InputFrame(new KeyboardState(Key.E));
+                    Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(cooler));
+                    Assert.That(stock.CanSave, Is.False);
+                    Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+                    Assert.That(stock.CanSave, Is.True);
+                }
+            }
+            finally
+            {
+                Application.logMessageReceived -= ObserveStartup;
+                GarageStockFlowRuntime.TestSaveDirectory = null;
+                if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CoolerFastenersKeepFourSeparateCornersAfterSceneLoad()
+        {
+            yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+            yield return new WaitForFixedUpdate();
+            var slot = Object.FindFirstObjectByType<GaragePrototypeMarker>().ProcessorCoolerSlot;
+            Assert.That(slot.RetentionPoints.Select(p => p.localPosition).Distinct().Count(), Is.EqualTo(4));
+            foreach (var point in slot.RetentionPoints)
+            {
+                Assert.That(Mathf.Abs(point.localPosition.x), Is.EqualTo(0.047f).Within(0.00001f));
+                Assert.That(Mathf.Abs(point.localPosition.y), Is.EqualTo(0.047f).Within(0.00001f));
+                Assert.That(point.localPosition.z, Is.EqualTo(0.014f).Within(0.00001f));
+                Assert.That(point.localRotation, Is.EqualTo(Quaternion.identity));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SavedStorageReopensLooseTightAndRemovedWithOneDriveAndOnePayment()
+        {
+            string path = System.IO.Path.Combine(Application.temporaryCachePath,
+                "pse-m2-" + System.Guid.NewGuid().ToString("N"));
+            GarageStockFlowRuntime.TestSaveDirectory = path;
+            string startup = null;
+            void ObserveStartup(string text, string trace, LogType type)
+            {
+                if (text.StartsWith("GARAGE_GRAYBOX_RUNTIME_READY ")) startup = text;
+            }
+            Application.logMessageReceived += ObserveStartup;
+            try
+            {
+                yield return KeyboardMouseCompletesPhysicalFlowAndSettlesExactCash();
+                var marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+                var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+                void InputFrame(KeyboardState keys = default, bool click = false)
+                {
+                    InputSystem.QueueStateEvent(mouse, new MouseState { buttons = (ushort)(click ? 1 : 0) });
+                    InputSystem.QueueStateEvent(keyboard, keys);
+                    InputSystem.Update();
+                    marker.PlayerCarry.ProcessInputFrame();
+                }
+
+                marker.PlayerMotor.SetPaused(false);
+                PrepareSecuredMotherboardForProcessor(marker, marker.MotherboardBinding.PhysicalItem);
+                var drive = marker.StorageBinding.PhysicalItem;
+                var loose = new Pose(drive.transform.position, drive.transform.rotation);
+                var screw = marker.StorageSlot.CaptiveScrewPivot;
+                var open = new Pose(screw.localPosition, screw.localRotation);
+                AimPlayerAtItem(marker, drive, -Vector3.forward);
+                InputFrame();
+                InputFrame(new KeyboardState(Key.E));
+                Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(drive));
+                MovePlayerToM2StorageSlot(marker);
+                InputFrame();
+                InputFrame(click: true);
+                InputFrame();
+                InputFrame(new KeyboardState(Key.G));
+                InputFrame();
+                AssertStorageAtM2Slot(marker, drive, "before-save");
+
+                foreach (var expected in new[] { StorageSlotState.StorageDeviceSeatedUnsecured,
+                             StorageSlotState.StorageDeviceSecured, StorageSlotState.EmptyOpen })
+                {
+                    bool tight = expected == StorageSlotState.StorageDeviceSecured;
+                    bool empty = expected == StorageSlotState.EmptyOpen;
+                    var stock = marker.StockFlow;
+                    var session = stock.Session;
+                    Assert.That(session.AssemblyBuild.StorageSlotState, Is.EqualTo(expected));
+                    var history = session.AssemblyBuild.CaptureStorageAssemblyHistory().Value;
+                    long revision = session.Inventory.Revision;
+                    marker.PlayerMotor.SetPaused(true);
+                    var hud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+                    Assert.That(stock.CanSave, Is.True, hud.PauseHint(false));
+                    var pivot = marker.StorageSlot.CaptiveScrewPivot;
+                    var position = pivot.localPosition;
+                    pivot.localPosition += Vector3.right * 0.002f;
+                    Assert.That(stock.CanSave, Is.False, "Moved captive screw");
+                    pivot.localPosition = position;
+                    var angle = pivot.localRotation;
+                    pivot.localRotation *= Quaternion.Euler(0f, 20f, 0f);
+                    Assert.That(stock.CanSave, Is.False, "Turned captive screw");
+                    pivot.localRotation = angle;
+                    var collider = drive.GetComponent<Collider>();
+                    collider.enabled = false;
+                    Assert.That(stock.CanSave, Is.False, "Disabled drive");
+                    collider.enabled = true;
+                    marker.StorageSlot.FocusCollider.enabled = false;
+                    Assert.That(stock.CanSave, Is.False, "Disabled M.2 slot");
+                    marker.StorageSlot.FocusCollider.enabled = true;
+                    var anchor = marker.StorageSlot.SeatedAnchor;
+                    var parent = anchor.parent;
+                    var local = new Pose(anchor.localPosition, anchor.localRotation);
+                    anchor.SetParent(marker.DimmSlot.transform, true);
+                    Assert.That(stock.CanSave, Is.False, "Foreign M.2 anchor");
+                    anchor.SetParent(parent, false);
+                    anchor.SetLocalPositionAndRotation(local.position, local.rotation);
+                    Assert.That(stock.CanSave, Is.True);
+                    hud.SaveFromMenu();
+                    Assert.That(stock.SaveMessage, Does.Contain("Kaydedildi"));
+                    startup = null;
+                    yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+                    yield return new WaitForFixedUpdate();
+                    yield return null;
+                    marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                    stock = marker.StockFlow;
+                    session = stock.Session;
+                    drive = marker.StorageBinding.PhysicalItem;
+                    Assert.That(stock.ResumedPaidGarage, Is.True, stock.SaveMessage);
+                    Assert.That(startup, Does.Contain("storage-state=" + expected).And.Contain("m2-identity=stable")
+                        .And.Contain("m2-captive-screw=ready").And.Contain("assembly=ready"), startup);
+                    Assert.That(session.AssemblyBuild.StorageSlotState, Is.EqualTo(expected));
+                    Assert.That(session.AssemblyBuild.CaptureStorageAssemblyHistory().Value, Is.EqualTo(history));
+                    Assert.That(session.Inventory.Revision, Is.EqualTo(revision));
+                    Assert.That(session.Inventory.SerializedItemCount, Is.EqualTo(10));
+                    Assert.That(session.CheckoutSettlements.TransactionCount, Is.EqualTo(1));
+                    Assert.That(stock.CanSave, Is.True);
+                    Assert.That(drive.GetComponent<Collider>().enabled, Is.True);
+                    Assert.That(marker.StorageSlot.FocusCollider.enabled, Is.True);
+                    pivot = marker.StorageSlot.CaptiveScrewPivot;
+                    var offset = tight ? Vector3.down * 0.004f : Vector3.zero;
+                    var rotation = tight ? Quaternion.AngleAxis(120f, Vector3.up) : Quaternion.identity;
+                    Assert.That(Vector3.Distance(pivot.localPosition, open.position + offset), Is.LessThan(0.00001f));
+                    Assert.That(Quaternion.Angle(pivot.localRotation, open.rotation * rotation), Is.LessThan(0.05f));
+                    marker.PlayerMotor.SetPaused(false);
+                    if (empty)
+                    {
+                        Assert.That(marker.StorageBinding.IsAuthorityLooseWorld, Is.True);
+                        Assert.That(Vector3.Distance(drive.transform.position, loose.position), Is.LessThan(0.00001f));
+                        Assert.That(Quaternion.Angle(drive.transform.rotation, loose.rotation), Is.LessThan(0.05f));
+                        AimPlayerAtItem(marker, drive, -Vector3.forward);
+                        InputFrame();
+                        InputFrame(new KeyboardState(Key.E));
+                        Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(drive));
+                        Assert.That(marker.StorageBinding.IsAuthorityInHands, Is.True);
+                        Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+                        Assert.That(stock.CanSave, Is.True);
+                        continue;
+                    }
+                    Assert.That(stock.SaveMessage, Does.Contain(tight ? "M.2 vidası sıkılı" : "M.2 vidası gevşek"));
+                    AssertStorageAtM2Slot(marker, drive, "resume");
+                    var cooler = marker.ProcessorCoolerBinding.PhysicalItem;
+                    AimPlayerAtItem(marker, cooler, -Vector3.forward);
+                    InputFrame();
+                    Assert.That(marker.PlayerCarry.FocusedItem, Is.SameAs(cooler), marker.PlayerCarry.PromptText);
+                    InputFrame(new KeyboardState(Key.E));
+                    Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(cooler));
+                    Assert.That(marker.ProcessorCoolerBinding.IsAuthorityInHands, Is.True);
+                    Assert.That(stock.CanSave, Is.False);
+                    Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+                    Assert.That(stock.CanSave, Is.True);
+                    MovePlayerToM2StorageSlot(marker);
+                    InputFrame();
+                    if (tight)
+                    {
+                        InputFrame(new KeyboardState(Key.E));
+                        Assert.That(marker.PlayerCarry.HeldItem, Is.Null);
+                        Assert.That(marker.StorageBinding.IsSecured, Is.True);
+                        InputFrame();
+                    }
+                    InputFrame(click: true);
+                    InputFrame();
+                    Assert.That(marker.StorageBinding.IsSecured, Is.EqualTo(!tight));
+                    if (!tight) continue;
+                    InputFrame(new KeyboardState(Key.E));
+                    Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(drive));
+                    Assert.That(stock.CanSave, Is.False);
+                    Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+                    // Recovery re-seats a removed SSD while the board is still secured.
+                    Assert.That(marker.StorageBinding.IsSeated, Is.True);
+                    AssertStorageAtM2Slot(marker, drive, "recovered-seat");
+                    Assert.That(stock.CanSave, Is.True);
+                    MovePlayerToMotherboardFastener(marker);
+                    Assert.That(marker.PlayerCarry.TryOperateMotherboardFastener().IsSuccess, Is.True);
+                    MovePlayerToM2StorageSlot(marker);
+                    InputFrame();
+                    InputFrame(new KeyboardState(Key.E));
+                    Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(drive));
+                    Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+                    Assert.That(marker.StorageBinding.IsAuthorityLooseWorld, Is.True);
+                    Assert.That(Vector3.Distance(drive.transform.position, loose.position), Is.LessThan(0.00001f));
+                    Assert.That(session.ValidateInvariants().IsSuccess, Is.True);
+                }
+            }
+            finally
+            {
+                Application.logMessageReceived -= ObserveStartup;
+                GarageStockFlowRuntime.TestSaveDirectory = null;
+                if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SavedProcessorReopensWithWorkingLeverAndCanBeRemoved() =>
+            ResumeMountedPart(false);
+
+        [UnityTest]
+        public IEnumerator SavedMemoryReopensWithBothLatchesAndCanBeRemoved() =>
+            ResumeMountedPart(true);
+
+        private IEnumerator ResumeMountedPart(bool memory)
+        {
+            string path = System.IO.Path.Combine(Application.temporaryCachePath,
+                "pse-socket-" + System.Guid.NewGuid().ToString("N"));
+            GarageStockFlowRuntime.TestSaveDirectory = path;
+            string startup = null;
+            void ObserveStartup(string text, string trace, LogType type)
+            {
+                if (text.StartsWith("GARAGE_GRAYBOX_RUNTIME_READY ")) startup = text;
+            }
+            Application.logMessageReceived += ObserveStartup;
+            try
+            {
+                yield return KeyboardMouseCompletesPhysicalFlowAndSettlesExactCash();
+                var marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+                var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+                void InputFrame(KeyboardState keys = default, bool click = false)
+                {
+                    InputSystem.QueueStateEvent(mouse, new MouseState { buttons = (ushort)(click ? 1 : 0) });
+                    InputSystem.QueueStateEvent(keyboard, keys);
+                    InputSystem.Update();
+                    marker.PlayerCarry.ProcessInputFrame();
+                }
+
+                marker.PlayerMotor.SetPaused(false);
+                PrepareSecuredMotherboardForProcessor(marker, marker.MotherboardBinding.PhysicalItem);
+                PhysicalItemProjection Part() => memory ? marker.MemoryModule : marker.ProcessorBinding.PhysicalItem;
+                void FocusSlot()
+                {
+                    if (memory) MovePlayerToDimmSlot(marker);
+                    else MovePlayerToProcessorSocket(marker);
+                    InputFrame();
+                }
+                void CheckPose(string stage)
+                {
+                    if (memory) AssertMemoryAtDimmSlot(marker, Part(), stage);
+                    else AssertProcessorAtSocket(marker, Part(), stage);
+                }
+                void CheckPivot(Transform pivot)
+                {
+                    var rotation = pivot.localRotation;
+                    pivot.localRotation *= Quaternion.Euler(20f, 0f, 0f);
+                    Assert.That(marker.StockFlow.CanSave, Is.False);
+                    pivot.localRotation = rotation;
+                }
+
+                void CheckMemoryGrip()
+                {
+                    if (!memory) return;
+                    var view = marker.PlayerMotor.GetComponentInChildren<Camera>(true);
+                    var ram = Part().transform;
+                    var center = view.transform.InverseTransformPoint(ram.position);
+                    Assert.That(center.z, Is.InRange(0.42f, 0.62f), "DIMM carry depth");
+                    Assert.That(view.WorldToViewportPoint(ram.position).y, Is.InRange(0.20f, 0.38f));
+                    Assert.That(Vector3.Dot(ram.forward, -view.transform.forward), Is.GreaterThan(0.95f));
+                    Assert.That(Vector3.Dot(ram.up, view.transform.up), Is.GreaterThan(0.95f));
+                    var grips = view.GetComponentInChildren<VisibleHandsPresenter>(true);
+                    Assert.That(grips.transform.childCount, Is.EqualTo(2));
+                    foreach (Transform glove in grips.transform)
+                    {
+                        float side = Mathf.Sign(glove.localPosition.x);
+                        var thumb = glove.TransformPoint(new Vector3(-side * 0.075f, -0.004f, 0.066f));
+                        var edge = ram.InverseTransformPoint(thumb);
+                        Assert.That(-side * edge.x, Is.InRange(0.055f, 0.075f));
+                        Assert.That(Mathf.Abs(edge.y), Is.LessThan(0.018f));
+                        Assert.That(edge.z, Is.InRange(0.006f, 0.022f));
+                    }
+                }
+
+                var part = Part();
+                var loosePose = new Pose(part.transform.position, part.transform.rotation);
+                AimPlayerAtItem(marker, part, -Vector3.forward);
+                InputFrame();
+                InputFrame(new KeyboardState(Key.E));
+                Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(part));
+                CheckMemoryGrip();
+                Assert.That(marker.StockFlow.CanSave, Is.False);
+                FocusSlot();
+                InputFrame(click: true);
+                InputFrame();
+                CheckMemoryGrip();
+                InputFrame(new KeyboardState(Key.G));
+                InputFrame();
+                CheckPose("before-save");
+                long revision = marker.StockFlow.Session.Inventory.Revision;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    marker.PlayerMotor.SetPaused(true);
+                    var hud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+                    if (memory)
+                    {
+                        CheckPivot(marker.DimmSlot.LeftLatchPivot);
+                        CheckPivot(marker.DimmSlot.RightLatchPivot);
+                        // The same IDs and world pose on another component must not authorize a save.
+                        var anchor = marker.DimmSlot.SnapAnchor;
+                        var parent = anchor.parent;
+                        var anchorPosition = anchor.localPosition;
+                        var rotation = anchor.localRotation;
+                        var scale = anchor.localScale;
+                        anchor.SetParent(marker.ProcessorSocket.transform, true);
+                        Assert.That(marker.StockFlow.CanSave, Is.False, "Foreign DIMM anchor");
+                        anchor.SetParent(parent, false);
+                        anchor.SetLocalPositionAndRotation(anchorPosition, rotation);
+                        anchor.localScale = scale;
+                    }
+                    else CheckPivot(marker.ProcessorSocket.RetentionLeverPivot);
+                    var position = part.transform.position;
+                    part.transform.position += Vector3.right * 0.1f;
+                    Assert.That(marker.StockFlow.CanSave, Is.False);
+                    part.transform.position = position;
+                    Assert.That(marker.StockFlow.CanSave, Is.True, hud.PauseHint(false));
+                    hud.SaveFromMenu();
+                    string detail = (memory ? "RAM mandalları " : "İşlemci mandalı ") +
+                        (pass == 0 ? "açık" : "kapalı");
+                    Assert.That(marker.StockFlow.SaveMessage, Does.Contain("Kaydedildi").And.Contain(detail));
+                    startup = null;
+                    yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+                    yield return new WaitForFixedUpdate();
+                    yield return null;
+                    marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                    part = Part();
+                    var stock = marker.StockFlow;
+                    var session = stock.Session;
+                    Assert.That(stock.ResumedPaidGarage, Is.True, stock.SaveMessage);
+                    Assert.That(stock.SaveMessage, Does.Contain(detail));
+                    Assert.That(startup, Does.Contain("assembly=ready").And.Contain("processor-identity=stable"),
+                        startup);
+                    Assert.That(session.CheckoutSettlements.TransactionCount, Is.EqualTo(1));
+                    Assert.That(session.Inventory.SerializedItemCount, Is.EqualTo(10));
+                    Assert.That(session.Inventory.Revision, Is.EqualTo(revision));
+                    Assert.That(session.AssemblyBuild.ReceiptCount, Is.EqualTo(3 + pass));
+                    if (memory)
+                    {
+                        var expected = pass == 0 ? MemorySlotState.MemoryModuleSeatedOpen
+                            : MemorySlotState.MemoryModuleRetained;
+                        Assert.That(startup, Does.Contain("memory-state=" + expected).And.Contain("dimm-identity=stable")
+                            .And.Contain("dimm-dual-latch=ready"), startup);
+                        Assert.That(session.AssemblyBuild.MemorySlotState, Is.EqualTo(expected));
+                        Assert.That(marker.DimmSlot.MatchesAuthorityState(
+                            AssemblySeatState.SeatedSecured, expected), Is.True);
+                        Assert.That(marker.DimmBinding.ValidateProjectionInvariant().IsSuccess, Is.True);
+                    }
+                    else
+                    {
+                        var expected = pass == 0 ? ProcessorSocketState.ProcessorSeatedOpen
+                            : ProcessorSocketState.ProcessorRetained;
+                        Assert.That(session.AssemblyBuild.ProcessorSocketState, Is.EqualTo(expected));
+                        Assert.That(marker.ProcessorSocket.MatchesAuthorityState(
+                            AssemblySeatState.SeatedSecured, expected), Is.True);
+                        Assert.That(marker.ProcessorBinding.ValidateProjectionInvariant().IsSuccess, Is.True);
+                    }
+                    CheckPose("resume");
+                    Assert.That(stock.CanSave, Is.True);
+                    marker.PlayerMotor.SetPaused(false);
+                    if (memory)
+                    {
+                        // Looking down at the loose SSD also puts the DIMM in the wide latch cone.
+                        var storage = marker.StorageBinding.PhysicalItem;
+                        AimPlayerAtItem(marker, storage, -Vector3.forward);
+                        InputFrame();
+                        var direct = marker.PlayerMotor.GetComponent<PhysicalInteractionResolver>().Resolve();
+                        Assert.That(direct.IsSuccess && direct.Value == storage, Is.True, "Resolver missed SSD");
+                        Assert.That(marker.PlayerCarry.FocusedItem, Is.SameAs(storage), marker.PlayerCarry.PromptText);
+                        InputFrame(new KeyboardState(Key.E));
+                        Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+                        Assert.That(marker.StorageBinding.IsAuthorityInHands, Is.True);
+                        Assert.That(stock.CanSave, Is.False);
+                        Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+                        Assert.That(marker.StorageBinding.IsAuthorityLooseWorld, Is.True);
+                        Assert.That(stock.CanSave, Is.True);
+                        Assert.That(session.AssemblyBuild.ReceiptCount, Is.EqualTo(3 + pass));
+                        revision = session.Inventory.Revision;
+                    }
+                    FocusSlot();
+                    if (pass == 1)
+                    {
+                        InputFrame(new KeyboardState(Key.E));
+                        InputFrame();
+                        Assert.That(marker.PlayerCarry.HeldItem, Is.Null);
+                        Assert.That(session.Inventory.Revision, Is.EqualTo(revision));
+                    }
+                    InputFrame(click: true);
+                    InputFrame();
+                    if (memory)
+                    {
+                        Assert.That(marker.DimmBinding.IsRetained, Is.EqualTo(pass == 0));
+                        Assert.That(marker.DimmSlot.IsLatchAnimating, Is.True);
+                        Assert.That(stock.CanSave, Is.False);
+                        Assert.That(stock.SavePaidGarage(), Is.False);
+                        marker.DimmSlot.AdvanceLatchAnimation(0.10f);
+                        Assert.That(stock.CanSave, Is.False);
+                        marker.DimmSlot.AdvanceLatchAnimation(0.10f);
+                        Assert.That(stock.CanSave, Is.True);
+                    }
+                    else Assert.That(marker.ProcessorBinding.IsRetained, Is.EqualTo(pass == 0));
+                }
+                MovePlayerToMotherboardFastener(marker);
+                Assert.That(marker.PlayerCarry.TryOperateMotherboardFastener().IsSuccess, Is.True);
+                FocusSlot();
+                InputFrame(new KeyboardState(Key.E));
+                Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(part));
+                CheckMemoryGrip();
+                Assert.That(memory ? marker.DimmBinding.IsAuthorityInHands : marker.ProcessorBinding.IsAuthorityInHands, Is.True);
+                Assert.That(marker.StockFlow.CanSave, Is.False);
+                Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+                Assert.That(memory ? marker.DimmBinding.IsAuthorityLooseWorld : marker.ProcessorBinding.IsAuthorityLooseWorld, Is.True);
+                Assert.That(part.transform.position, Is.EqualTo(loosePose.position));
+                Assert.That(Quaternion.Angle(part.transform.rotation, loosePose.rotation), Is.LessThan(0.05f));
+                Assert.That(marker.StockFlow.CanSave, Is.True);
+                Assert.That(marker.StockFlow.Session.ValidateInvariants().IsSuccess, Is.True);
+            }
+            finally
+            {
+                Application.logMessageReceived -= ObserveStartup;
+                GarageStockFlowRuntime.TestSaveDirectory = null;
+                if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SavedMotherboardReopensLooseThenSecuredWithOnePaymentAndWorkingFastener()
+        {
+            string path = System.IO.Path.Combine(Application.temporaryCachePath,
+                "pse-board-" + System.Guid.NewGuid().ToString("N"));
+            GarageStockFlowRuntime.TestSaveDirectory = path;
+            string startup = null;
+            void ObserveStartup(string text, string trace, LogType type)
+            {
+                if (text.StartsWith("GARAGE_GRAYBOX_RUNTIME_READY ")) startup = text;
+            }
+            Application.logMessageReceived += ObserveStartup;
+            try
+            {
+                yield return KeyboardMouseCompletesPhysicalFlowAndSettlesExactCash();
+                var marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                marker.PlayerMotor.SetPaused(false);
+                SeatMotherboardForFastener(marker, marker.MotherboardBinding.PhysicalItem);
+                long inventoryRevision = marker.StockFlow.Session.Inventory.Revision;
+                var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    bool secured = pass == 1;
+                    marker.PlayerMotor.SetPaused(true);
+                    var hud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+                    var other = marker.ProcessorBinding.PhysicalItem.transform;
+                    var origin = other.position;
+                    other.position += Vector3.forward * 0.1f;
+                    Assert.That(marker.StockFlow.CanSave, Is.False);
+                    other.position = origin;
+                    Assert.That(marker.StockFlow.CanSave, Is.True, hud.PauseHint(false));
+                    hud.SaveFromMenu();
+                    string screw = secured ? "sıkılı" : "gevşek";
+                    Assert.That(marker.StockFlow.SaveMessage, Does.Contain("Kaydedildi").And.Contain(screw));
+                    startup = null;
+                    yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+                    yield return new WaitForFixedUpdate();
+                    yield return null;
+                    marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                    var stock = marker.StockFlow;
+                    var session = stock.Session;
+                    Assert.That(stock.ResumedPaidGarage, Is.True, stock.SaveMessage);
+                    Assert.That(stock.SaveMessage, Does.Contain(screw));
+                    Assert.That(startup, Does.Contain("assembly=ready").And.Contain("motherboard-identity=stable"),
+                        startup);
+                    Assert.That(stock.CanSave, Is.True);
+                    Assert.That(session.CheckoutSettlements.TransactionCount, Is.EqualTo(1));
+                    Assert.That(session.Inventory.SerializedItemCount, Is.EqualTo(10));
+                    Assert.That(session.Inventory.Revision, Is.EqualTo(inventoryRevision));
+                    Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(pass + 1));
+                    Assert.That(session.AssemblyBuild.ReceiptCount, Is.EqualTo(pass + 1));
+                    Assert.That(session.TryGetMotherboardItem(out var record), Is.True);
+                    Assert.That(record.ContainerId, Is.EqualTo(session.WorkbenchContainerId));
+                    var board = FindPhysicalItem(MotherboardPhysicalItemId);
+                    Assert.That(board, Is.SameAs(marker.MotherboardBinding.PhysicalItem));
+                    AssertMotherboardAtSeat(marker, board, screw);
+                    Assert.That(Vector3.Distance(board.LastSafePosition, marker.MotherboardSeat.SnapPose.position),
+                        Is.LessThan(0.0001f));
+                    Assert.That(marker.MotherboardBinding.ValidateProjectionInvariant().IsSuccess, Is.True);
+                    Assert.That(marker.MotherboardFastener.IsShowingSecured, Is.EqualTo(secured));
+                    string file = System.IO.Directory.GetFiles(path, "*.pse-save").Single();
+                    var before = System.IO.File.ReadAllBytes(file);
+                    var duplicate = Object.Instantiate(board.gameObject);
+                    duplicate.SetActive(false);
+                    Assert.That(stock.SavePaidGarage(), Is.False);
+                    Object.DestroyImmediate(duplicate);
+                    var screwHead = marker.MotherboardFastener.ScrewHead;
+                    var screwPose = screwHead.localPosition;
+                    screwHead.localPosition += Vector3.forward * 0.02f;
+                    Assert.That(stock.SavePaidGarage(), Is.False);
+                    screwHead.localPosition = screwPose;
+                    Assert.That(System.IO.File.ReadAllBytes(file), Is.EqualTo(before));
+                    Assert.That(stock.CanSave, Is.True);
+                    marker.PlayerMotor.SetPaused(false);
+                    MovePlayerToMotherboardFastener(marker);
+                    marker.PlayerCarry.ProcessInputFrame();
+                    if (secured)
+                    {
+                        PressBoardInteract(marker);
+                        Assert.That(marker.PlayerCarry.LastFailureCode, Is.EqualTo(AssemblyFailures.ComponentSecured.Code));
+                        Assert.That(marker.PlayerCarry.HeldItem, Is.Null);
+                        Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(2));
+                    }
+                    InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
+                    InputSystem.Update();
+                    marker.PlayerCarry.ProcessInputFrame();
+                    InputSystem.QueueStateEvent(mouse, new MouseState());
+                    InputSystem.Update();
+                    Assert.That(marker.MotherboardFastener.IsShowingSecured, Is.EqualTo(!secured));
+                    Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(pass + 2));
+                    Assert.That(session.Inventory.Revision, Is.EqualTo(inventoryRevision));
+                    if (!secured) continue;
+                    PressBoardInteract(marker);
+                    Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(board));
+                    Assert.That(marker.MotherboardBinding.IsAuthorityInHands, Is.True);
+                    Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(4));
+                    Assert.That(stock.CanSave, Is.False);
+                    Assert.That(session.ValidateInvariants().IsSuccess, Is.True);
+                }
+            }
+            finally
+            {
+                Application.logMessageReceived -= ObserveStartup;
+                GarageStockFlowRuntime.TestSaveDirectory = null;
+                if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true);
+            }
+        }
+
+        private static void PressBoardInteract(GaragePrototypeMarker marker)
+        {
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.E));
+            InputSystem.Update();
+            marker.PlayerCarry.ProcessInputFrame();
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+            InputSystem.Update();
         }
 
         [UnityTest]
@@ -4144,8 +4999,9 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(decision.ReasonCode,
                 Is.EqualTo(CustomerOfferDecisionReasonCodes.BuyExactProductWithinLimit));
             Assert.That(gamepadCustomerFlow.StateText, Does.Contain("KARAR: SATIN AL"));
+            Assert.That(gamepadCustomerFlow.StatusText, Does.Contain(decision.ReasonCode));
             Assert.That(gamepadCustomerFlow.CustomerStatusText.text,
-                Does.Contain(decision.ReasonCode));
+                Does.Contain("KARAR: SATIN AL").And.Not.Contain(decision.ReasonCode));
             Assert.That(stockFlow.Session.CustomerVisits.Revision,
                 Is.EqualTo(actorRevisionBeforeDecision));
             Assert.That(stockFlow.Session.CustomerConsultations.Revision,
@@ -4790,6 +5646,96 @@ namespace PCShopEmpire3D.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator LooseM2DirectHitBeatsSidePartButNotObstruction()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+            yield return new WaitForFixedUpdate();
+            var marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+            marker.PlayerMotor.SetPaused(false);
+            var drive = marker.StorageBinding.PhysicalItem;
+            var memory = marker.DimmBinding.PhysicalItem;
+            AimPlayerAtItem(marker, drive, -Vector3.forward);
+            var resolver = marker.PlayerMotor.GetComponent<PhysicalInteractionResolver>();
+            var origin = resolver.Origin;
+            var front = origin.position + origin.forward * 0.75f;
+            var original = new Pose(memory.transform.position, memory.transform.rotation);
+            var card = marker.GraphicsCardBinding.PhysicalItem;
+            var cardPose = new Pose(card.transform.position, card.transform.rotation);
+            try
+            {
+                // A real obstruction owns the reticle.
+                memory.transform.SetPositionAndRotation(front, origin.rotation * Quaternion.Euler(0f, 0f, 90f));
+                Physics.SyncTransforms();
+                marker.PlayerCarry.ProcessInputFrame();
+                Assert.That(marker.PlayerCarry.FocusedItem, Is.SameAs(memory));
+
+                // Move the DIMM inside the assist sphere but outside the line of sight to the SSD.
+                memory.transform.position = front + origin.right * 0.055f;
+                Physics.SyncTransforms();
+                Assert.That(resolver.Resolve().Value, Is.SameAs(memory), "Nearer assisted hit");
+                Assert.That(Physics.Raycast(origin.position, origin.forward, out var direct,
+                    resolver.MaximumRange, resolver.QueryMask, QueryTriggerInteraction.Ignore), Is.True);
+                Assert.That(direct.rigidbody, Is.SameAs(drive.Body));
+                marker.PlayerCarry.ProcessInputFrame();
+                Assert.That(marker.PlayerCarry.FocusedItem, Is.SameAs(drive), marker.PlayerCarry.PromptText);
+                memory.transform.SetPositionAndRotation(original.position, original.rotation);
+                // GPU pickup normally runs before the bench slot checks.
+                var box = card.GetComponent<BoxCollider>();
+                var rotation = origin.rotation * Quaternion.Euler(0f, 0f, 90f);
+                card.transform.SetPositionAndRotation(front + origin.right * 0.075f - rotation * box.center, rotation);
+                Physics.SyncTransforms();
+                Assert.That(resolver.Resolve().Value, Is.SameAs(card), "Assisted GPU hit");
+                Assert.That(Physics.Raycast(origin.position, origin.forward, out direct,
+                    resolver.MaximumRange, resolver.QueryMask, QueryTriggerInteraction.Ignore), Is.True);
+                Assert.That(direct.rigidbody, Is.SameAs(drive.Body));
+                marker.PlayerCarry.ProcessInputFrame();
+                Assert.That(marker.PlayerCarry.FocusedItem, Is.SameAs(drive), marker.PlayerCarry.PromptText);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E, Key.G, Key.R));
+                InputSystem.Update();
+                marker.PlayerCarry.ProcessInputFrame();
+                Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(drive));
+                Assert.That(marker.StorageBinding.IsAuthorityInHands, Is.True);
+                Assert.That(marker.PlayerInput.TryConsumeDropPressThisFrame(), Is.False);
+                Assert.That(marker.PlayerInput.TryConsumeRotatePlacementPressThisFrame(), Is.False);
+            }
+            finally
+            {
+                card.transform.SetPositionAndRotation(cardPose.position, cardPose.rotation);
+                memory.transform.SetPositionAndRotation(original.position, original.rotation);
+                Physics.SyncTransforms();
+            }
+        }
+
+        private static void AssertStorageGrip(GaragePrototypeMarker marker, PhysicalItemProjection storage)
+        {
+            var camera = marker.PlayerMotor.GetComponentInChildren<Camera>(true);
+            var drive = storage.transform;
+            var position = camera.WorldToViewportPoint(drive.position);
+            Assert.That(position.z, Is.InRange(0.35f, 0.49f), "M.2 carry depth");
+            Assert.That(position.y, Is.InRange(0.19f, 0.36f), "Keep the slot visible");
+            Assert.That(Vector3.Dot(drive.forward, -camera.transform.forward), Is.GreaterThan(0.95f));
+            var label = drive.Find("M2NvmeLabel");
+            var print = label.GetComponent<Renderer>().sharedMaterial;
+            Assert.That(print.GetTexture("_BaseMap")?.name, Is.EqualTo("NorthstarN4"));
+            Assert.That(print.IsKeywordEnabled("_EMISSION"), Is.True);
+            Assert.That(print.GetTexture("_EmissionMap"), Is.SameAs(print.GetTexture("_BaseMap")));
+            Assert.That(label.GetComponent<Collider>(), Is.Null);
+            Assert.That(label.localPosition.z, Is.GreaterThan(0.0045f));
+            var hands = camera.GetComponentInChildren<VisibleHandsPresenter>(true);
+            Assert.That(hands.transform.childCount, Is.EqualTo(2));
+            foreach (Transform glove in hands.transform)
+            {
+                float side = Mathf.Sign(glove.localPosition.x);
+                var thumb = glove.TransformPoint(new Vector3(-side * 0.075f, -0.004f, 0.066f));
+                var edge = drive.InverseTransformPoint(thumb);
+                Assert.That(-side * edge.x, Is.InRange(0.035f, 0.049f), "Thumb at the short edge");
+                Assert.That(Mathf.Abs(edge.y), Is.LessThan(0.011f));
+                Assert.That(edge.z, Is.InRange(0.006f, 0.016f));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator KeyboardMouseCompletesKeyedM2CaptiveScrewCycle()
         {
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
@@ -4811,6 +5757,10 @@ namespace PCShopEmpire3D.Tests.PlayMode
             PhysicalItemProjection storage = FindPhysicalItem(StoragePhysicalItemId);
             int instanceId = storage.GetInstanceID();
             PrepareSecuredMotherboardForProcessor(marker, motherboard);
+            var screw = marker.StorageSlot.CaptiveScrewPivot;
+            var open = new Vector3(0.040f, 0f, 0.014f);
+            Assert.That(Vector3.Distance(screw.localPosition, open), Is.LessThan(0.00001f),
+                "The M.2 screw must remain over the authored 2280 standoff after scene load.");
 
             AimPlayerAtItem(marker, storage, -Vector3.forward);
             marker.PlayerCarry.ProcessInputFrame();
@@ -4818,6 +5768,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(marker.StorageBinding.IsAuthorityInHands, Is.True);
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
@@ -4846,6 +5797,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.EmptyOpen));
 
@@ -4873,6 +5825,10 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.StorageDeviceSecured));
             Assert.That(marker.StorageBinding.IsSecured, Is.True);
+            Assert.That(Vector3.Distance(screw.localPosition, open + Vector3.down * 0.004f),
+                Is.LessThan(0.00001f));
+            Assert.That(Quaternion.Angle(screw.localRotation, Quaternion.AngleAxis(120f, Vector3.up)),
+                Is.LessThan(0.01f));
 
             InputSystem.QueueStateEvent(mouse, new MouseState());
             InputSystem.Update();
@@ -4890,6 +5846,8 @@ namespace PCShopEmpire3D.Tests.PlayMode
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.StorageDeviceSeatedUnsecured));
+            Assert.That(Vector3.Distance(screw.localPosition, open), Is.LessThan(0.00001f));
+            Assert.That(Quaternion.Angle(screw.localRotation, Quaternion.identity), Is.LessThan(0.01f));
 
             InputSystem.QueueStateEvent(mouse, new MouseState());
             InputSystem.Update();
@@ -4897,6 +5855,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.EmptyOpen));
             Assert.That(storage.GetInstanceID(), Is.EqualTo(instanceId));
@@ -4932,6 +5891,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(marker.PlayerInput.UsesGamepadPrompts, Is.True);
 
             InputSystem.QueueStateEvent(gamepad, new GamepadState());
@@ -4954,6 +5914,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.EmptyOpen));
             Assert.That(marker.PlayerCarry.CurrentM2StorageSlotStatus,
@@ -5012,6 +5973,7 @@ namespace PCShopEmpire3D.Tests.PlayMode
             InputSystem.Update();
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(storage));
+            AssertStorageGrip(marker, storage);
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.EmptyOpen));
             Assert.That(marker.StorageBinding.ValidateProjectionInvariant().IsSuccess, Is.True);

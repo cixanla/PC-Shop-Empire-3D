@@ -33,7 +33,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
             var parts = new[]
             {
                 new SaveSection("visits", 1, session.CustomerVisits.CaptureSnapshot().Value),
-                new SaveSection("inventory", 1, session.Inventory.CaptureSnapshot().Value.CopyBytes()),
+                new SaveSection("inventory", InventorySnapshot.SchemaVersion, session.Inventory.CaptureSnapshot().Value.CopyBytes()),
                 new SaveSection("quotes", 1, session.CustomPcQuotes.CaptureSnapshot().Value),
                 new SaveSection("orders", 1, session.CustomPcWorkOrders.CaptureSnapshot().Value),
                 new SaveSection("kit", 1, session.CustomPcBuildKit.CaptureSnapshot().Value)

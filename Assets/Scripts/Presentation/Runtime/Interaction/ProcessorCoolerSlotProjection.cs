@@ -25,6 +25,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
         private readonly Vector3[] _openPointPositions = new Vector3[4];
         private readonly Quaternion[] _openPointRotations = new Quaternion[4];
+        private bool _hasOpenPose;
+        private Vector3 _openBracketPosition;
         private AssemblySeatState _motherboardState = AssemblySeatState.Empty;
         private ProcessorSocketState _processorState = ProcessorSocketState.EmptyOpen;
         private ProcessorCoolerSlotState _coolerState =
@@ -145,8 +147,6 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     : throw new ArgumentException(
                         "Retention projections cannot contain null entries.",
                         nameof(authoredRetentionPoints));
-                _openPointPositions[index] = retentionPoints[index].localPosition;
-                _openPointRotations[index] = retentionPoints[index].localRotation;
             }
 
             if (!HasCanonicalRetentionPointIds() || !AreDistinct(retentionPoints))
@@ -179,6 +179,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     "All cooler slot projections must belong to the assembly root.");
             }
 
+            _hasOpenPose = false;
             maximumRange = Mathf.Max(0.1f, range);
             minimumFocusDot = Mathf.Clamp01(focusDot);
             ApplyAuthoritativeState(
@@ -213,7 +214,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
             LayerMask mask,
             int halfTurns,
             bool paused,
-            bool authorityAvailable)
+            bool authorityAvailable,
+            bool pasteConsumed = false)
         {
             LastEvaluation = ProcessorCoolerSlotSolver.EvaluateSeat(
                 origin,
@@ -228,7 +230,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 halfTurns,
                 paused,
                 authorityAvailable,
-                clearanceBlockers);
+                clearanceBlockers,
+                pasteConsumed);
             return LastEvaluation;
         }
 
@@ -257,6 +260,53 @@ namespace PCShopEmpire3D.Presentation.Interaction
             return LastEvaluation;
         }
 
+        // Configure runs in the scene builder. A deserialized instance must capture its
+        // four authored corners before the first state update, even if it runs before Awake.
+        private bool CaptureOpenPose()
+        {
+            if (_hasOpenPose) return true;
+            if (bracketPivot == null || retentionPoints == null || retentionPoints.Length != 4)
+                return false;
+            for (int i = 0; i < retentionPoints.Length; i++)
+            {
+                if (retentionPoints[i] == null) return false;
+                _openPointPositions[i] = retentionPoints[i].localPosition;
+                _openPointRotations[i] = retentionPoints[i].localRotation;
+            }
+            _openBracketPosition = bracketPivot.localPosition;
+            _hasOpenPose = true;
+            return true;
+        }
+
+        private Vector3 PointPosition(int index, bool retained) =>
+            _openPointPositions[index] + (retained ? Vector3.down * 0.003f : Vector3.zero);
+
+        private Quaternion PointRotation(int index, bool retained) => retained
+            ? _openPointRotations[index] * Quaternion.AngleAxis(90f, Vector3.up)
+            : _openPointRotations[index];
+
+        internal bool MatchesPhysicalState(AssemblySeatState board, ProcessorSocketState cpu,
+            ProcessorCoolerSlotState cooler)
+        {
+            if (!_hasOpenPose || !IsConfigured || !MatchesLogicalAuthorityState(board, cpu, cooler) ||
+                focusCollider.enabled != (board != AssemblySeatState.Empty && cooler != ProcessorCoolerSlotState.Unsupported))
+                return false;
+            bool retained = cooler == ProcessorCoolerSlotState.CoolerRetained;
+            if (bracketPivot.localPosition != _openBracketPosition ||
+                bracketPivot.localRotation != (retained ? Quaternion.Euler(0f, 0f, 90f) : Quaternion.identity))
+                return false;
+            for (int i = 0; i < retentionPoints.Length; i++)
+            {
+                var point = retentionPoints[i];
+                if (point.parent != transform || point == snapAnchor || point == bracketPivot ||
+                    point.localPosition != PointPosition(i, retained) ||
+                    point.localRotation != PointRotation(i, retained)) return false;
+                for (int j = 0; j < i; j++)
+                    if (point.localPosition == retentionPoints[j].localPosition) return false;
+            }
+            return true;
+        }
+
         public void ApplyAuthoritativeState(
             AssemblySeatState motherboardState,
             ProcessorSocketState processorState,
@@ -280,7 +330,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     : Quaternion.identity;
             }
 
-            if (retentionPoints != null && retentionPoints.Length == 4)
+            if (CaptureOpenPose() && retentionPoints != null && retentionPoints.Length == 4)
             {
                 for (int index = 0; index < retentionPoints.Length; index++)
                 {
@@ -290,12 +340,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
                         continue;
                     }
 
-                    point.localPosition = _openPointPositions[index] +
-                        (retained ? Vector3.down * 0.003f : Vector3.zero);
-                    point.localRotation = retained
-                        ? _openPointRotations[index] *
-                          Quaternion.AngleAxis(90f, Vector3.up)
-                        : _openPointRotations[index];
+                    point.localPosition = PointPosition(index, retained);
+                    point.localRotation = PointRotation(index, retained);
                 }
             }
 

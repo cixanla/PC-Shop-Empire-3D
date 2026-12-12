@@ -53,6 +53,10 @@ namespace PCShopEmpire3D.Presentation.Interaction
             return Inventory.TryGetSerializedItem(ProcessorCoolerItemId, out item);
         }
 
+        internal bool ProcessorCoolerPasteConsumed =>
+            TryGetProcessorCoolerItem(out var cooler) &&
+            (cooler.StateFlags & InventorySerializedItemStateFlags.PreAppliedConsumableConsumed) != 0;
+
         public OperationResult PickupLooseProcessorCoolerToHands()
         {
             if (CustomPcBuildKit != null &&

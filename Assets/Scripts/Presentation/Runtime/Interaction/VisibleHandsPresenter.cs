@@ -15,6 +15,15 @@ namespace PCShopEmpire3D.Presentation.Interaction
         DrivingTransportCart = 7
     }
 
+    public enum SmallItemGrip
+    {
+        Default,
+        Motherboard,
+        MemoryModule,
+        M2Storage,
+        ProcessorCooler
+    }
+
     [DisallowMultipleComponent]
     public sealed class VisibleHandsPresenter : MonoBehaviour
     {
@@ -37,7 +46,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             SetState(VisibleHandsState.Empty);
         }
 
-        public void SetState(VisibleHandsState state)
+        public void SetState(VisibleHandsState state, SmallItemGrip grip = SmallItemGrip.Default)
         {
             EnsureConfigured();
             State = state;
@@ -55,10 +64,47 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     break;
                 case VisibleHandsState.CarryingSmallItem:
                 case VisibleHandsState.DropBlocked:
-                    leftOffset = new Vector3(0.07f, 0.09f, 0.28f);
-                    rightOffset = new Vector3(-0.07f, 0.09f, 0.28f);
-                    leftEuler = new Vector3(-18f, 24f, -8f);
-                    rightEuler = new Vector3(-18f, -24f, 8f);
+                    if (grip == SmallItemGrip.ProcessorCooler)
+                    {
+                        // Support the heat sink on both sides. Keep thumbs outside the fan.
+                        leftOffset = new Vector3(0.097f, 0.086f, -0.140f);
+                        rightOffset = new Vector3(-0.097f, 0.086f, -0.140f);
+                        leftEuler = new Vector3(-35f, 27f, 29f);
+                        rightEuler = new Vector3(-35f, -27f, -29f);
+                        break;
+                    }
+                    if (grip == SmallItemGrip.M2Storage)
+                    {
+                        // Bring the 80 mm card closer. Keep its label and M-key visible between the thumbs.
+                        leftOffset = new Vector3(0.109f, 0.105f, -0.149f);
+                        rightOffset = new Vector3(-0.109f, 0.105f, -0.149f);
+                        leftEuler = new Vector3(-32f, 33f, 25f);
+                        rightEuler = new Vector3(-32f, -33f, -25f);
+                        break;
+                    }
+                    if (grip == SmallItemGrip.MemoryModule)
+                    {
+                        // Support the short edges, leaving the chips and the lower notch visible.
+                        leftOffset = new Vector3(0.085f, 0.083f, -0.052f);
+                        rightOffset = new Vector3(-0.085f, 0.083f, -0.052f);
+                        leftEuler = new Vector3(-32f, 42f, 24f);
+                        rightEuler = new Vector3(-32f, -42f, -24f);
+                        break;
+                    }
+                    if (grip == SmallItemGrip.Motherboard)
+                    {
+                        // Support the board by its edges without covering the socket.
+                        leftOffset = new Vector3(0.072f, 0.04f, 0.105f);
+                        rightOffset = new Vector3(-0.072f, 0.04f, 0.105f);
+                        leftEuler = new Vector3(-20f, 14f, -62f);
+                        rightEuler = new Vector3(-20f, -14f, 62f);
+                        break;
+                    }
+
+                    leftOffset = new Vector3(-0.09f, -0.035f, 0.48f);
+                    rightOffset = new Vector3(0.09f, -0.035f, 0.48f);
+                    leftEuler = new Vector3(-19f, 16f, -55f);
+                    rightEuler = new Vector3(-19f, -16f, 55f);
                     break;
                 case VisibleHandsState.CarryingLargeItem:
                 case VisibleHandsState.LargeDropBlocked:

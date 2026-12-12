@@ -18,7 +18,7 @@ namespace PCShopEmpire3D.Retail
             StableId<ContainerIdScope> shelfContainerId,
             InventoryUnitCost unitCost,
             ShelfPrice unitPrice,
-            long sourceOfferRevision)
+            long sourceOfferRevision, string decisionHash)
         {
             BasketLineId = basketLineId;
             OfferId = offerId;
@@ -30,6 +30,7 @@ namespace PCShopEmpire3D.Retail
             UnitCost = unitCost;
             UnitPrice = unitPrice;
             SourceOfferRevision = sourceOfferRevision;
+            DecisionHash = decisionHash;
         }
 
         public StableId<RetailBasketLineIdScope> BasketLineId { get; }
@@ -49,6 +50,8 @@ namespace PCShopEmpire3D.Retail
         public InventoryUnitCost UnitCost { get; }
 
         public ShelfPrice UnitPrice { get; }
+
+        internal string DecisionHash { get; }
 
         public long SourceOfferRevision { get; }
     }

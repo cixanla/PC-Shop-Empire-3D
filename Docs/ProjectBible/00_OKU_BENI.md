@@ -1,5 +1,7 @@
 # PC Shop Empire – 3D Dönüşüm Ana Dosyası
 
+[12 Aralık 2026 tarihli geliştirme durumu ve kayıt sınırları](10_DEVAM_CHECKPOINT.md) · [Ana proje belgesi](../../PROJECT_BIBLE.md)
+
 **Belge durumu:** Onaylı araştırma/tasarım paketi 0.1 + uygulanmış Stage A ve kapalı Stage B deterministic single-ATX24 cable-routing checkpoint'i 0.26<br>
 **Tarih:** 23 Ağustos 2026
 **Çalışma biçimi:** Yaşayan belgeler; karar değiştikçe sürüm notuyla güncellenecek.

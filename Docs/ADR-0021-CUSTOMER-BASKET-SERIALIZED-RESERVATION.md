@@ -36,3 +36,10 @@ Issue #42 sonunda RAF A'daki Northstar A60 ürünü stable offer/product/shelf k
 - Universal macOS build ve Apple M4/Metal runtime: `basket-reservation=ok release=ok`
 - Repository Guard: [31867913964](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/31867913964), başarılı
 - Ayrıntı: `Docs/Evidence/CUSTOMER-BASKET-RESERVATION-CHECKPOINT-2026-08-15.md`
+
+
+## Açık sepetin kayıttan yüklenmesi
+
+12 Aralık 2026 tarihinde #162 kapsamında sepet kayıt biçiminin ilk sürümü eklendi. Kayıt aktif satırların kimliklerini, satın alma kararının sahibini, stok ve raf sürümlerini saklar. Yükleyici, aynı stok kopyasına bağlı raf tekliflerini ve sepeti kurar. Her satırın seri ürününü, ürünün raftaki yerini ve mevcut rezervasyonun sahibini ve bırakma kuralını doğrular. Bir iş emrinin yönettiği ürünü sepete alan kayıt reddedilir. Henüz açık müşteri satın alma kararlarının geçmişi, oturumun tamamı yüklenirken ayrıca eşleştirilmelidir.
+
+Birden fazla satır tek ödemede kapanabildiği için boş bir sepetin sürümü tek sayı olabilir. Kapatılan satırlar kasanın teslim ve ödeme geçmişinde izlenir. Sepet bölümü yüklenirken satış komutu çalıştırılmaz. Ödenmiş satışın fişini ve defterini diskten açma işi #162 kapsamında sürüyor.

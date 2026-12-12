@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Inventory")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Economy")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Assembly")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Actors")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PSE.Retail")]
@@ -12,10 +13,17 @@ namespace PCShopEmpire3D.Core.Primitives
 {
     internal sealed class SnapshotSectionWriter : IDisposable
     {
-        private readonly MemoryStream _stream = new MemoryStream();
+        private readonly MemoryStream _stream;
         private readonly BinaryWriter _writer;
         internal const int MaximumBytes = 4 * 1024 * 1024;
-        internal SnapshotSectionWriter() => _writer = new BinaryWriter(_stream, Encoding.ASCII, true);
+        internal SnapshotSectionWriter()
+        {
+            _stream = new MemoryStream();
+            _writer = new BinaryWriter(_stream, Encoding.ASCII, true);
+        }
+        // Hash-only sink. No section buffer or save budget, same primitive encoding.
+        internal SnapshotSectionWriter(System.Security.Cryptography.CryptoStream hash) =>
+            _writer = new BinaryWriter(hash, Encoding.ASCII, true);
         internal void Int(int value) { Budget(4); _writer.Write(value); }
         internal void Long(long value) { Budget(8); _writer.Write(value); }
         internal void Flag(bool value) => Int(value ? 1 : 0);
@@ -29,9 +37,9 @@ namespace PCShopEmpire3D.Core.Primitives
         internal byte[] Finish() => _stream.ToArray();
         private void Budget(int count)
         {
-            if (_stream.Length + count > MaximumBytes) throw new SnapshotSectionLimitException();
+            if (_stream != null && _stream.Length + count > MaximumBytes) throw new SnapshotSectionLimitException();
         }
-        public void Dispose() { _writer.Dispose(); _stream.Dispose(); }
+        public void Dispose() { _writer.Dispose(); _stream?.Dispose(); }
     }
 
     internal sealed class SnapshotSectionReader : IDisposable

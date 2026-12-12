@@ -71,7 +71,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
 
             var parts = new[]
             {
-                new SaveSection("inventory", 1, fixture.Inventory.CaptureSnapshot().Value.CopyBytes()),
+                new SaveSection("inventory", InventorySnapshot.SchemaVersion, fixture.Inventory.CaptureSnapshot().Value.CopyBytes()),
                 new SaveSection("motherboard", 1, build.CaptureMotherboardSnapshot().Value),
                 new SaveSection("assembly-history", 1, build.CaptureMotherboardHistory().Value)
             };
@@ -98,7 +98,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                 Assert.That(operations[steps](restored).IsSuccess, Is.True);
         }
 
-        private static Dictionary<string, byte[]> ReadFromSaveFile(SaveSection[] parts)
+        internal static Dictionary<string, byte[]> ReadFromSaveFile(SaveSection[] parts)
         {
             var contract = new SaveContract(1, new string('a', 64), new string('b', 64), parts.Select(p => p.Schema).ToArray());
             var slot = Guid.NewGuid();
@@ -1363,7 +1363,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
 
             var parts = new[]
             {
-                new SaveSection("inventory", 1, f.Inventory.CaptureSnapshot().Value.CopyBytes()),
+                new SaveSection("inventory", InventorySnapshot.SchemaVersion, f.Inventory.CaptureSnapshot().Value.CopyBytes()),
                 new SaveSection("motherboard", 1, build.CaptureMotherboardSnapshot().Value),
                 new SaveSection("processor", 1, build.CaptureProcessorSocketSnapshot().Value),
                 new SaveSection("assembly-history", 2, build.CaptureProcessorAssemblyHistory().Value)

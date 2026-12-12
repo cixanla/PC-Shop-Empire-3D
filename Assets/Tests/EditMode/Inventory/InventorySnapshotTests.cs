@@ -130,7 +130,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Inventory
             Assert.That(f.Inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(bytes));
         }
 
-        [TestCase(0, 2)]
+        [TestCase(0, 3)]
         [TestCase(12, 9)]
         [TestCase(16, -1)]
         [TestCase(16, int.MaxValue)]
@@ -162,11 +162,73 @@ namespace PCShopEmpire3D.Tests.EditMode.Inventory
             Assert.That(f.Inventory.SettlementOwner, Is.SameAs(oldOwner));
         }
 
+        [Test]
+        public void RetailLedgerCannotDiscardTerminalWorkOrderHistory()
+        {
+            var f = new Fixture(1);
+            var ledger = CreateLedger(f.Catalog, f.Inventory);
+            var empty = ledger.CaptureSnapshot().Value;
+            Assert.That(f.Inventory.CommitPreparedWorkOrderConsumption(f.Prepare()).IsSuccess, Is.True);
+            Assert.That(ledger.CaptureSnapshot().Error.Code, Is.EqualTo("economy.cash.custom-pc-unsupported"));
+            var stock = InventoryAuthority.RestoreSnapshot(f.Catalog, f.Inventory.CaptureSnapshot().Value).Value;
+            var offers = ShelfOfferAuthority.Create(f.Catalog, stock).Value;
+            var baskets = RetailBasketAuthority.Create(offers, stock).Value;
+            var checkout = RetailCheckoutAuthority.Create(offers, baskets, stock).Value;
+            Assert.That(CheckoutSettlementAuthority.RestoreSnapshot(checkout, empty).Error.Code,
+                Is.EqualTo("economy.cash.custom-pc-unsupported"));
+            Assert.That(CheckoutSettlementAuthority.Create(checkout).IsFailure, Is.True);
+            Assert.That(stock.SettlementOwner, Is.Null);
+        }
+
         private static CheckoutSettlementAuthority CreateLedger(ProductCatalog catalog, InventoryAuthority inventory)
         {
             var offers = ShelfOfferAuthority.Create(catalog, inventory).Value;
             var baskets = RetailBasketAuthority.Create(offers, inventory).Value;
             return CheckoutSettlementAuthority.Create(RetailCheckoutAuthority.Create(offers, baskets, inventory).Value).Value;
+        }
+
+        [Test]
+        public void PreviousInventoryIsReadOnlyAndUpgradesInPlaceWithOriginalRevision()
+        {
+            var f = new Fixture(1);
+            var bytes = f.Inventory.CaptureSnapshot().Value.CopyBytes();
+            var legacy = bytes.Take(bytes.Length - 4).ToArray(); // no checkout count in v1
+            legacy[0] = 1;
+            var slot = Guid.NewGuid();
+            var dir = Path.Combine(Path.GetTempPath(), slot.ToString("N"));
+            string build = new string('a', 64), catalog = new string('b', 64);
+            SaveContract Contract(int version, int other, SaveSectionSchema previous = null) =>
+                new SaveContract(1, build, catalog, new[] { new SaveSectionSchema("inventory", version),
+                    new SaveSectionSchema("world", other) }, previous);
+            SaveSnapshot Save(long seq, int version, int other, byte[] payload) =>
+                new SaveSnapshot(slot, Guid.NewGuid(), seq, 1, build, catalog, new[] {
+                    new SaveSection("inventory", version, payload), new SaveSection("world", other, new byte[] { 1 }) });
+            var current = Contract(InventorySnapshot.SchemaVersion, 2, new SaveSectionSchema("inventory", 1));
+            var first = Save(1, 1, 2, legacy);
+            try
+            {
+                var old = new AtomicSaveStore(dir, Contract(1, 2));
+                Assert.That(old.Write(first, default).IsSuccess, Is.True);
+                var store = new AtomicSaveStore(dir, current);
+                var read = store.Read(slot).Value;
+                Assert.That(read.Snapshot.Sections[0].Schema.Version, Is.EqualTo(1));
+                var stock = InventoryAuthority.RestoreSnapshot(f.Catalog,
+                    new InventorySnapshot(read.Snapshot.Sections[0].CopyPayload())).Value;
+                Assert.That(SaveSnapshotCodec.Encode(read.Snapshot, current).Error, Is.EqualTo(SaveFailures.SectionMismatch));
+                var next = Save(2, 2, 2, stock.CaptureSnapshot().Value.CopyBytes());
+                Assert.That(store.Write(next, read.Revision).IsSuccess, Is.True);
+                Assert.That(store.Write(next, read.Revision).Error, Is.EqualTo(SaveFailures.Conflict));
+                var upgraded = new AtomicSaveStore(dir, Contract(2, 2)).Read(slot).Value;
+                Assert.That(upgraded.Revision.Sequence, Is.EqualTo(2));
+                Assert.That(upgraded.Snapshot.Sections[0].CopyPayload(), Is.EqualTo(bytes));
+                foreach (var bad in new[] { Save(1, 3, 2, bytes), Save(1, 2, 1, bytes) })
+                {
+                    var sender = Contract(bad.Sections[0].Schema.Version, bad.Sections[1].Schema.Version);
+                    var wire = SaveSnapshotCodec.Encode(bad, sender).Value;
+                    Assert.That(SaveSnapshotCodec.Decode(wire, current).Error, Is.EqualTo(SaveFailures.SectionMismatch));
+                }
+            }
+            finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         }
 
         [Test]
@@ -255,8 +317,8 @@ namespace PCShopEmpire3D.Tests.EditMode.Inventory
         {
             var f = new Fixture(1); f.Inventory.CommitPreparedWorkOrderConsumption(f.Prepare());
             byte[] bytes = f.Inventory.CaptureSnapshot().Value.CopyBytes();
-            // The final consumed line ends with the frozen reservation's release-policy int32.
-            bytes[bytes.Length - 4] = policy;
+            // The frozen release policy precedes the empty v2 checkout receipt count.
+            bytes[bytes.Length - 8] = policy;
             Assert.That(InventoryAuthority.RestoreSnapshot(f.Catalog, new InventorySnapshot(bytes)).Error,
                 Is.EqualTo(InventorySnapshotFailures.Invalid));
         }
