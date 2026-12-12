@@ -7,10 +7,17 @@
 Oyuncunun önünde bir parça kutusu var. Gelen ürün farklı bir kolide, başlangıç noktasının sağ arkasında. Üst soldaki ok, yer düzlemindeki hedefin kameraya göre açısını gösterir. Metre değeri kuş uçuşu yatay uzaklıktır. Engel çevresinde yol hesaplamaz. Alttaki eylem yalnız oyuncunun o anda baktığı nesneye aittir.
 
 1. WASD ve fare ile mal kabul alanına git. Northstar A60 kolisine bak. E ile teslim al, E ile aç, E ile ekran kartını al.
-2. A rafına bak. Sol tıkla yerleştirmeyi önizle. Geçerli konumu G ile onayla. Raftaki karta bakıp E ile fiyat yayınla.
+2. A rafındaki mavi tablaya yaklaş ve yüzünü rafa dön. Sol tıkla önizlemeyi aç. R ile kutuyu 90° döndürebilirsin. “Yer hazır” yazısını gördüğünde G ile onayla. Engellenirse rafın önüne geçip boş bir bölüme dön. Sol tıkla önizlemeyi iptal edebilirsin. Raftaki karta bakıp E ile fiyatı yayınla.
 3. Müşteri rafa gelince E ile ihtiyacını sor. İlk raf satışı için tekrar karta bak ve G ile satın almayı onayla. Müşteriyle görüşmeye devam etmek özel PC talebine götürebilir.
 4. Müşteri kasaya geldiğinde sol tık ile satışı başlat. Kasaya bakarken tekrar sol tıkla ödemeyi al.
 5. Müşteri çıktıktan sonra Esc ile duraklat. On montaj parçası ilk konumlarındaysa **Garajı kaydet** veya F5 ile kaydet. Tekrar açılışta yükleme otomatik.
+
+## Mal kabul ve raf
+
+- Mal kabul panosunda A60 kolisinin durumu yazar. Ayrıntılı kasa ve stok bilgileri kayıt ve satış ekranlarında kalır.
+- Ürün eldeyken kamera tutamağını izler. Ürünü bıraktığında önceki fizik ayarları geri gelir. Rafta sabit duran ürün için rafın fizik kuralları geçerlidir.
+- A rafı tek kutu derinliğinde. Önizleme tablaya denk gelirse kutu derinlikte ortalanır, raf boyunca en yakın uygun ızgara noktasına hizalanır. Dolu alanlar ve yetersiz destek yerleştirmeyi engeller. Satılacak kart için zemine veya başka bir kutuya yeşil onay verilmez.
+- Raf panosu tezgâhın arkasındadır. Müşteri ürünü seçtiğinde raftaki sepet durumu değişir. Kasa işlemini bitirene kadar aynı ürünü tekrar alamazsın.
 
 ## Görünürlük ve kayıt
 

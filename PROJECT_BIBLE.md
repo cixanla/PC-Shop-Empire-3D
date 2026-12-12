@@ -15,6 +15,8 @@ RAM yuvası ve mandallar diskten yüklenebiliyor. Garaj siparişi yerleştirmede
 
 Sıradaki iş, yatay mesafe ve kameraya göre yön fiziksel satış boyunca güncellenir. Satış sonunda fişteki tahsilat ve kalan seri parça sayısı görünür. Ürün maliyeti ile brüt sonuç duraklatma menüsündedir. [Garaj yönlendirmesi](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md).
 
+[İlk satış rotası](Docs/Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) ile `b620806` sürümünde mal kabul, sabit elde taşıma, dar rafa yerleştirme, müşteri kararı, tahsilat ve yeniden açılış tek rotada doğrulandı. Fiziksel insan ve Windows kabulü açık.
+
 ## Issue #159 — İşlemci yuvasının kaydı
 
 Kasa artık oturtulmuş, mandalla sabitlenmiş ve sökülmüş işlemciyi gerçek kayıt dosyasından aynı seri parçayla yükleyebiliyor. Yüklenen soket, iş fişinin stok hareketleri ve anakartın işlem geçmişiyle birlikte doğrulanıyor. [İşlemci kaydı ve doğrulama](Docs/ADR-0084-PROCESSOR-SOCKET-RESTORE.md).

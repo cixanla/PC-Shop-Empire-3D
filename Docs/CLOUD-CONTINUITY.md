@@ -135,3 +135,6 @@ Mac ana görevi iki yamayı birlikte aldı. Hedefli 40 Unity testi ve 595 taşı
 ## İlk satıştan sonra devam
 
 `bdbfe77` için şifreli paketten 1.466 dosya ve 53 Git referansı geri okundu. [Kaynak yedeği](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/releases/tag/source-20261212T033621Z-015353aab2). Ubuntu, Windows ve Mac üzerinde aynı 202 kaynak dosyasıyla 616 test geçti. [Kayıt ve uygulama kanıtı](Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md).
+
+
+`b620806` için 1.472 kaynak dosyası ve 53 Git referansı şifreli yedekten doğrulandı. [İlk satış rotası](Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) Mac girişlerinin, GitHub kontrollerinin ve yedek sürümünün kanıtını içerir.

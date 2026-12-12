@@ -8,6 +8,8 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 - Özel PC teslim noktası, oyuncunun elinde paket yokken kolinin E tuşunu tüketmiyor. [Oyun ve kayıt testleri](Docs/Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md).
 
+- Yürürken ürünün kameraya kayması, dar rafın kenarına denk gelen kartın yerleştirilememesi ve mal kabul metninin panodan taşması düzeltildi. Raf panosu ürünün arkasında. [İlk satış rotası](Docs/Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md).
+
 ### Added
 
 - [Garaj yönlendirmesi](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md) sıradaki işi ve hedefin yönünü gösterir. Duvardan ve kutuların arkasından görünen istasyon yazıları sınırlandı. Duraklatma menüsünde kayıt engeli, ürün maliyeti ve brüt sonuç okunabiliyor.
