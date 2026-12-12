@@ -4,6 +4,11 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ## Unreleased
 
+### Soğutucuyu elde inceleme
+
+- T-90 artık iki elin arasında duruyor. Metal çerçeve, eğimli kanatlar ve turuncu göbek karanlıkta da seçiliyor.
+- Sökülen soğutucu için **YENİ MACUN GEREKLİ** uyarısı çıkıyor. [Kırmızı önizleme ve 20 adımlı rehber](Docs/Evidence/GARAGE-T90-GRIP-2026-12-12.md) Mac prototipinde doğrulandı.
+
 ### T-90 işlemci soğutucusuyla oyuna dönme
 
 - Soğutucu 0° veya 180° yönünde gevşek ya da sabit kaydedilebilir. Dört vida artık tek noktada üst üste binmiyor. Soğutucuyu söksen de kullanılmış termal macun bilgisi kalıyor. [Kayıt ve Mac denemeleri](Docs/Evidence/GARAGE-COOLER-RESUME-2026-12-12.md).

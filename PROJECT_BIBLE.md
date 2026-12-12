@@ -9,6 +9,8 @@ Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağım
 
 ## Garaj kaydı ve montaja devam
 
+[T-90 tutuşu ve macun uyarısı](Docs/Evidence/GARAGE-T90-GRIP-2026-12-12.md) · `1ccf04f`. #162 kapsamında soğutucu iki el arasında tutuluyor. Kullanılmış macunla montaj kırmızı önizleme veriyor. 1.277 Unity testi ve 13 otomatik Mac oturumu geçti. Fiziksel oynanış, Windows, Steam ve USB kontrolleri bekliyor.
+
 [T-90 ve dört vida](Docs/Evidence/GARAGE-COOLER-RESUME-2026-12-12.md) · `dc5b153`. Satıştan sonra gevşek veya sabit soğutucu, yönü ve tek kullanımlık macunuyla yükleniyor. İlk beş garaj biçimi açılabiliyor. Ekran kartı montajına geçmeden önce kaydet. Sökülmüş soğutucuya yeni macun uygulama açık. [Kayıt kararı](Docs/ADR-0089-GARAGE-COOLER-RESTORE.md).
 
 [Northstar N4 ve satıştan montaja dönüş](Docs/Evidence/GARAGE-N4-GRIP-2026-12-12.md) · `3d52b90`. SSD iki elin arasında tutulur. Üzerine doğrudan bakıldığında yan parçalar seçimi devralmaz. Aynı garaj kaydıyla 11 otomatik açılışta ödeme ve envanter denetlendi. Tam Mac taramasında 1.066 EditMode ve 204 PlayMode geçti. İnsan ve Windows oyuncu kabulü açık.

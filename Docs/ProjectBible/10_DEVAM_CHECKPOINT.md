@@ -4,6 +4,10 @@
 
 Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-purchases` dalıdır. Bu dal `codex/issue159-processor-save` tabanına bağlıdır. [Steam 1.0 hedefi](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) geçerlidir.
 
+## T-90 tutuşu ve macun · 1ccf04f
+
+[Mac sonuçları](../Evidence/GARAGE-T90-GRIP-2026-12-12.md) ve [oyuncu rehberi](../ADR-0087-GARAGE-PLAYER-GUIDE.md). `../Builds/Local/Garage-1ccf04f-T90Grip` içinde uygulama ve çevrimdışı 20 adım yer alıyor. Önceki uzaktan tutuş ve tüketilmiş macunda yeşil önizleme düzeltildi. Yeni macun ve ekran kartını kaydetme açık. Kayıt biçimi v6 olarak kaldı.
+
 ## T-90 soğutucu kaydı ve dört vida · dc5b153
 
 [Sonuçlar](../Evidence/GARAGE-COOLER-RESUME-2026-12-12.md) ve [ADR-0089](../ADR-0089-GARAGE-COOLER-RESTORE.md). Mac prototipi ve 18 adımlı rehber `../Builds/Local/Garage-dc5b153-T90` dizininde. Soğutucu yönü, sabitleme durumu ve kullanılmış macun korunuyor. Oyun penceresindeki son iki kaydın tahsilat ve stok bilgileri aynı. Eski kayıtların beş sürümüyle geçiş doğrulandı. T-90 elde uzak görünüyor. Yeni macun, ekran kartı montajının kaydı, fiziksel oyuncu ve Windows denemeleri açık.

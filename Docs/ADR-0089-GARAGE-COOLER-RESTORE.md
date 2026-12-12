@@ -14,6 +14,12 @@ Soğutucu bölümü, seri numarası ve ürünle birlikte anakart ve işlemciyi b
 
 Sahne dosyasından oluşturulan bileşenler, düzenleyicideki kurulum metodunu yeniden çağırmaz. İlk eşitlemeden önce dört vidanın ayrı konumu ve dönüşü saklanır. Sıkılı görünüm her vidanın kendi başlangıcına göre 3 mm hareket ve 90° dönüş kullanır. Kayıt öncesinde gerçek parça, bağlantılar, temas alanı, yön ve vida konumları denetlenir. Yükleme başarısız olursa sahne ilk duruma döner.
 
+## Elde tutuş ve macun uyarısı
+
+T-90 eldeyken gövdesini iki el destekler. Yedi kanat aynı modeli paylaşır. Sahneyi değiştirmeden modelleri yeniden üretmek için düzenleyicide `PC Shop Empire/Prototype/Rebuild Northstar T-90 fan` komutunu kullan. Kaydedilecek dosyalarda Unity'nin eklediği satır sonu boşluklarını denetle.
+
+Tüketim bilgisinin kaynağı envanterdeki seri parçadır. Kayıt şeması değişmedi. Geçerli hedef ve boşluk denetiminden sonra macun kullanılmışsa önizleme kırmızıdır. Montaj onayı aynı hata koduyla reddedilir. Sol tıkla çıkılınca eldeki uyarı ve güvenli bırakma seçeneği görünür. [Denemeler](Evidence/GARAGE-T90-GRIP-2026-12-12.md).
+
 ## Sınır
 
 Yeni macun uygulama, serbest bırakılmış parça konumları, ekran kartı montaj geçmişi ve özel PC siparişi bu yuvanın dışında kalır. Desteklenmeyen montaj geçmişi, parça sonradan sökülse bile kaydın üzerine yazamaz.

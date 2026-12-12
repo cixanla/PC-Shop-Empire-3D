@@ -2,6 +2,8 @@
 
 Bu belge, projeyi hiç bilmeyen bir geliştiricinin mevcut sağlam checkpoint'ten güvenle devam etmesi içindir.
 
+[Soğutucu tutuşu ve macun uyarısı](Evidence/GARAGE-T90-GRIP-2026-12-12.md) · `1ccf04f`. Mac paketi `../Builds/Local/Garage-1ccf04f-T90Grip` dizininde. `--resume-cooler` ile son kayıttan dönüşte sabit fanı gevşetip sök, eski macunla oturtmayı dene ve hizalamadan çık. Yeni rehberde 20 adım var. Yeni macun uygulama ve sonraki parça için kayıt desteği bekliyor.
+
 [Garajda soğutucuyla devam](Evidence/GARAGE-COOLER-RESUME-2026-12-12.md) · `dc5b153` · [ADR-0089](ADR-0089-GARAGE-COOLER-RESTORE.md). Mac’te `python3 -B Tools/check-garage-sale-macos.py --resume-cooler` ilk satıştan başlayarak 11 kayıt ve 13 oturumla ilerler. Geçici bir yuva kullanır. V6, montaj geçmişi v5 ile beş parçayı saklar. T-90 söküldüğünde stoktaki tüketim işareti kalmalıdır.
 
 Issue #155 ile gerçek dosyadan iş fişine bağlı montaj kiti geri getiriliyor. Elde, kitte ve montaja teslim aşamaları ile tahsilattan sonraki tezgâh kullanımı sınandı. [Montaj kiti kaydı](ADR-0082-CUSTOM-PC-BUILD-KIT-SNAPSHOT.md). Mac’in henüz Git’e göndermediği oyun kodunu sınayan bulut hattı ve sonucun dönüşü de kesinti tatbikatında doğrulandı. [Bulutta devam](CLOUD-CONTINUITY.md).

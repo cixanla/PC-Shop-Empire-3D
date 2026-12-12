@@ -158,3 +158,7 @@ Mac ana görevi iki yamayı birlikte aldı. Hedefli 40 Unity testi ve 595 taşı
 [Northstar N4 ve soğutucu geçmişi](Evidence/GARAGE-N4-GRIP-2026-12-12.md) `3d52b90` sürümünde 620 taşınabilir testle doğrulandı. [Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48976559353) ile Mac aynı 203 kaynak dosyasını kullandı. Şifreli yedek 1498 kaynak dosyası ve 53 Git referansı içeriyor. Tam Unity ve yerel uygulama sonuçları Mac üzerinde alındı.
 
 [T-90 soğutucu kaydı](Evidence/GARAGE-COOLER-RESUME-2026-12-12.md) `dc5b153` sürümünde 621 taşınabilir test ve 204 ortak dosya ile doğrulandı. [Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48982474217) sonuçları Mac ile karşılaştırıldı. Özel şifreli yedek `source-20261212T135650Z-f7e44ee9d2` üzerinden 1.501 dosya ve 53 Git referansı doğrulandı. Fiziksel Windows oyun denemesi açık.
+
+## T-90 tutuşu ve macun uyarısı · 1ccf04f
+
+[Mac kanıtı](Evidence/GARAGE-T90-GRIP-2026-12-12.md) ve [Windows ile Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48996305169) üzerinde 621 taşınabilir test geçti. 204 ortak kaynak özeti aynıydı. Teknik sürümde şifreli yedekten 1517 dosya ve 53 Git referansı doğrulandı. Gerçek Windows oyun testi ve USB aktarımı bekliyor.

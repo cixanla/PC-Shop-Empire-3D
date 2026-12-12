@@ -53,9 +53,9 @@ Vida gevşek veya sıkılıyken Esc ve F5 ile kaydedebilirsin. Kayıt onayında 
 
 ## İşlemci soğutucusu
 
-İşlemci mandalını kapat. Tezgâhın ön kenarındaki siyah Northstar T-90 fanını E ile al. İşlemciye bakarken sol tıkla hizala. R ile 0° ve 180° arasında seçim yap. Dört nokta hizalandığında G ile oturt. Sol tıkla dört vidayı çapraz sık. Gevşek veya sabit hâlde Esc ve F5 ile kaydedebilirsin.
+İşlemci mandalını kapat. Tezgâhın ön kenarında, göbeğinde turuncu halka olan Northstar T-90 fanını E ile al. Ekranın altında **MACUN HAZIR** yazısını kontrol et. İşlemciye bakarken sol tıkla hizala. R ile 0° ve 180° arasında seçim yap. Dört nokta hizalandığında G ile oturt. Sol tıkla dört vidayı çapraz sık. Gevşek veya sabit hâlde Esc ve F5 ile kaydedebilirsin.
 
-Sabit soğutucuyu çıkarmak için önce sol tıkla gevşetip E ile al. **Termal macun tek kullanımlık.** İlk kez oturttuğunda tüketilir. Soğutucuyu söksen de yeniden yükleme macunu yenilemez. Bu prototipte yeni macun süremiyorsun.
+Sabit soğutucuyu çıkarmak için önce sol tıkla gevşetip E ile al. **Termal macun tek kullanımlık.** İlk kez oturttuğunda tüketilir. Soğutucuyu söksen de yeniden yükleme macunu yenilemez. **YENİ MACUN GEREKLİ** uyarısı çıktığında önizleme kırmızı kalır ve G ile tekrar takamazsın. Sol tıkla hizalamadan çık, ardından G ile parçayı bırak. Bu prototipte yeni macun süremiyorsun. Denemeden önce soğutucu takılıyken kaydet.
 
 Ekran kartı ve sonraki montaj adımları, özel sipariş ve serbest bırakılan parçaların konumları henüz kaydedilmez. Önceki sürümden bir kaydı açtığında yeni biçime geçiş için açıkça kaydetmen gerekir. Oyun önceki dosyayı yedek olarak saklar.
 
