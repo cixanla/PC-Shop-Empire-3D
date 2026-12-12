@@ -4,7 +4,7 @@
 
 [Tam Steam 1.0 hedefi](GOAL-OBJECTIVE.md), kullanıcının 11 Aralık 2026'da güncellediği Goal dosyasının tam kopyasıdır. Bu kopya bulut ortamında yerel attachment yoluna erişim gerektirmeden okunabilir. Yeni kullanıcı kararı veya Goal değişirse ana görev bu kopyayı da günceller. Eski Issue numarası veya kısa checkpoint, ürün hedefinin yerine geçmez.
 
-Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; mevcut geliştirme dalı `codex/issue157-motherboard-save` (önceki montaj kiti dalı PR #156). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
+Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixanla/PC-Shop-Empire-3D`; işlemci yüklemesinin geliştirme dalı `codex/issue159-processor-save` (PR #160). `main`, mevcut geliştirme dalının tamamını içermez. Bulut görevi işe başlarken uzak dalın SHA'sını doğrulamalı; yalnız varsayılan dalı indirip güncel oyun sanmamalıdır.
 
 ## Şu anda kurulmuş olan
 
@@ -110,3 +110,13 @@ Aynı ürün koduna sahip iki anakartı ayırt eden ayrı bir regresyon Codex Cl
 
 
 İşçi, tek bir uzun kesinti sırasında aynı taban sürümde kalan kayıt testlerini birlikte üretecek şekilde güncellendi. Her yeni testin gerçekten çalıştığını isim ve sonuç üzerinden kontrol ediyor. İki farklı kayıt bölümünün sürümünü bozan iki yeni regresyon 569/569 testten geçti. Aynı çalıştırmada Codex Cloud'un seri numarası değiştirme yaması ayrıca 568/568 geçti. İki yama Mac'e ayrı ayrı indirildi ve doğrulandı. [Çoklu regresyon ve geri okuma](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48904644125).
+
+
+## İşlemci yüklemesi ve bulutta RAM geliştirmesi
+
+`0a64e18` sürümünde 194 kaynak dosyasının SHA-256 değeri Mac, Windows ve Linux test çıktılarında eşleşti. Her ortamda 580 taşınabilir test geçti. Mac hizmeti 1.436 dosya ve 52 Git dalı/etiketi içeren özel kaynak paketini geri okuyarak doğruladı. [Teknik sürümün testleri](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48909097126).
+
+Aynı sürümü temel alan Codex Cloud görevi RAM seri numarası, yuva ve mandal durumu için bir kayıt bölümü ve iki test yazdı. Kesinti tatbikatında ayrı sunucu, tabanı 580 testle, yamalı sürümü 582 testle doğruladı. Mac hizmetinin aldığı 9.237 baytın tamamı ilk yamayla eşleşti. SHA-256 değeri `345b3d2cec54f77a6125865374048af8096535d03835027d2f9035e9e55e2a6f`. RAM geçmişinin yüklenmesi ve oyun içine alınması [#161](https://github.com/cixanla/PC-Shop-Empire-3D/issues/161) altında izleniyor. [Tatbikat ve sonuç paketleri](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48909723478).
+
+
+Mac hizmeti bulutun yalnızca yayımlanmış kaynağı sınadığı koşularda da sonuçları alır. Özel gelen kutusuna kaynak imzası ve her testin sonucu birlikte kaydedilir. İlk geri okumada `0a64e18` sürümünün 580 ayrı test sonucu doğrulandı. Yanlış Git sürümü, eksik test sayısı, başarısız test ve boş sonuç dosyasıyla yapılan dört deneme reddedildi.
