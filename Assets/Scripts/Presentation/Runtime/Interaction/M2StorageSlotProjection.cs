@@ -186,15 +186,26 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     _openScrewLocalRotation = captiveScrewPivot.localRotation;
                     _hasOpenScrewPose = true;
                 }
-                bool secured = storageState == StorageSlotState.StorageDeviceSecured;
-                captiveScrewPivot.localPosition = _openScrewLocalPosition +
-                    (secured ? Vector3.down * 0.004f : Vector3.zero);
-                captiveScrewPivot.localRotation = secured
-                    ? _openScrewLocalRotation * Quaternion.AngleAxis(120f, Vector3.up)
-                    : _openScrewLocalRotation;
+                var pose = ScrewPose(storageState);
+                captiveScrewPivot.SetLocalPositionAndRotation(pose.position, pose.rotation);
             }
 
             ResetFeedback();
+        }
+
+        private Pose ScrewPose(StorageSlotState state) => state == StorageSlotState.StorageDeviceSecured
+            ? new Pose(_openScrewLocalPosition + Vector3.down * 0.004f,
+                _openScrewLocalRotation * Quaternion.AngleAxis(120f, Vector3.up))
+            : new Pose(_openScrewLocalPosition, _openScrewLocalRotation);
+
+        internal bool MatchesPhysicalState(AssemblySeatState board, StorageSlotState storage)
+        {
+            if (!IsConfigured || !_hasOpenScrewPose || !MatchesLogicalAuthorityState(board, storage) ||
+                !captiveScrewPivot.gameObject.activeInHierarchy || !focusCollider.gameObject.activeInHierarchy ||
+                focusCollider.enabled != (storage != StorageSlotState.Unsupported && board != AssemblySeatState.Empty))
+                return false;
+            var pose = ScrewPose(storage);
+            return captiveScrewPivot.localPosition == pose.position && captiveScrewPivot.localRotation == pose.rotation;
         }
 
         public bool MatchesLogicalAuthorityState(

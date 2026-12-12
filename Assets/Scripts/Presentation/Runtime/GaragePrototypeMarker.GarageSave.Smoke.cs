@@ -147,18 +147,63 @@ namespace PCShopEmpire3D.Presentation
                     !stockFlow.CanSave || session.ValidateInvariants().IsFailure) yield break;
 
                 string pickup = "pending";
-                if (resume)
+                if (resume && HasCommandLineArgument("-pse-garage-advance-storage"))
+                {
+                    // Run only on a temporary slot. One launch inserts the SSD, the next
+                    // turns its captive screw. Each write must survive a cold restart.
+                    stage = "storage-prerequisites";
+                    if (!dimmBinding.IsRetained || !processorBinding.IsRetained) yield break;
+                    if (!storageBinding.IsSeated)
+                    {
+                        stage = "storage-pickup";
+                        MovePlayerToPhysicalItem(storageBinding.PhysicalItem, -Vector3.forward, 1.25f);
+                        yield return Press(Key.E);
+                        if (!storageBinding.IsAuthorityInHands || stockFlow.CanSave) yield break;
+                        stage = "storage-align";
+                        MovePlayerToM2StorageSlot();
+                        yield return Click();
+                        if (!playerCarry.IsM2StorageSeatMode) yield break;
+                        stage = "storage-seat";
+                        yield return Press(Key.G);
+                        if (!storageBinding.IsSeated || storageBinding.IsSecured) yield break;
+                        pickup = "storage-seated";
+                    }
+                    else
+                    {
+                        stage = "storage-screw";
+                        bool tight = storageBinding.IsSecured;
+                        MovePlayerToM2StorageSlot();
+                        yield return Click();
+                        if (!storageBinding.IsSeated || storageBinding.IsSecured == tight) yield break;
+                        pickup = tight ? "storage-loosened" : "storage-secured";
+                    }
+                    stage = "storage-save";
+                    if (!stockFlow.CanSave || session.ValidateInvariants().IsFailure ||
+                        session.CheckoutSettlements.TransactionCount != 1 ||
+                        session.Inventory.SerializedItemCount != 10) yield break;
+                    playerMotor.enabled = true;
+                    yield return Press(Key.Escape);
+                    if (!playerMotor.IsPaused) yield break;
+                    yield return Press(Key.F5);
+                    if (stockFlow.SaveMessage == null || !stockFlow.SaveMessage.StartsWith("Kaydedildi"))
+                        yield break;
+                }
+                else if (resume)
                 {
                     stage = "remaining-stock";
                     bool mounted = motherboardBinding.IsSeated;
                     bool memoryInstalled = dimmBinding.IsSeated;
-                    var loosePart = memoryInstalled ? storageBinding.PhysicalItem :
+                    bool storageInstalled = storageBinding.IsSeated;
+                    var loosePart = storageInstalled ? processorCoolerBinding.PhysicalItem :
+                        memoryInstalled ? storageBinding.PhysicalItem :
                         mounted ? dimmBinding.PhysicalItem : motherboardBinding.PhysicalItem;
-                    pickup = memoryInstalled ? "storage" : mounted ? "memory" : "motherboard";
+                    pickup = storageInstalled ? "processor-cooler" :
+                        memoryInstalled ? "storage" : mounted ? "memory" : "motherboard";
                     MovePlayerToPhysicalItem(loosePart, -Vector3.forward, 1.25f);
                     yield return Press(Key.E);
                     if (playerCarry.HeldItem != loosePart ||
-                        !(memoryInstalled ? storageBinding.IsAuthorityInHands :
+                        !(storageInstalled ? processorCoolerBinding.IsAuthorityInHands :
+                            memoryInstalled ? storageBinding.IsAuthorityInHands :
                             mounted ? dimmBinding.IsAuthorityInHands : motherboardBinding.IsAuthorityInHands) ||
                         stockFlow.CanSave || session.ValidateInvariants().IsFailure) yield break;
                 }

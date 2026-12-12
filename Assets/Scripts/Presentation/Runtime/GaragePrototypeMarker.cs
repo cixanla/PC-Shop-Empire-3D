@@ -721,6 +721,9 @@ namespace PCShopEmpire3D.Presentation
             var initialMemory = assemblySession?.AssemblyBuild?.MemorySlotState ?? MemorySlotState.EmptyOpen;
             bool resumedMemory = resumedBoard && (initialMemory == MemorySlotState.MemoryModuleSeatedOpen ||
                                                   initialMemory == MemorySlotState.MemoryModuleRetained);
+            var initialStorage = assemblySession?.AssemblyBuild?.StorageSlotState ?? StorageSlotState.EmptyOpen;
+            bool resumedStorage = resumedBoard && (initialStorage == StorageSlotState.StorageDeviceSeatedUnsecured ||
+                                                   initialStorage == StorageSlotState.StorageDeviceSecured);
             if (resumedBoard) playerCarry?.SyncAssemblyProjections();
             bool hasMotherboardSeat = motherboardSeat != null &&
                                       motherboardSeat.IsConfigured;
@@ -872,8 +875,9 @@ namespace PCShopEmpire3D.Presentation
                                       storageItem.Id == assemblySession.StorageItemId &&
                                       storageItem.ProductId ==
                                           assemblySession.StorageProductId &&
-                                      storageItem.ContainerId ==
-                                          assemblySession.WorldFloorContainerId &&
+                                      storageItem.ContainerId == (resumedStorage
+                                          ? assemblySession.StorageSlotContainerId
+                                          : assemblySession.WorldFloorContainerId) &&
                                       CountCanonicalStorageProjections(
                                           assemblySession.StorageItemId.Value) == 1 &&
                                       storageBinding.ValidateProjectionInvariant().IsSuccess;
@@ -887,8 +891,8 @@ namespace PCShopEmpire3D.Presentation
                                       storageDevice.CarryProfile ==
                                           PhysicalCarryProfile.PcComponent &&
                                       assemblySession.AssemblyBuild.HasStorageSlot &&
-                                      assemblySession.AssemblyBuild.StorageSlotState ==
-                                          StorageSlotState.EmptyOpen;
+                                      (resumedStorage || initialStorage == StorageSlotState.EmptyOpen) &&
+                                      storageSlot.MatchesPhysicalState(initialBoard, initialStorage);
             bool hasProcessorCoolerSlot = assemblySession != null &&
                                           processorCoolerSlot != null &&
                                           processorCoolerSlot.IsConfigured &&
@@ -1317,6 +1321,7 @@ namespace PCShopEmpire3D.Presentation
                 $"dimm-slot={(hasDimmSlot ? "ready" : "missing")} " +
                 $"dimm-dual-latch={(hasMemoryAssembly ? "ready" : "missing")} " +
                 $"dimm-identity={(hasMemoryIdentity ? "stable" : "missing")} " +
+                $"storage-state={initialStorage} " +
                 $"m2-slot={(hasStorageSlot ? "ready" : "missing")} " +
                 $"m2-captive-screw={(hasStorageAssembly ? "ready" : "missing")} " +
                 $"m2-identity={(hasStorageIdentity ? "stable" : "missing")} " +

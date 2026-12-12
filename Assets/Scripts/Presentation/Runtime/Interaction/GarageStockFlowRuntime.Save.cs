@@ -17,6 +17,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
         private MotherboardAssemblyItemBinding _board;
         private ProcessorAssemblyItemBinding _processor;
         private DimmAssemblyItemBinding _memory;
+        private M2StorageAssemblyItemBinding _storage;
+        private Collider _storageCollider;
         internal bool MemoryLatchesMoving => _memory != null && _memory.Slot != null && _memory.Slot.IsLatchAnimating;
         private static string _freshFromHash;
 
@@ -65,6 +67,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
             _board = null;
             _processor = null;
             _memory = null;
+            _storage = null;
+            _storageCollider = null;
             ResumedPaidGarage = false;
             _saveAvailable = false;
             SaveMessage = null;
@@ -127,7 +131,13 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 MemorySlotState.MemoryModuleRetained => " RAM mandalları kapalı.",
                 _ => string.Empty
             };
-            return prefix + " " + detail + latch + memory;
+            string storage = Session.AssemblyBuild.StorageSlotState switch
+            {
+                StorageSlotState.StorageDeviceSeatedUnsecured => " M.2 vidası gevşek.",
+                StorageSlotState.StorageDeviceSecured => " M.2 vidası sıkılı.",
+                _ => string.Empty
+            };
+            return prefix + " " + detail + latch + memory + storage;
         }
 
         // Retain every authored pose, including the board's loose pose when reopening a mount.
@@ -137,11 +147,13 @@ namespace PCShopEmpire3D.Presentation.Interaction
             _board = null;
             _processor = null;
             _memory = null;
+            _storage = null;
+            _storageCollider = null;
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var item in session.Inventory.GetSerializedItems())
                 if (item.ContainerId == session.WorldFloorContainerId ||
                     item.Id == session.MotherboardItemId || item.Id == session.ProcessorItemId ||
-                    item.Id == session.MemoryItemId)
+                    item.Id == session.MemoryItemId || item.Id == session.StorageItemId)
                     ids.Add(item.Id.Value);
             foreach (var projection in FindObjectsByType<PhysicalItemProjection>(
                          FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -176,11 +188,17 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     if (_memory == null || _memory.PhysicalItem != projection || !MatchesMemorySlot(session))
                         return false;
                 }
+                else if (id == session.StorageItemId.Value)
+                {
+                    _storage = projection.GetComponent<M2StorageAssemblyItemBinding>();
+                    _storageCollider = projection.GetComponent<Collider>();
+                    if (_storage == null || _storage.PhysicalItem != projection) return false;
+                }
             }
             foreach (var part in _startingParts.Values)
                 if (!ids.Remove(part.Id)) return false;
             return _board != null && _processor != null && _memory != null && ids.Count == 0 &&
-                HasMemoryMount();
+                HasMemoryMount() && MatchesStorageMount(session);
         }
 
         // Stable IDs identify the logical slot. Its physical anchors must belong to this board too.
@@ -204,6 +222,21 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 slot.ChannelIdValue == session.MemoryChannelId.Value && slot.BankIdValue == session.MemoryBankId.Value;
         }
 
+        private bool MatchesStorageMount(GarageStockFlowSession session)
+        {
+            if (_storage == null || _storage.Runtime != this || _storage.PhysicalItem == null ||
+                _storage.InventoryItemIdValue != session.StorageItemId.Value ||
+                _storageCollider == null || !_storageCollider.enabled || _storageCollider.isTrigger ||
+                _storageCollider.gameObject != _storage.PhysicalItem.gameObject) return false;
+            var slot = _storage.Slot;
+            return slot != null && slot.IsConfigured && slot.SlotIdValue == session.StorageSlotId.Value &&
+                slot.StandoffIdValue == session.StorageStandoffId.Value &&
+                slot.CaptiveScrewIdValue == session.StorageCaptiveScrewId.Value &&
+                slot.AssemblyRoot == _board.PhysicalItem.transform && slot.transform.parent == slot.AssemblyRoot &&
+                slot.SeatedAnchor.parent == slot.transform && slot.FocusCollider.transform.parent == slot.transform &&
+                slot.CaptiveScrewPivot.parent == slot.transform && slot.SeatedAnchor != slot.CaptiveScrewPivot;
+        }
+
         private bool HasSupportedLayout()
         {
             if (itemBinding == null || itemBinding.Projection == null ||
@@ -215,10 +248,12 @@ namespace PCShopEmpire3D.Presentation.Interaction
             var state = Session.AssemblyBuild.MotherboardSeatState;
             var socket = Session.AssemblyBuild.ProcessorSocketState;
             var memory = Session.AssemblyBuild.MemorySlotState;
+            var storage = Session.AssemblyBuild.StorageSlotState;
             if (!_board.Fastener.MatchesAuthorityState(state) ||
                 !_processor.Socket.MatchesAuthorityState(state, socket) ||
                 !MatchesMemorySlot(Session) || !HasMemoryMount() ||
-                !_memory.Slot.MatchesAuthorityState(state, memory)) return false;
+                !_memory.Slot.MatchesAuthorityState(state, memory) || !MatchesStorageMount(Session) ||
+                !_storage.Slot.MatchesPhysicalState(state, storage)) return false;
             foreach (var pair in _startingParts)
             {
                 var item = pair.Key;
@@ -228,9 +263,10 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 bool mounted = item == _board.PhysicalItem && state != AssemblySeatState.Empty;
                 bool seated = item == _processor.PhysicalItem && socket != ProcessorSocketState.EmptyOpen;
                 bool installed = item == _memory.PhysicalItem && memory != MemorySlotState.EmptyOpen;
+                bool inserted = item == _storage.PhysicalItem && storage != StorageSlotState.EmptyOpen;
                 Pose pose = mounted ? _board.Seat.SnapPose : seated ? _processor.Socket.SnapPose :
-                    installed ? _memory.Slot.SnapPose : pair.Value.Pose;
-                if (((mounted || seated || installed) && !item.IsStablePlacement) ||
+                    installed ? _memory.Slot.SnapPose : inserted ? _storage.Slot.SeatedPose : pair.Value.Pose;
+                if (((mounted || seated || installed || inserted) && !item.IsStablePlacement) ||
                     item.transform.position != pose.position ||
                     item.transform.rotation != pose.rotation) return false;
             }
@@ -262,12 +298,15 @@ namespace PCShopEmpire3D.Presentation.Interaction
             var state = candidate.AssemblyBuild.MotherboardSeatState;
             var socket = candidate.AssemblyBuild.ProcessorSocketState;
             var memory = candidate.AssemblyBuild.MemorySlotState;
+            var storage = candidate.AssemblyBuild.StorageSlotState;
+            var drive = _storage.PhysicalItem;
             var module = _memory.PhysicalItem;
             var board = _board.PhysicalItem;
             var processor = _processor.PhysicalItem;
             // The runtime can initialize before the part binding's Awake.
             _processor.CaptureInitialLoosePose();
             _memory.CaptureInitialLoosePose();
+            _storage.CaptureInitialLoosePose();
             if (state != AssemblySeatState.Empty &&
                 board.SynchronizeStableWorldPose(_board.Seat.SnapPose).IsFailure) return false;
 
@@ -282,17 +321,25 @@ namespace PCShopEmpire3D.Presentation.Interaction
             bool memoryPlaced = (!seated || placed) && installed &&
                 module.SynchronizeStableWorldPose(_memory.Slot.SnapPose).IsSuccess;
             _memory.Slot.RestoreAuthoritativeState(state, memory);
-            if ((seated && !placed) || (installed && !memoryPlaced) ||
+            bool inserted = storage != StorageSlotState.EmptyOpen;
+            bool storagePlaced = (!seated || placed) && (!installed || memoryPlaced) && inserted &&
+                drive.SynchronizeStableWorldPose(_storage.Slot.SeatedPose).IsSuccess;
+            _storage.Slot.ApplyAuthoritativeState(state, storage);
+            if ((seated && !placed) || (installed && !memoryPlaced) || (inserted && !storagePlaced) ||
+                !_storage.Slot.MatchesPhysicalState(state, storage) ||
+                _storage.ValidateProjectionInvariant().IsFailure ||
                 !_memory.Slot.MatchesAuthorityState(state, memory) ||
                 _board.ValidateProjectionInvariant().IsFailure || _processor.ValidateProjectionInvariant().IsFailure ||
                 _memory.ValidateProjectionInvariant().IsFailure || Parcel.TryOpen().IsFailure)
             {
                 Session = null;
+                if (storagePlaced) drive.SynchronizeStableWorldPose(_startingParts[drive].Pose);
                 if (memoryPlaced) module.SynchronizeStableWorldPose(_startingParts[module].Pose);
                 if (placed) processor.SynchronizeStableWorldPose(_startingParts[processor].Pose);
                 if (state != AssemblySeatState.Empty)
                     board.SynchronizeStableWorldPose(_startingParts[board].Pose);
                 _memory.Slot.RestoreAuthoritativeState(AssemblySeatState.Empty, MemorySlotState.EmptyOpen);
+                _storage.Slot.ApplyAuthoritativeState(AssemblySeatState.Empty, StorageSlotState.EmptyOpen);
                 _board.Fastener.ApplyAuthoritativeState(AssemblySeatState.Empty);
                 _processor.Socket.ApplyAuthoritativeState(AssemblySeatState.Empty, ProcessorSocketState.EmptyOpen);
                 Physics.SyncTransforms();
@@ -309,7 +356,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
         {
             if (!CanSave) return false;
             if (!HasUniqueParts() || _board.ValidateProjectionInvariant().IsFailure ||
-                _processor.ValidateProjectionInvariant().IsFailure || _memory.ValidateProjectionInvariant().IsFailure)
+                _processor.ValidateProjectionInvariant().IsFailure || _memory.ValidateProjectionInvariant().IsFailure ||
+                _storage.ValidateProjectionInvariant().IsFailure)
             {
                 SaveMessage = "Parça düzeni doğrulanamadı. Mevcut kayıt korundu.";
                 return false;

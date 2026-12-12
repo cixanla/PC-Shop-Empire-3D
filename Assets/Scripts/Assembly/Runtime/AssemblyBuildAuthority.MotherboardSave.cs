@@ -19,6 +19,9 @@ namespace PCShopEmpire3D.Assembly
         public bool HasOnlyMotherboardProcessorAndMemoryOperations() =>
             HasOperationsThrough(AssemblyOperationKind.OpenMemoryRetention);
 
+        public bool HasOnlyOperationsThroughStorage() =>
+            HasOperationsThrough(AssemblyOperationKind.UnsecureStorageDevice);
+
         private bool HasOperationsThrough(AssemblyOperationKind lastSupported)
         {
             foreach (var receipt in _receipts.Values)

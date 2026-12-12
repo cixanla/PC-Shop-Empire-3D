@@ -60,7 +60,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
         internal static readonly Guid GarageSlotId = new Guid("3e499706-139f-405f-b855-8857dcf2d753");
         internal static readonly Failure OutsideSaveStage = Failure.FromCode("garage.save-stage-unsupported");
 
-        private const int GarageAssemblyVersion = 4;
+        private const int GarageAssemblyVersion = 5;
 
         private static readonly SaveSectionSchema[] GarageSections =
         {
@@ -90,7 +90,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 catalog.Append('|').Append(part.Item.Value).Append('|').Append(part.Product.Value)
                     .Append('|').Append(part.Cost.ToString(CultureInfo.InvariantCulture));
             return new SaveContract(1, Hash("garage-first-retail-sale-v1"), Hash(catalog.ToString()),
-                GarageSections, new SaveSectionSchema("assembly", 3),
+                GarageSections, new SaveSectionSchema("assembly", 4), new SaveSectionSchema("assembly", 3),
                 new SaveSectionSchema("assembly", 2), new SaveSectionSchema("assembly", 1));
         }
 
@@ -136,7 +136,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                      AssemblyBuild.MotherboardSeatState != AssemblySeatState.SeatedSecured) ||
                     AssemblyBuild.MotherboardItemId != MotherboardItemId ||
                     AssemblyBuild.MotherboardProductId != MotherboardProductId ||
-                    !AssemblyBuild.HasOnlyMotherboardProcessorAndMemoryOperations())
+                    !AssemblyBuild.HasOnlyOperationsThroughStorage())
                     return false;
             }
             else if (AssemblyBuild.Revision != 0) return false;
@@ -165,11 +165,24 @@ namespace PCShopEmpire3D.Presentation.Interaction
             }
             else if (memory != MemorySlotState.EmptyOpen) return false;
 
+            var storage = AssemblyBuild.StorageSlotState;
+            bool inserted = storage == StorageSlotState.StorageDeviceSeatedUnsecured ||
+                            storage == StorageSlotState.StorageDeviceSecured;
+            if (inserted)
+            {
+                if (!mounted || AssemblyBuild.StorageItemId != StorageItemId ||
+                    AssemblyBuild.StorageProductId != StorageProductId ||
+                    AssemblyBuild.StorageSlotContainerId != StorageSlotContainerId)
+                    return false;
+            }
+            else if (storage != StorageSlotState.EmptyOpen) return false;
+
             foreach (var part in StarterParts)
             {
                 var location = mounted && part.Item == MotherboardItemId ? WorkbenchContainerId :
                     seated && part.Item == ProcessorItemId ? ProcessorSocketContainerId :
-                    installed && part.Item == MemoryItemId ? MemorySlotContainerId : WorldFloorContainerId;
+                    installed && part.Item == MemoryItemId ? MemorySlotContainerId :
+                    inserted && part.Item == StorageItemId ? StorageSlotContainerId : WorldFloorContainerId;
                 if (!Inventory.TryGetSerializedItem(part.Item, out var item) || item.ProductId != part.Product ||
                     item.ContainerId != location || item.Condition != InventoryCondition.New ||
                     item.StateFlags != InventorySerializedItemStateFlags.None ||
@@ -225,17 +238,19 @@ namespace PCShopEmpire3D.Presentation.Interaction
             if (socket.IsFailure) return socket;
             var memory = AssemblyBuild.CaptureMemorySlotSnapshot();
             if (memory.IsFailure) return memory;
-            var history = AssemblyBuild.CaptureMemoryAssemblyHistory();
+            var storage = AssemblyBuild.CaptureStorageSlotSnapshot();
+            if (storage.IsFailure) return storage;
+            var history = AssemblyBuild.CaptureStorageAssemblyHistory();
             if (history.IsFailure) return history;
-            int length = sizeof(long) + 3 * sizeof(int) + board.Value.Length + socket.Value.Length +
-                         memory.Value.Length + history.Value.Length;
+            int length = sizeof(long) + 4 * sizeof(int) + board.Value.Length + socket.Value.Length +
+                         memory.Value.Length + storage.Value.Length + history.Value.Length;
             if (length > SaveSnapshotCodec.MaximumSectionBytes)
                 return OperationResult<byte[]>.Fail(SaveFailures.LimitExceeded);
 
             var frame = new byte[length];
             BinaryPrimitives.WriteInt64LittleEndian(frame, Inventory.Revision);
             int offset = sizeof(long);
-            foreach (var projection in new[] { board.Value, socket.Value, memory.Value })
+            foreach (var projection in new[] { board.Value, socket.Value, memory.Value, storage.Value })
             {
                 BinaryPrimitives.WriteInt32LittleEndian(frame.AsSpan(offset), projection.Length);
                 projection.CopyTo(frame, offset + sizeof(int));
@@ -283,11 +298,18 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     ? bench.RestoreProcessorSocketSnapshot(inventory, board, socket, remaining.ToArray())
                     : invalid;
 
-            if (section.Schema.Version != GarageAssemblyVersion || !TakeProjection(ref remaining, out var memory) ||
+            if (!TakeProjection(ref remaining, out var memory)) return invalid;
+            if (section.Schema.Version == 4)
+                return remaining.Length >= sizeof(int) &&
+                       BinaryPrimitives.ReadInt32LittleEndian(remaining) == AssemblyBuildAuthority.MemoryHistoryVersion
+                    ? bench.RestoreMemorySlotSnapshot(inventory, board, socket, memory, remaining.ToArray())
+                    : invalid;
+
+            if (section.Schema.Version != GarageAssemblyVersion || !TakeProjection(ref remaining, out var storage) ||
                 remaining.Length < sizeof(int) ||
-                BinaryPrimitives.ReadInt32LittleEndian(remaining) != AssemblyBuildAuthority.MemoryHistoryVersion)
+                BinaryPrimitives.ReadInt32LittleEndian(remaining) != AssemblyBuildAuthority.StorageHistoryVersion)
                 return invalid;
-            return bench.RestoreMemorySlotSnapshot(inventory, board, socket, memory, remaining.ToArray());
+            return bench.RestoreStorageSlotSnapshot(inventory, board, socket, memory, storage, remaining.ToArray());
         }
 
         internal static OperationResult<GarageStockFlowSession> RestorePaidGarage(SaveSnapshot snapshot)

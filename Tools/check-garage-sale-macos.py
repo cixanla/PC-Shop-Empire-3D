@@ -77,17 +77,17 @@ def validate_save(path, expected_revision=None):
         require(version > 0, expected)
         payload = blob()
         if expected == "assembly" and expected_revision is not None:
-            require(version == 4 and len(payload) >= 60, "Montaj bölümü")
+            require(version == 5 and len(payload) >= 76, "Montaj bölümü")
             stock_revision, = struct.unpack_from("<q", payload)
             cursor = 8
-            for part in ("Anakart", "İşlemci", "RAM"):
+            for part in ("Anakart", "İşlemci", "RAM", "M.2 SSD"):
                 require(cursor + 16 <= len(payload), part + " eksik")
                 length, schema, revision = struct.unpack_from("<IIq", payload, cursor)
                 cursor += 4
                 require(schema == 1 and 12 <= length < len(payload) - cursor, part + " uzunluğu")
                 require(revision == expected_revision, part + " işlem sırası")
                 cursor += length
-            require(payload[cursor:cursor + 4] == struct.pack("<I", 3), "Montaj geçmişi eksik")
+            require(payload[cursor:cursor + 4] == struct.pack("<I", 4), "Montaj geçmişi eksik")
         if expected == "stock" and expected_revision is not None:
             require(len(payload) >= 12 and stock_revision == struct.unpack_from("<q", payload, 4)[0],
                     "Stok ile montaj farklı kayıtlara ait")
