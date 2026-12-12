@@ -49,7 +49,7 @@ namespace PCShopEmpire3D.Assembly
         private const int ProcessorHistoryVersion = 2;
 
         public OperationResult<byte[]> CaptureProcessorAssemblyHistory() =>
-            HasProcessorSocket ? CaptureAssemblyHistory(true) :
+            HasProcessorSocket ? CaptureAssemblyHistory(ProcessorHistoryVersion) :
                 OperationResult<byte[]>.Fail(AssemblyFailures.ProcessorSocketUnavailable);
 
         public OperationResult<AssemblyBuildAuthority> RestoreProcessorSocketSnapshot(
@@ -57,18 +57,21 @@ namespace PCShopEmpire3D.Assembly
         {
             if (!HasProcessorSocket)
                 return OperationResult<AssemblyBuildAuthority>.Fail(AssemblyFailures.ProcessorSocketUnavailable);
-            if (processor == null || processor.Length > SnapshotSectionWriter.MaximumBytes || history == null)
+            if (processor == null || history == null)
                 return InvalidAssemblySave();
             return RestoreAssemblySnapshot(inventory, motherboard, processor, history);
         }
 
-        private bool ReadProcessorReceipt(SnapshotSectionReader reader, AssemblyOperationKind kind,
+        private bool ReadSocketReceipt(SnapshotSectionReader reader, AssemblyOperationKind kind,
             StableId<AssemblyOperationIdScope> operation, StableId<ItemInstanceIdScope> item,
             StableId<ProductDefinitionIdScope> product, StableId<AssemblyOperationIdScope> attach,
             StableId<AssemblyOperationIdScope> secure, long inventoryRevision)
         {
             var seat = reader.Id<AssemblyOperationIdScope>();
             var retention = reader.Id<AssemblyOperationIdScope>();
+            bool memory = IsMemoryOperation(kind);
+            var orientation = memory ? (DimmKeyOrientation)reader.Int() : default;
+            var previousMemory = _memorySlotState;
             var previous = _processorSocketState;
             StableId<ContainerIdScope> source = default, target = default;
             switch (kind)
@@ -97,14 +100,42 @@ namespace PCShopEmpire3D.Assembly
                     _processorProductId = default;
                     _processorSeatedByOperationId = default;
                     break;
+                case AssemblyOperationKind.SeatMemoryModule:
+                    source = HandsContainerId;
+                    target = MemorySlotContainerId;
+                    _memorySlotState = MemorySlotState.MemoryModuleSeatedOpen;
+                    _memoryItemId = item;
+                    _memoryProductId = product;
+                    _memorySeatedByOperationId = operation;
+                    break;
+                case AssemblyOperationKind.CloseMemoryRetention:
+                    _memorySlotState = MemorySlotState.MemoryModuleRetained;
+                    _memoryRetainedByOperationId = operation;
+                    break;
+                case AssemblyOperationKind.OpenMemoryRetention:
+                    _memorySlotState = MemorySlotState.MemoryModuleSeatedOpen;
+                    _memoryRetainedByOperationId = default;
+                    break;
+                case AssemblyOperationKind.RemoveMemoryModule:
+                    source = MemorySlotContainerId;
+                    target = HandsContainerId;
+                    _memorySlotState = MemorySlotState.EmptyOpen;
+                    _memoryItemId = default;
+                    _memoryProductId = default;
+                    _memorySeatedByOperationId = default;
+                    break;
                 default:
                     return false;
             }
 
-            var receipt = new AssemblyOperationReceipt(operation, kind, BuildId, ChassisId, ProcessorSlotId, item,
-                product, source, target, attach, secure, default, source.IsEmpty ? ProcessorRetentionId : default,
-                seat, retention, source.IsEmpty ? 0 : -1, Revision, _motherboardSeatState, _motherboardSeatState,
-                previous, _processorSocketState, Revision + 1, inventoryRevision, _memorySlotState, _memorySlotState,
+            var slot = memory ? MemorySlotId : ProcessorSlotId;
+            var latch = memory ? MemoryRetentionId : ProcessorRetentionId;
+            var receipt = new AssemblyOperationReceipt(operation, kind, BuildId, ChassisId, slot, item,
+                product, source, target, attach, secure, default, source.IsEmpty ? latch : default,
+                memory ? default : seat, memory ? default : retention, source.IsEmpty ? 0 : -1,
+                Revision, _motherboardSeatState, _motherboardSeatState, previous, _processorSocketState,
+                Revision + 1, inventoryRevision, previousMemory, _memorySlotState,
+                memory ? seat : default, memory ? retention : default, orientation,
                 previousStorageSlotState: _storageSlotState, resultingStorageSlotState: _storageSlotState,
                 previousProcessorCoolerSlotState: _processorCoolerSlotState, resultingProcessorCoolerSlotState: _processorCoolerSlotState,
                 previousProcessorCoolerTimState: _processorCoolerTimState, resultingProcessorCoolerTimState: _processorCoolerTimState);

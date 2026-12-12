@@ -8,6 +8,8 @@ Issue #155 ile gerçek dosyadan iş fişine bağlı montaj kiti geri getiriliyor
 
 #159 ile işlemci ve mandal durumu kayıttan yükleniyor. İlk yazıcı Codex Cloud'dan geldi. Mac'te anakart geçmişiyle ortak yükleyici eklendi. Yedi disk kontrol noktası, eski işlemlerin tekrarını ve canlı stokla eşlemeyi kapsıyor. [Uygulama ve kabul sınırları](ADR-0084-PROCESSOR-SOCKET-RESTORE.md).
 
+#161 ile eski montaj isteklerini yeniden uygulamadan RAM, mandallar ve karışık anakart/işlemci geçmişi yükleniyor. #162 ile garajın satın alma siparişi beş aşamada diskten yüklenebiliyor. Kabul edilmiş teslimat tekrar mal girişi yapmıyor. İlk oynanabilir kaydın kalan işi, kasa ve müşteri oturumunu stok ve dünya nesneleriyle birlikte açıp oyuncu menüsüne bağlamak. [RAM yüklemesi](ADR-0085-DIMM-ASSEMBLY-RESTORE.md). [İlk satıştan sonra devam etme](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
+
 ## 1. Önce okuyun
 
 Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [bulutta devam sözleşmesini](CLOUD-CONTINUITY.md) de okuyun. Bulut CI, özerk bulut kodlama görevi veya Unity/Windows kabulü ile aynı şey değildir.

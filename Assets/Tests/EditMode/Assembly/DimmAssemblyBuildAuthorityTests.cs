@@ -1,9 +1,13 @@
+using System;
+using System.IO;
 using System.Reflection;
+using System.Text;
 using NUnit.Framework;
 using PCShopEmpire3D.Assembly;
 using PCShopEmpire3D.Catalog;
 using PCShopEmpire3D.Core.Primitives;
 using PCShopEmpire3D.Inventory;
+using PCShopEmpire3D.Save;
 
 namespace PCShopEmpire3D.Tests.EditMode.Assembly
 {
@@ -41,6 +45,205 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                     fixture.MemoryItemId, fixture.MemorySlotContainerId).Error,
                 Is.EqualTo(InventoryFailures.SerializedTransferContainerManaged));
             Assert.That(authority.ValidateInvariants().IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void MemorySnapshotRejectsMissingSlotWithoutMutation()
+        {
+            var f = DimmFixture.CreateUnclaimed();
+            var build = AssemblyBuildAuthority.Create(f.Components, f.Inventory, f.BuildId,
+                f.ChassisId, f.MotherboardSlotId, f.FastenerId, f.HandsId, f.WorkbenchId,
+                MotherboardFormFactor.MicroAtx).Value;
+            var stock = f.Inventory.CaptureSnapshot().Value.CopyBytes();
+            long inventoryRevision = f.Inventory.Revision;
+
+            Assert.That(build.CaptureMemorySlotSnapshot().Error,
+                Is.EqualTo(AssemblyFailures.InvalidMemorySlotDefinition));
+            Assert.That(build.Revision, Is.Zero);
+            Assert.That(build.ReceiptCount, Is.Zero);
+            Assert.That(f.Inventory.Revision, Is.EqualTo(inventoryRevision));
+            Assert.That(f.Inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(stock));
+        }
+
+        [Test]
+        public void MemorySnapshotTracksActiveSeatAndLatchWithoutMutation()
+        {
+            var f = DimmFixture.Create();
+            f.AttachAndSecureMotherboard();
+            var build = f.Authority;
+            var seat = OperationId("operation.dimm-seat");
+            var close = OperationId("operation.dimm-close");
+
+            Check(MemorySlotState.EmptyOpen, "", "");
+            Assert.That(build.SeatMemoryModule(seat, f.MemoryItemId, f.MemorySlotId,
+                DimmKeyOrientation.NotchAligned, f.AttachId, f.SecureId, 2).IsSuccess, Is.True);
+            Check(MemorySlotState.MemoryModuleSeatedOpen, seat.Value, "");
+            Assert.That(build.CloseMemoryRetention(close, f.MemoryItemId, f.MemorySlotId,
+                f.MemoryRetentionId, seat, 3).IsSuccess, Is.True);
+            Check(MemorySlotState.MemoryModuleRetained, seat.Value, close.Value);
+            Assert.That(build.OpenMemoryRetention(OperationId("operation.dimm-open"),
+                f.MemoryItemId, f.MemorySlotId, f.MemoryRetentionId, seat, close, 4).IsSuccess, Is.True);
+            Check(MemorySlotState.MemoryModuleSeatedOpen, seat.Value, "");
+            Assert.That(build.RemoveMemoryModule(OperationId("operation.dimm-remove"),
+                f.MemoryItemId, f.MemorySlotId, seat, 5).IsSuccess, Is.True);
+            Check(MemorySlotState.EmptyOpen, "", "");
+
+            void Check(MemorySlotState state, string seatedBy, string retainedBy)
+            {
+                long revision = build.Revision;
+                int receipts = build.ReceiptCount;
+                long inventoryRevision = f.Inventory.Revision;
+                var stock = f.Inventory.CaptureSnapshot().Value.CopyBytes();
+                byte[] bytes = build.CaptureMemorySlotSnapshot().Value;
+                Assert.That(build.CaptureMemorySlotSnapshot().Value, Is.EqualTo(bytes));
+                Assert.That(build.Revision, Is.EqualTo(revision));
+                Assert.That(build.ReceiptCount, Is.EqualTo(receipts));
+                Assert.That(build.MemorySlotState, Is.EqualTo(state));
+                Assert.That(f.Inventory.Revision, Is.EqualTo(inventoryRevision));
+                Assert.That(f.Inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(stock));
+                Assert.That(build.ValidateInvariants().IsSuccess, Is.True);
+
+                using var reader = new BinaryReader(new MemoryStream(bytes));
+                string Id() => Encoding.ASCII.GetString(reader.ReadBytes(reader.ReadInt32()));
+                bool empty = state == MemorySlotState.EmptyOpen;
+                Assert.That(reader.ReadInt32(), Is.EqualTo(1));
+                Assert.That(reader.ReadInt64(), Is.EqualTo(revision));
+                Assert.That(Id(), Is.EqualTo(f.BuildId.Value));
+                Assert.That(Id(), Is.EqualTo(f.ChassisId.Value));
+                Assert.That(Id(), Is.EqualTo(f.MotherboardItemId.Value));
+                Assert.That(Id(), Is.EqualTo(f.MotherboardProductId.Value));
+                Assert.That(Id(), Is.EqualTo(f.AttachId.Value));
+                Assert.That(Id(), Is.EqualTo(f.SecureId.Value));
+                Assert.That(Id(), Is.EqualTo(f.MemorySlotId.Value));
+                Assert.That(Id(), Is.EqualTo(f.MemoryRetentionId.Value));
+                Assert.That(Id(), Is.EqualTo(f.MemorySlotContainerId.Value));
+                Assert.That(Id(), Is.EqualTo(f.MemoryChannelId.Value));
+                Assert.That(Id(), Is.EqualTo(f.MemoryBankId.Value));
+                Assert.That(reader.ReadInt32(), Is.EqualTo(1));
+                Assert.That(reader.ReadInt32(), Is.EqualTo((int)DimmType.Ddr5Udimm));
+                Assert.That(reader.ReadInt32(), Is.EqualTo((int)state));
+                Assert.That(Id(), Is.EqualTo(empty ? "" : f.MemoryItemId.Value));
+                Assert.That(Id(), Is.EqualTo(empty ? "" : f.MemoryProductId.Value));
+                Assert.That(Id(), Is.EqualTo(seatedBy));
+                Assert.That(Id(), Is.EqualTo(retainedBy));
+                Assert.That(reader.ReadInt32(), Is.EqualTo(empty ? 0 : (int)DimmKeyOrientation.NotchAligned));
+                Assert.That(Id(), Is.EqualTo(empty ? "" : f.AttachId.Value));
+                Assert.That(Id(), Is.EqualTo(empty ? "" : f.SecureId.Value));
+                Assert.That(reader.BaseStream.Position, Is.EqualTo(bytes.Length));
+            }
+        }
+
+        [Test]
+        public void MixedHistoryLoadsEveryPrefixFromDiskAndResumesWithOriginalSeatLineage()
+        {
+            var f = DimmFixture.Create();
+            f.AttachAndSecureMotherboard();
+            var build = f.Authority;
+            var stock = f.Inventory;
+            var seat = OperationId("save.ram.seat");
+            var close = OperationId("save.ram.close");
+            var cpu = OperationId("save.cpu.seat");
+            var tighten = OperationId("save.board.tighten");
+            var steps = new Func<AssemblyBuildAuthority, OperationResult<AssemblyOperationReceipt>>[]
+            {
+                b => b.SeatMemoryModule(seat, f.MemoryItemId, f.MemorySlotId,
+                    DimmKeyOrientation.NotchAligned, f.AttachId, f.SecureId, 2),
+                b => b.SeatProcessor(cpu, f.ProcessorItemId, f.ProcessorSlotId, f.AttachId, f.SecureId, 3),
+                b => b.CloseMemoryRetention(close, f.MemoryItemId, f.MemorySlotId, f.MemoryRetentionId, seat, 4),
+                b => b.UnsecureMotherboardFastener(OperationId("save.board.loosen"), f.MotherboardItemId,
+                    f.MotherboardSlotId, f.FastenerId, f.AttachId, f.SecureId, 5),
+                b => b.SecureMotherboardFastener(tighten, f.MotherboardItemId, f.MotherboardSlotId,
+                    f.FastenerId, f.AttachId, 6),
+                b => b.OpenMemoryRetention(OperationId("save.ram.open"), f.MemoryItemId, f.MemorySlotId,
+                    f.MemoryRetentionId, seat, close, 7),
+                b => b.RemoveMemoryModule(OperationId("save.ram.remove"), f.MemoryItemId, f.MemorySlotId, seat, 8),
+                b => b.SeatMemoryModule(OperationId("save.ram.next"), f.MemoryItemId, f.MemorySlotId,
+                    DimmKeyOrientation.NotchAligned, f.AttachId, tighten, 9)
+            };
+
+            for (int count = 0; count <= steps.Length; count++)
+            {
+                var bytes = AssemblyBuildAuthorityTests.ReadFromSaveFile(new[]
+                {
+                    new SaveSection("inventory", 1, stock.CaptureSnapshot().Value.CopyBytes()),
+                    new SaveSection("motherboard", 1, build.CaptureMotherboardSnapshot().Value),
+                    new SaveSection("processor", 1, build.CaptureProcessorSocketSnapshot().Value),
+                    new SaveSection("memory", 1, build.CaptureMemorySlotSnapshot().Value),
+                    new SaveSection("assembly-history", 3, build.CaptureMemoryAssemblyHistory().Value)
+                });
+                stock = InventoryAuthority.RestoreSnapshot(f.Products, new InventorySnapshot(bytes["inventory"])).Value;
+                OperationResult<AssemblyBuildAuthority> Load(byte[] history) => f.Authority.RestoreMemorySlotSnapshot(
+                    stock, bytes["motherboard"], bytes["processor"], bytes["memory"], history);
+                if (count == 7)
+                {
+                    // The slot is empty. Removal must still reference the original seat.
+                    var wrongSeat = (byte[])bytes["assembly-history"].Clone();
+                    int offset = Encoding.ASCII.GetString(wrongSeat).LastIndexOf(seat.Value, StringComparison.Ordinal);
+                    Encoding.ASCII.GetBytes("save.cpu.seat").CopyTo(wrongSeat, offset);
+                    Assert.That(Load(wrongSeat).IsFailure, Is.True);
+                }
+                var loaded = Load(bytes["assembly-history"]);
+                Assert.That(loaded.IsSuccess, Is.True, loaded.Error.Code);
+                build = loaded.Value;
+                var receipts = build.GetReceipts();
+                for (int i = 0; i < count; i++)
+                    Assert.That(steps[i](build).Value, Is.SameAs(receipts[i + 2]));
+                if (count >= 6) Assert.That(receipts[7].SourceSecureOperationId, Is.EqualTo(f.SecureId));
+                Assert.That(build.CaptureMemoryAssemblyHistory().Value, Is.EqualTo(bytes["assembly-history"]));
+                Assert.That(build.CaptureMemorySlotSnapshot().Value, Is.EqualTo(bytes["memory"]));
+                Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(bytes["inventory"]));
+                if (count < steps.Length)
+                    Assert.That(steps[count](build).IsSuccess, Is.True);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LegacyHistoryResumesIntoEmptyMemorySlot(bool processor)
+        {
+            var f = DimmFixture.Create();
+            f.AttachAndSecureMotherboard();
+            if (processor) f.SeatAndRetainProcessor(OperationId("cpu.seat"), OperationId("cpu.close"));
+            var b = f.Authority;
+            var history = processor ? b.CaptureProcessorAssemblyHistory().Value : b.CaptureMotherboardHistory().Value;
+            var stock = InventoryAuthority.RestoreSnapshot(f.Products, f.Inventory.CaptureSnapshot().Value).Value;
+            var loaded = b.RestoreMemorySlotSnapshot(stock, b.CaptureMotherboardSnapshot().Value,
+                b.CaptureProcessorSocketSnapshot().Value, b.CaptureMemorySlotSnapshot().Value, history).Value;
+            Assert.That(loaded.SeatMemoryModule(OperationId("ram.seat"), f.MemoryItemId, f.MemorySlotId,
+                DimmKeyOrientation.NotchAligned, f.AttachId, f.SecureId, b.Revision).IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void InvalidMemoryDetailsLeaveTheSameStockAvailableForCleanRetry()
+        {
+            var f = DimmFixture.Create();
+            f.AttachAndSecureMotherboard();
+            var b = f.Authority;
+            var seat = OperationId("save.ram.seat");
+            Assert.That(b.SeatMemoryModule(seat, f.MemoryItemId, f.MemorySlotId,
+                DimmKeyOrientation.NotchAligned, f.AttachId, f.SecureId, 2).IsSuccess, Is.True);
+            var saved = f.Inventory.CaptureSnapshot().Value;
+            var stock = InventoryAuthority.RestoreSnapshot(f.Products, saved).Value;
+            var board = b.CaptureMotherboardSnapshot().Value;
+            var cpu = b.CaptureProcessorSocketSnapshot().Value;
+            var memory = b.CaptureMemorySlotSnapshot().Value;
+            var history = b.CaptureMemoryAssemblyHistory().Value;
+            Assert.That(BitConverter.ToInt32(history, 0), Is.EqualTo(3));
+            bool Load(byte[] detail, byte[] log) =>
+                b.RestoreMemorySlotSnapshot(stock, board, cpu, detail, log).IsSuccess;
+
+            var corrupt = (byte[])memory.Clone();
+            corrupt[corrupt.Length - 1] ^= 1;
+            Assert.That(Load(corrupt, history), Is.False);
+            var reversed = (byte[])history.Clone();
+            reversed[reversed.Length - 4] = (byte)DimmKeyOrientation.Reversed;
+            Assert.That(Load(memory, reversed), Is.False);
+            var legacy = (byte[])history.Clone();
+            legacy[0] = 2;
+            Assert.That(Load(memory, legacy), Is.False);
+            Assert.That(b.RestoreProcessorSocketSnapshot(stock, board, cpu, history).IsFailure, Is.True);
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(saved.CopyBytes()));
+            Assert.That(Load(memory, history), Is.True);
         }
 
         [Test]

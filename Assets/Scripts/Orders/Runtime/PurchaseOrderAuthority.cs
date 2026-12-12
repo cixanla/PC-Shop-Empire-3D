@@ -11,7 +11,7 @@ namespace PCShopEmpire3D.Orders
     /// Owns purchase-order lifecycle state. A delivery is not stock until arrival has been registered and the
     /// Inventory authority accepts the complete manifest into a receiving container.
     /// </summary>
-    public sealed class PurchaseOrderAuthority
+    public sealed partial class PurchaseOrderAuthority
     {
         private readonly ProductCatalog _catalog;
         private readonly Dictionary<StableId<PurchaseOrderIdScope>, PurchaseOrderRecord> _orders =
@@ -283,13 +283,19 @@ namespace PCShopEmpire3D.Orders
                 return intakeResult;
             }
 
-            _orders[orderId] = Copy(
+            RecordAcceptance(order, receivingContainerId, acceptedAt);
+            return OperationResult.Success();
+        }
+
+        private void RecordAcceptance(PurchaseOrderRecord order,
+            StableId<ContainerIdScope> receivingContainerId, SimulationTimestamp acceptedAt)
+        {
+            _orders[order.Id] = Copy(
                 order,
                 PurchaseOrderStatus.Accepted,
                 acceptedAt: acceptedAt,
                 receivingContainerId: receivingContainerId);
             AdvanceRevision();
-            return OperationResult.Success();
         }
 
         public bool TryGetOrder(

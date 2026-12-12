@@ -98,7 +98,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                 Assert.That(operations[steps](restored).IsSuccess, Is.True);
         }
 
-        private static Dictionary<string, byte[]> ReadFromSaveFile(SaveSection[] parts)
+        internal static Dictionary<string, byte[]> ReadFromSaveFile(SaveSection[] parts)
         {
             var contract = new SaveContract(1, new string('a', 64), new string('b', 64), parts.Select(p => p.Schema).ToArray());
             var slot = Guid.NewGuid();

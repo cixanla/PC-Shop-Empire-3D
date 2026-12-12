@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using NUnit.Framework;
 using PCShopEmpire3D.Actors;
+using PCShopEmpire3D.Assembly;
 using PCShopEmpire3D.Catalog;
 using PCShopEmpire3D.Core.Primitives;
 using PCShopEmpire3D.Core.Time;
@@ -115,22 +116,13 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
             Assert.That(Require(quotes.Inventory.CaptureSnapshot()).CopyBytes(), Is.EqualTo(inventoryBefore));
         }
 
-        [Test]
-        public void BuildKitCapturePreservesHeldStagedAndHandedOffHistory()
+        private static (CustomPcBuildKitAuthority, List<CustomPcBuildKitReceipt>) StageKit(
+            CustomPcWorkOrderAuthority orderAuthority, CustomPcBuildOrderRecord order,
+            StableId<ContainerIdScope> floor, StableId<ContainerIdScope> hands, StableId<ContainerIdScope>[] bins,
+            StableId<ContainerIdScope> socket = default, StableId<ContainerIdScope> dimm = default)
         {
-            var fixture = new Fixture();
-            var order = fixture.Issue(fixture.CreateQuote()).BuildOrder;
-            var orderAuthority = fixture.Creation.Authority;
-            var inventory = orderAuthority.Inventory;
-            var hands = Id<ContainerIdScope>("hands");
-            var floor = Id<ContainerIdScope>("floor");
-            var bins = Enumerable.Range(0, 10).Select(i => Id<ContainerIdScope>("kit." + i)).ToArray();
-            Ok(inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(hands, InventoryContainerKind.ActorHands, 1))));
-            foreach (var bin in bins)
-                Ok(inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(bin, InventoryContainerKind.BuildKit, 1))));
-            Require(inventory.ClaimManagedSerializedTransferContainer(order.WorkbenchContainerId));
             var kit = Require(CustomPcBuildKitAuthority.Create(orderAuthority, floor, hands,
-                bins[0], bins[1], bins[2], bins[3], bins[4], bins[5], bins[6], bins[7], bins[8], bins[9]));
+                bins[0], bins[1], bins[2], bins[3], bins[4], bins[5], bins[6], bins[7], bins[8], bins[9], socket, dimm));
             var steps = new List<CustomPcBuildKitReceipt>();
 
             void Stage(
@@ -154,6 +146,82 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
             Stage(kit.PickupCanonicalAtx24PowerCable, kit.PlaceCanonicalAtx24PowerCable);
             Stage(kit.PickupCanonicalEps12vPowerCable, kit.PlaceCanonicalEps12vPowerCable);
             Stage(kit.PickupCanonicalPcieGpuPowerCable, kit.PlaceCanonicalPcieGpuPowerCable);
+            return (kit, steps);
+        }
+
+        [Test]
+        public void MissingReservedMemoryRoundTripRejectsEvenAnEmptySlotBeforeBindingStock()
+        {
+            var f = new Fixture();
+            var order = f.Issue(f.CreateQuote()).BuildOrder;
+            var owner = f.Creation.Authority;
+            var inventory = owner.Inventory;
+            var hands = Id<ContainerIdScope>("hands");
+            var socket = Id<ContainerIdScope>("socket");
+            var dimm = Id<ContainerIdScope>("dimm");
+            var bins = Enumerable.Range(0, 10).Select(i => Id<ContainerIdScope>("kit." + i)).ToArray();
+            void Register(StableId<ContainerIdScope> id, InventoryContainerKind kind) =>
+                Ok(inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(id, kind, 1))));
+            Register(hands, InventoryContainerKind.ActorHands);
+            Register(socket, InventoryContainerKind.Workbench);
+            Register(dimm, InventoryContainerKind.Workbench);
+            foreach (var bin in bins) Register(bin, InventoryContainerKind.BuildKit);
+            var slot = Require(DimmSlotDefinition.Create(Id<AssemblySlotIdScope>("ram"),
+                Id<AssemblyRetentionIdScope>("latch"), dimm, Id<AssemblyMemoryChannelIdScope>("channel"),
+                Id<AssemblyMemoryBankIdScope>("bank"), 1, DimmType.Ddr5Udimm));
+            var b = Require(AssemblyBuildAuthority.CreateWithProcessorSocketAndMemorySlot(owner.Quotes.Components,
+                inventory, Id<PcBuildIdScope>("build"), Id<ChassisIdScope>("case"), Id<AssemblySlotIdScope>("board"),
+                Id<AssemblyFastenerIdScope>("screw"), Id<AssemblySlotIdScope>("cpu"), Id<AssemblyRetentionIdScope>("lock"),
+                slot, hands, order.WorkbenchContainerId, socket, MotherboardFormFactor.MicroAtx, CpuSocketFamily.Lga1700));
+            var (kit, _) = StageKit(owner, order, Id<ContainerIdScope>("floor"), hands, bins, socket, dimm);
+            var board = Require(kit.ReleaseCanonicalMotherboardForAssembly(Id<CustomPcBuildKitAssemblyOperationIdScope>("board"),
+                order, b.WorkbenchContainerId, kit.Revision, inventory.Revision)).Line.ItemId;
+            var attach = Id<AssemblyOperationIdScope>("attach");
+            var secure = Id<AssemblyOperationIdScope>("secure");
+            Require(b.AttachMotherboard(attach, board, b.MotherboardSlotId));
+            Require(b.SecureMotherboardFastener(secure, board, b.MotherboardSlotId, b.MotherboardFastenerId, attach, 1));
+            var cpu = Require(kit.ReleaseCanonicalProcessorForAssembly(Id<CustomPcBuildKitAssemblyOperationIdScope>("cpu"),
+                order, socket, kit.Revision, inventory.Revision)).Line.ItemId;
+            Require(b.SeatProcessor(Id<AssemblyOperationIdScope>("seat.cpu"), cpu, b.ProcessorSlotId, attach, secure, 2));
+            var ram = Require(kit.ReleaseCanonicalMemoryModuleForAssembly(Id<CustomPcBuildKitAssemblyOperationIdScope>("ram"),
+                order, dimm, kit.Revision, inventory.Revision)).Line.ItemId;
+            var oldBoard = Require(b.CaptureMotherboardSnapshot());
+            var oldCpu = Require(b.CaptureProcessorSocketSnapshot());
+            var oldRam = Require(b.CaptureMemorySlotSnapshot());
+            var oldHistory = Require(b.CaptureMemoryAssemblyHistory());
+            var seat = Id<AssemblyOperationIdScope>("seat.ram");
+            Require(b.SeatMemoryModule(seat, ram, slot.SlotId, DimmKeyOrientation.NotchAligned, attach, secure, 3));
+            Require(b.RemoveMemoryModule(Id<AssemblyOperationIdScope>("remove"), ram, slot.SlotId, seat, 4));
+
+            var saved = Require(inventory.CaptureSnapshot());
+            var stock = Require(InventoryAuthority.RestoreSnapshot(owner.Quotes.Catalog, saved));
+            Assert.That(b.RestoreMemorySlotSnapshot(stock, oldBoard, oldCpu, oldRam, oldHistory).IsFailure, Is.True);
+            var loaded = Require(b.RestoreMemorySlotSnapshot(stock, Require(b.CaptureMotherboardSnapshot()),
+                Require(b.CaptureProcessorSocketSnapshot()), Require(b.CaptureMemorySlotSnapshot()),
+                Require(b.CaptureMemoryAssemblyHistory())));
+            Assert.That(Require(stock.CaptureSnapshot()).CopyBytes(), Is.EqualTo(saved.CopyBytes()));
+            Require(loaded.SeatMemoryModule(Id<AssemblyOperationIdScope>("next"), ram, slot.SlotId,
+                DimmKeyOrientation.NotchAligned, attach, secure, 5));
+            Assert.That(stock.TryGetSerializedItem(ram, out var item), Is.True);
+            Assert.That(item.ContainerId, Is.EqualTo(dimm));
+            Ok(stock.ValidateInvariants());
+        }
+
+        [Test]
+        public void BuildKitCapturePreservesHeldStagedAndHandedOffHistory()
+        {
+            var fixture = new Fixture();
+            var order = fixture.Issue(fixture.CreateQuote()).BuildOrder;
+            var orderAuthority = fixture.Creation.Authority;
+            var inventory = orderAuthority.Inventory;
+            var hands = Id<ContainerIdScope>("hands");
+            var floor = Id<ContainerIdScope>("floor");
+            var bins = Enumerable.Range(0, 10).Select(i => Id<ContainerIdScope>("kit." + i)).ToArray();
+            Ok(inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(hands, InventoryContainerKind.ActorHands, 1))));
+            foreach (var bin in bins)
+                Ok(inventory.RegisterContainer(Require(InventoryContainerDefinition.Create(bin, InventoryContainerKind.BuildKit, 1))));
+            Require(inventory.ClaimManagedSerializedTransferContainer(order.WorkbenchContainerId));
+            var (kit, steps) = StageKit(orderAuthority, order, floor, hands, bins);
             var beforeHandoff = Require(kit.CaptureSnapshot());
             var prepared = Require(kit.PrepareInventoryMotherboardAssemblyHandoffForRecovery(
                 Id<CustomPcBuildKitAssemblyOperationIdScope>("handoff"), order, order.WorkbenchContainerId,

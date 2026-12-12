@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using PCShopEmpire3D.Catalog;
@@ -5,6 +7,7 @@ using PCShopEmpire3D.Core.Primitives;
 using PCShopEmpire3D.Core.Time;
 using PCShopEmpire3D.Inventory;
 using PCShopEmpire3D.Orders;
+using PCShopEmpire3D.Save;
 
 namespace PCShopEmpire3D.Tests.EditMode.Orders
 {
@@ -18,6 +21,141 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
         private static readonly StableId<DeliveryIdScope> Delivery = DeliveryId("delivery.001");
         private static readonly InventoryUnitCost SerializedCost = UnitCost("EUR", 42_000);
         private static readonly InventoryUnitCost BatchCost = UnitCost("EUR", 25);
+
+        [Test]
+        public void EveryPurchaseStageResumesFromDiskWithoutReplayingStockIntake()
+        {
+            var f = CreateFixture();
+            var steps = new Func<Fixture, OperationResult>[]
+            {
+                x => x.Orders.PlaceOrder(Order, SupplierId("supplier.northstar"), ValidLines(), Time(1)),
+                x => x.Orders.ConfirmOrder(Order, Delivery, Time(2), Time(4), Time(8)),
+                x => x.Orders.DispatchOrder(Order, Time(3)),
+                x => x.Orders.RegisterArrival(Order, CompleteManifest(), Time(4)),
+                x => x.Orders.AcceptDelivery(Order, Receiving, x.Inventory, Time(5))
+            };
+            for (int stage = 0; stage <= steps.Length; stage++)
+            {
+                f = RoundTrip(f);
+                Assert.That(f.Orders.Revision, Is.EqualTo(stage));
+                if (stage > 0)
+                {
+                    Assert.That(f.Orders.TryGetOrder(Order, out var record), Is.True);
+                    Assert.That(record.Status, Is.EqualTo((PurchaseOrderStatus)stage));
+                    long revision = f.Inventory.Revision;
+                    Assert.That(steps[stage - 1](f).Error, Is.EqualTo(stage == 1
+                        ? OrderFailures.DuplicateOrder : OrderFailures.InvalidStateTransition));
+                    Assert.That(f.Inventory.Revision, Is.EqualTo(revision));
+                    Assert.That(f.Orders.Revision, Is.EqualTo(stage));
+                }
+                Assert.That(f.Inventory.GetContainerQuantity(Receiving).Value, Is.EqualTo(stage == 5 ? 6 : 0));
+                if (stage < steps.Length) Assert.That(steps[stage](f).IsSuccess, Is.True);
+            }
+
+            var second = OrderId("purchase-order.000");
+            Assert.That(f.Orders.PlaceOrder(second, SupplierId("supplier.other"), ValidLines(), Time(6)).IsSuccess, Is.True);
+            f = RoundTrip(f);
+            Assert.That(f.Orders.ConfirmOrder(second, Delivery, Time(7), Time(8), Time(9)).Error,
+                Is.EqualTo(OrderFailures.DuplicateDelivery));
+            Assert.That(f.Orders.Revision, Is.EqualTo(6));
+            Assert.That(f.Orders.ConfirmOrder(second, DeliveryId("delivery.002"), Time(7), Time(8), Time(9)).IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void GarageDeliveryRemainsAcceptedAfterTheSerialHasLeftInventory()
+        {
+            var f = CreateFixture();
+            var line = PurchaseOrderLine.Create(SerializedProduct, 1, SerializedCost).Value;
+            var item = Serialized("inventory.item.northstar-a60-001", SerializedProduct);
+            var manifest = Manifest(Delivery, new[] { item }, Array.Empty<InventoryBatchIntake>());
+            Assert.That(f.Orders.PlaceOrder(Order, SupplierId("supplier.northstar-distribution"),
+                new[] { line }, Time(1)).IsSuccess, Is.True);
+            Assert.That(f.Orders.ConfirmOrder(Order, Delivery, Time(2), Time(3), Time(5)).IsSuccess, Is.True);
+            Assert.That(f.Orders.DispatchOrder(Order, Time(3)).IsSuccess, Is.True);
+            Assert.That(f.Orders.RegisterArrival(Order, manifest, Time(4)).IsSuccess, Is.True);
+            f = RoundTrip(f);
+            Assert.That(f.Orders.AcceptDelivery(Order, Receiving, f.Inventory, Time(5)).IsSuccess, Is.True);
+            Assert.That(f.Inventory.TransferSerializedItem(item.ItemId, Shelf).IsSuccess, Is.True);
+            var reservation = StableId<ReservationIdScope>.Parse("reservation.gpu");
+            Assert.That(f.Inventory.ReserveSerializedItem(reservation,
+                StableId<InventoryClaimIdScope>.Parse("claim.gpu"), item.ItemId).IsSuccess, Is.True);
+            Assert.That(f.Inventory.ConsumeReservation(reservation).IsSuccess, Is.True);
+            f = RoundTrip(f);
+            Assert.That(f.Orders.TryGetOrder(Order, out var accepted), Is.True);
+            Assert.That(accepted.AcceptedAt, Is.EqualTo(Time(5)));
+            Assert.That(accepted.Manifest.Intake.SerializedItems.Single().ItemId, Is.EqualTo(item.ItemId));
+            Assert.That(f.Orders.AcceptDelivery(Order, Receiving, f.Inventory, Time(5)).Error,
+                Is.EqualTo(OrderFailures.InvalidStateTransition));
+            Assert.That(f.Inventory.SerializedItemCount, Is.Zero);
+        }
+
+        [Test]
+        public void InvalidPurchaseSectionsLeaveTheSameInventoryAvailableForRetry()
+        {
+            var f = CreateFixture();
+            PlaceConfirmDispatch(f);
+            Assert.That(f.Orders.RegisterArrival(Order, CompleteManifest(), Time(5)).IsSuccess, Is.True);
+            Assert.That(f.Orders.AcceptDelivery(Order, Receiving, f.Inventory, Time(6)).IsSuccess, Is.True);
+            var (bytes, saved) = ReadFromDisk(f);
+            var stock = InventoryAuthority.RestoreSnapshot(f.Catalog, new InventorySnapshot(saved)).Value;
+            bool Load(byte[] data) => PurchaseOrderAuthority.RestoreSnapshot(f.Catalog, stock, data).IsSuccess;
+
+            Assert.That(PurchaseOrderAuthority.RestoreSnapshot(CreateFixture().Catalog, stock, bytes).IsFailure, Is.True);
+            Assert.That(Load(null), Is.False);
+            Assert.That(Load(bytes.Take(bytes.Length - 1).ToArray()), Is.False);
+            Assert.That(Load(bytes.Concat(new byte[] { 0 }).ToArray()), Is.False);
+            void Reject(int offset, byte value)
+            {
+                var invalid = (byte[])bytes.Clone();
+                invalid[offset] = value;
+                Assert.That(Load(invalid), Is.False);
+            }
+            Reject(0, 2); // Unsupported version
+            Reject(4, 4); // Accepted order with only four transitions
+            Reject(bytes.Length - 17, (byte)'x'); // Unknown receiving container
+            Reject(bytes.Length - 16, 0); // Acceptance before arrival
+            Reject(bytes.Length - 16 - Receiving.Value.Length - 8, 3); // Short batch
+            Assert.That(Load(bytes), Is.True);
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(saved));
+        }
+
+        private static Fixture RoundTrip(Fixture f)
+        {
+            long revision = f.Inventory.Revision;
+            var (orders, inventory) = ReadFromDisk(f);
+            var stock = InventoryAuthority.RestoreSnapshot(f.Catalog, new InventorySnapshot(inventory)).Value;
+            var loaded = PurchaseOrderAuthority.RestoreSnapshot(f.Catalog, stock, orders).Value;
+            Assert.That(loaded.CaptureSnapshot().Value, Is.EqualTo(f.Orders.CaptureSnapshot().Value));
+            Assert.That(stock.Revision, Is.EqualTo(revision));
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(f.Inventory.CaptureSnapshot().Value.CopyBytes()));
+            return new Fixture(f.Catalog, loaded, stock);
+        }
+
+        private static (byte[] Orders, byte[] Inventory) ReadFromDisk(Fixture f)
+        {
+            var orders = f.Orders.CaptureSnapshot().Value;
+            var inventory = f.Inventory.CaptureSnapshot().Value.CopyBytes();
+            var parts = new[]
+            {
+                new SaveSection("purchase-orders", PurchaseOrderAuthority.SnapshotVersion, orders),
+                new SaveSection("inventory", InventorySnapshot.SchemaVersion, inventory)
+            };
+            var contract = new SaveContract(1, new string('a', 64), new string('b', 64), parts.Select(p => p.Schema).ToArray());
+            var slot = Guid.NewGuid();
+            var directory = Path.Combine(Path.GetTempPath(), "pcshop-orders-" + slot.ToString("N"));
+            try
+            {
+                var save = new SaveSnapshot(slot, Guid.NewGuid(), 1, 1, contract.BuildFingerprint, contract.CatalogFingerprint, parts);
+                Assert.That(new AtomicSaveStore(directory, contract).Write(save, default).IsSuccess, Is.True);
+                var sections = new AtomicSaveStore(directory, contract).Read(slot).Value.Snapshot.Sections
+                    .ToDictionary(p => p.Schema.Id, p => p.CopyPayload());
+                return (sections["purchase-orders"], sections["inventory"]);
+            }
+            finally
+            {
+                if (Directory.Exists(directory)) Directory.Delete(directory, true);
+            }
+        }
 
         [Test]
         public void CompleteDeliveryEntersInventoryOnlyAfterPhysicalAcceptance()
@@ -533,7 +671,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
             inventory.RegisterContainer(InventoryContainerDefinition.Create(
                 Shelf, InventoryContainerKind.Shelf, 50).Value);
             return new Fixture(
-                PurchaseOrderAuthority.Create(catalog).Value,
+                catalog, PurchaseOrderAuthority.Create(catalog).Value,
                 inventory);
         }
 
@@ -569,11 +707,14 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
 
         private sealed class Fixture
         {
-            public Fixture(PurchaseOrderAuthority orders, InventoryAuthority inventory)
+            public Fixture(ProductCatalog catalog, PurchaseOrderAuthority orders, InventoryAuthority inventory)
             {
+                Catalog = catalog;
                 Orders = orders;
                 Inventory = inventory;
             }
+
+            public ProductCatalog Catalog { get; }
 
             public PurchaseOrderAuthority Orders { get; }
 
