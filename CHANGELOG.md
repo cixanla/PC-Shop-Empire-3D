@@ -6,6 +6,8 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- Raf etiketleri, raf boşaldıktan sonra da fiyat ve teklif sürümüyle yükleniyor. İki sipariş aynı teslimata bağlanmışsa yükleme reddediliyor.
+
 - RAM mandalları, seri modül ve fiziksel teslim alınmış satın alma siparişi diskten yüklenebiliyor. Aynı kayıt tekrar açıldığında stok girişi tekrarlanmıyor. [Garaj kaydı](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
 
 - Yarım montajda soketteki seri işlemci, mandal ve anakartla olan işlem bağlantıları kayıttan geri yükleniyor. [İşlemci yuvası](Docs/ADR-0084-PROCESSOR-SOCKET-RESTORE.md).

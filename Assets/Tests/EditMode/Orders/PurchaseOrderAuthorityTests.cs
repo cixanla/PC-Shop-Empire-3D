@@ -119,6 +119,32 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
             Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(saved));
         }
 
+        [Test]
+        public void ConflictingDeliveryOwnerInPurchaseSaveRejectsBeforeRetry()
+        {
+            var f = CreateFixture();
+            var second = OrderId("purchase-order.002");
+            foreach (var id in new[] { Order, second })
+                Assert.That(f.Orders.PlaceOrder(id, SupplierId("supplier.test"), ValidLines(), Time(1)).IsSuccess, Is.True);
+            var firstDelivery = DeliveryId("delivery.owner.0");
+            var otherDelivery = DeliveryId("delivery.owner.3");
+            Assert.That(f.Orders.ConfirmOrder(Order, firstDelivery, Time(2), Time(3), Time(4)).IsSuccess, Is.True);
+            Assert.That(f.Orders.ConfirmOrder(second, otherDelivery, Time(2), Time(3), Time(4)).IsSuccess, Is.True);
+            var (bytes, savedStock) = ReadFromDisk(f);
+            var stock = InventoryAuthority.RestoreSnapshot(f.Catalog, new InventorySnapshot(savedStock)).Value;
+            var bad = (byte[])bytes.Clone();
+            var encoded = System.Text.Encoding.ASCII.GetString(bad);
+            int index = encoded.IndexOf(otherDelivery.Value, System.StringComparison.Ordinal);
+            Assert.That(index, Is.GreaterThanOrEqualTo(0));
+            bad[index + otherDelivery.Value.Length - 1] = (byte)'0';
+            Assert.That(PurchaseOrderAuthority.RestoreSnapshot(f.Catalog, stock, bad).IsFailure, Is.True);
+            var restored = PurchaseOrderAuthority.RestoreSnapshot(f.Catalog, stock, bytes).Value;
+            Assert.That(restored.TryGetOrder(second, out var item), Is.True);
+            Assert.That(item.DeliveryId, Is.EqualTo(otherDelivery));
+            Assert.That(restored.DispatchOrder(second, Time(3)).IsSuccess, Is.True);
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(savedStock));
+        }
+
         private static Fixture RoundTrip(Fixture f)
         {
             long revision = f.Inventory.Revision;

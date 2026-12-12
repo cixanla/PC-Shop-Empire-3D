@@ -10,7 +10,7 @@ namespace PCShopEmpire3D.Retail
     /// The sole authority for shelf/product offers. Inventory validates shelf identity but
     /// never owns price state. Failed commands leave both records and Revision unchanged.
     /// </summary>
-    public sealed class ShelfOfferAuthority
+    public sealed partial class ShelfOfferAuthority
     {
         private readonly ProductCatalog _catalog;
         private readonly InventoryAuthority _inventory;

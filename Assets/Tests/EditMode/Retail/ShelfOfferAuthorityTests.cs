@@ -1,8 +1,15 @@
+using System;
+using System.Linq;
+using System.Text;
 using NUnit.Framework;
+using PCShopEmpire3D.Actors;
+using PCShopEmpire3D.Core.Time;
 using PCShopEmpire3D.Catalog;
 using PCShopEmpire3D.Core.Primitives;
 using PCShopEmpire3D.Inventory;
 using PCShopEmpire3D.Retail;
+using PCShopEmpire3D.Save;
+using PCShopEmpire3D.Tests.EditMode.Assembly;
 
 namespace PCShopEmpire3D.Tests.EditMode.Retail
 {
@@ -20,6 +27,151 @@ namespace PCShopEmpire3D.Tests.EditMode.Retail
             StableId<ContainerIdScope>.Parse("inventory.container.tests-receiving");
         private static readonly StableId<ShelfOfferIdScope> OfferId =
             StableId<ShelfOfferIdScope>.Parse("retail.offer.tests-a60-shelf-a");
+
+        private static readonly StableId<ShelfOfferIdScope> SecondOfferId =
+            StableId<ShelfOfferIdScope>.Parse("retail.offer.tests-a60-shelf-b");
+
+        [Test]
+        public void EmptyOffersResumeOnTheRestoredInventory()
+        {
+            var f = CreateFixture();
+            var catalog = CreateFixture().Catalog;
+            var (stock, bytes) = ReadFromDisk(f, catalog);
+            var loaded = ShelfOfferAuthority.RestoreSnapshot(catalog, stock, bytes).Value;
+            Assert.That(loaded.Count, Is.Zero);
+            Assert.That(loaded.Revision, Is.Zero);
+            Assert.That(loaded.CaptureSnapshot().Value, Is.EqualTo(bytes));
+            var added = StableId<ContainerIdScope>.Parse("shelf.after-load");
+            RegisterContainer(stock, added, InventoryContainerKind.Shelf);
+            Assert.That(loaded.SetOffer(OfferId, ProductId, added, "EUR", 100).IsSuccess, Is.True);
+            Assert.That(f.Offers.SetOffer(OfferId, ProductId, added, "EUR", 100).Error,
+                Is.EqualTo(RetailFailures.UnknownShelfContainer));
+        }
+
+        [Test]
+        public void TwoRepricedShelvesKeepTheirLabelsAndRevisionsAfterConsumption()
+        {
+            var f = CreateFixture();
+            var item = StableId<ItemInstanceIdScope>.Parse("item.gpu");
+            var reservation = StableId<ReservationIdScope>.Parse("reservation.gpu");
+            Assert.That(f.Inventory.ReceiveSerializedItem(item, ProductId, ShelfId, InventoryCondition.New,
+                InventoryUnitCost.Create("EUR", 42000).Value).IsSuccess, Is.True);
+            Assert.That(f.Offers.SetOffer(SecondOfferId, ProductId, SecondShelfId, "USD", 50000).IsSuccess, Is.True);
+            Assert.That(PublishDefault(f).IsSuccess, Is.True);
+            Assert.That(f.Offers.SetOffer(OfferId, ProductId, ShelfId, "EUR", 52000).IsSuccess, Is.True);
+            Assert.That(f.Offers.SetOffer(SecondOfferId, ProductId, SecondShelfId, "USD", 49000).IsSuccess, Is.True);
+            Assert.That(f.Inventory.ReserveSerializedItem(reservation,
+                StableId<InventoryClaimIdScope>.Parse("claim.gpu"), item).IsSuccess, Is.True);
+            Assert.That(f.Inventory.ConsumeReservation(reservation).IsSuccess, Is.True);
+
+            var (stock, bytes) = ReadFromDisk(f);
+            var loaded = ShelfOfferAuthority.RestoreSnapshot(f.Catalog, stock, bytes).Value;
+            Assert.That(loaded.GetOffers().Select(o => o.Id), Is.EqualTo(new[] { OfferId, SecondOfferId }));
+            Assert.That(loaded.TryGetOfferForShelfProduct(ShelfId, ProductId, out var first), Is.True);
+            Assert.That(first.Price, Is.EqualTo(ShelfPrice.Create("EUR", 52000).Value));
+            Assert.That(first.OfferRevision, Is.EqualTo(2));
+            Assert.That(loaded.SetOffer(OfferId, ProductId, ShelfId, "EUR", 52000).IsSuccess, Is.True);
+            Assert.That(loaded.SetOffer(OfferId, SecondProductId, ShelfId, "EUR", 1).Error,
+                Is.EqualTo(RetailFailures.OfferIdentityConflict));
+            Assert.That(loaded.SetOffer(StableId<ShelfOfferIdScope>.Parse("third"), ProductId, ShelfId, "EUR", 1).Error,
+                Is.EqualTo(RetailFailures.DuplicateShelfProduct));
+            Assert.That(loaded.CaptureSnapshot().Value, Is.EqualTo(bytes));
+            Assert.That(loaded.Revision, Is.EqualTo(4));
+            Assert.That(loaded.SetOffer(OfferId, ProductId, ShelfId, "EUR", 51000).IsSuccess, Is.True);
+            Assert.That(loaded.Revision, Is.EqualTo(5));
+            Assert.That(loaded.GetOffers().Select(o => o.OfferRevision), Is.EqualTo(new long[] { 3, 2 }));
+            Assert.That(loaded.GetOffers()[1].Price, Is.EqualTo(ShelfPrice.Create("USD", 49000).Value));
+            Assert.That(stock.GetTotalQuantity(ProductId).Value, Is.Zero);
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(f.Inventory.CaptureSnapshot().Value.CopyBytes()));
+        }
+
+        [Test]
+        public void ReturningToTheSamePriceDoesNotReviveAnOldDecisionAfterLoad()
+        {
+            var f = CreateFixture();
+            Assert.That(PublishDefault(f).IsSuccess, Is.True);
+            Assert.That(f.Offers.TryGetOffer(OfferId, out var old), Is.True);
+            Assert.That(f.Offers.SetOffer(OfferId, ProductId, ShelfId, "EUR", 51000).IsSuccess, Is.True);
+            Assert.That(PublishDefault(f).IsSuccess, Is.True);
+            var (stock, bytes) = ReadFromDisk(f);
+            var loaded = ShelfOfferAuthority.RestoreSnapshot(f.Catalog, stock, bytes).Value;
+            Assert.That(loaded.TryGetOffer(OfferId, out var current), Is.True);
+            Assert.That(current.Price, Is.EqualTo(old.Price));
+            Assert.That(current.OfferRevision, Is.EqualTo(3));
+
+            var visits = CustomerVisitAuthority.Create(f.Catalog, SimulationDuration.FromMilliseconds(60000),
+                CustomerVisitAuthority.RequiredRouteAttemptLimit).Value;
+            var meetings = CustomerConsultationAuthority.Create(visits).Value;
+            var customer = StableId<CustomerIdScope>.Parse("customer");
+            var visit = StableId<CustomerVisitIdScope>.Parse("visit");
+            var meeting = StableId<CustomerConsultationIdScope>.Parse("meeting");
+            SimulationTimestamp At(int tick) => SimulationTimestamp.Create(tick, tick * 1000L);
+            Assert.That(visits.StartVisit(visit, StableId<CustomerIntentIdScope>.Parse("intent"), customer,
+                ProductId, CustomerNeedKind.GraphicsUpgrade, At(1)).IsSuccess, Is.True);
+            Assert.That(visits.MarkBrowseArrival(visit, At(2)).IsSuccess, Is.True);
+            Assert.That(visits.TryGetVisit(visit, out var browsing), Is.True);
+            Assert.That(meetings.RecordConsultation(meeting, browsing, At(3)).IsSuccess, Is.True);
+            Assert.That(meetings.TryGetConsultation(meeting, out var consultation), Is.True);
+            var binding = CustomerRetailIdentityBinding.Create(StableId<CustomerRetailIdentityBindingIdScope>.Parse("binding"),
+                customer, StableId<RetailCustomerIdScope>.Parse("retail.customer")).Value;
+            var actions = CustomerOfferDecisionActionAuthority.Create(loaded,
+                RetailBasketAuthority.Create(loaded, stock).Value, visits, meetings).Value;
+            OperationResult Decline(ShelfOfferRecord offer) => actions.ApplyLeave(
+                StableId<CustomerOfferDecisionActionIdScope>.Parse("decline"), binding,
+                CustomerOfferDecisionEvaluator.Evaluate(browsing, consultation, offer,
+                    ShelfPrice.Create("EUR", 50000).Value).Value, At(4));
+
+            Assert.That(Decline(old).Error, Is.EqualTo(CustomerOfferDecisionActionFailures.DecisionStale));
+            Assert.That(actions.Revision, Is.Zero);
+            Assert.That(loaded.CaptureSnapshot().Value, Is.EqualTo(bytes));
+            Assert.That(Decline(current).IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void ConflictingOrCorruptRowsAllowCleanRetryOnTheSameStock()
+        {
+            var f = CreateFixture();
+            Assert.That(PublishDefault(f).IsSuccess, Is.True);
+            Assert.That(f.Offers.SetOffer(SecondOfferId, ProductId, SecondShelfId, "EUR", 51000).IsSuccess, Is.True);
+            var (stock, bytes) = ReadFromDisk(f);
+            bool Load(byte[] data) => ShelfOfferAuthority.RestoreSnapshot(f.Catalog, stock, data).IsSuccess;
+            Assert.That(ShelfOfferAuthority.RestoreSnapshot(CreateFixture().Catalog, stock, bytes).IsFailure, Is.True);
+            Assert.That(ShelfOfferAuthority.RestoreSnapshot(f.Catalog, f.Inventory, bytes).IsFailure, Is.True);
+            Assert.That(Load(bytes.Take(bytes.Length - 1).ToArray()), Is.False);
+            Assert.That(Load(bytes.Concat(new byte[] { 0 }).ToArray()), Is.False);
+            void Reject(int offset, byte value)
+            {
+                var invalid = (byte[])bytes.Clone();
+                invalid[offset] = value;
+                Assert.That(Load(invalid), Is.False);
+            }
+            Reject(0, 2); // Unsupported version
+            Reject(4, 3); // Revision disagrees with the offer revisions
+            Reject(bytes.Length - 8, 0); // Zero offer revision
+            Reject(bytes.Length - 9, 1); // Price exceeds the limit
+            var text = Encoding.ASCII.GetString(bytes);
+            int LastByte(string key) => text.LastIndexOf(key, StringComparison.Ordinal) + key.Length - 1;
+            Reject(LastByte("EUR"), (byte)'r');
+            Reject(LastByte(ProductId.Value), (byte)'x');
+            Reject(LastByte(SecondOfferId.Value), (byte)'a'); // Duplicate offer ID
+            Reject(LastByte(SecondShelfId.Value), (byte)'a'); // Duplicate shelf/product
+            Reject(LastByte(SecondShelfId.Value), (byte)'x'); // Unknown shelf
+            Assert.That(Load(bytes), Is.True);
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(f.Inventory.CaptureSnapshot().Value.CopyBytes()));
+        }
+
+        private static (InventoryAuthority Stock, byte[] Offers) ReadFromDisk(Fixture f, ProductCatalog catalog = null)
+        {
+            var bytes = f.Offers.CaptureSnapshot().Value;
+            var sections = AssemblyBuildAuthorityTests.ReadFromSaveFile(new[]
+            {
+                new SaveSection("inventory", InventorySnapshot.SchemaVersion, f.Inventory.CaptureSnapshot().Value.CopyBytes()),
+                new SaveSection("shelf-offers", ShelfOfferAuthority.SnapshotVersion, bytes)
+            });
+            Assert.That(sections["shelf-offers"], Is.EqualTo(f.Offers.CaptureSnapshot().Value));
+            var stock = InventoryAuthority.RestoreSnapshot(catalog ?? f.Catalog, new InventorySnapshot(sections["inventory"])).Value;
+            return (stock, sections["shelf-offers"]);
+        }
 
         [Test]
         public void CreateRequiresCatalogAndInventory()

@@ -129,3 +129,5 @@ Mac hizmeti bulutun yalnızca yayımlanmış kaynağı sınadığı koşularda d
 Raf etiketlerini ve fiyat sürümlerini kaydeden dört dosyalık öneri bağımsız sunucuda 594 test geçti. Kesinti işçisi ayrıca iki farklı siparişin aynı teslimat kimliğini sahiplenmesini engelleyen bir regresyon üretti. Bu yeni test 591 testin içinde ayrıca çalıştı. Her iki yamanın içeriği ve kaynak sürümü Mac gelen kutusunda doğrulandı. [Raf ve sipariş için bağımsız sonuçlar](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48915234675).
 
 12 Aralık'ta saatlik denetimin kaydı yenilenip sunucudan etkin olarak geri okundu. Yerel saatle 03.14 kontrolünde otomatik zamanlama olayı henüz görünmüyordu. Yukarıdaki sonuçlar elle başlatılan kesinti tatbikatlarına aittir.
+
+Mac ana görevi iki yamayı birlikte aldı. Hedefli 40 Unity testi ve 595 taşınabilir test geçti. Dört raf testi ve sunucunun hazırladığı çift teslimat sahipliği testi Unity çıktısında isimleriyle doğrulandı.
