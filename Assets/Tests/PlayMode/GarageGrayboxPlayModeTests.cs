@@ -996,6 +996,20 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(marker.MotherboardBinding.IsAuthorityInHands, Is.True);
             Assert.That(marker.PlayerCarry.PromptText, Does.Contain("HASSAS PARÇA"));
 
+            Camera view = marker.PlayerMotor.GetComponentInChildren<Camera>(true);
+            Vector3 boardPosition = view.transform.InverseTransformPoint(motherboard.transform.position);
+            Assert.That(boardPosition.z, Is.InRange(0.65f, 0.75f));
+            Vector3 boardScreen = view.WorldToViewportPoint(motherboard.transform.position);
+            Assert.That(boardScreen.y, Is.InRange(0.20f, 0.40f));
+            var grips = view.GetComponentInChildren<VisibleHandsPresenter>(true);
+            Assert.That(grips.transform.childCount, Is.EqualTo(2));
+            foreach (Transform glove in grips.transform)
+            {
+                Vector3 edge = motherboard.transform.InverseTransformPoint(glove.position);
+                Assert.That(Mathf.Abs(edge.x), Is.InRange(0.12f, 0.18f));
+                Assert.That(Mathf.Abs(edge.z), Is.LessThan(0.07f));
+            }
+
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             InputSystem.Update();
             MovePlayerToMotherboardSeat(marker);
@@ -2209,6 +2223,15 @@ namespace PCShopEmpire3D.Tests.PlayMode
             int seatedReceiptCount = session.AssemblyBuild.ReceiptCount;
 
             MovePlayerToMotherboardFastener(marker);
+            Vector3 viewer = marker.PlayerMotor.GetComponentInChildren<Camera>(true).transform.position;
+            foreach (TextMesh label in new[] {
+                         marker.MotherboardFastener.StatusText, marker.MotherboardBuildKit.ProgressText })
+            {
+                Vector3 towardPlayer = (viewer - label.transform.position).normalized;
+                Assert.That(Vector3.Dot(-label.transform.forward, towardPlayer), Is.GreaterThan(0.1f),
+                    label.name);
+            }
+
             marker.PlayerMotor.SetPaused(true);
             InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
             InputSystem.Update();

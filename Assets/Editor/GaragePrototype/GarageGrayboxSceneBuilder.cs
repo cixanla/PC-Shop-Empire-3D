@@ -1645,12 +1645,12 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 .AddComponent<TextMesh>();
             fastenerStatusText.transform.SetParent(statusPlate.transform, false);
             fastenerStatusText.transform.localPosition = new Vector3(0f, 0f, -0.010f);
-            fastenerStatusText.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            fastenerStatusText.transform.localRotation = Quaternion.identity;
             fastenerStatusText.anchor = TextAnchor.MiddleCenter;
             fastenerStatusText.alignment = TextAlignment.Center;
-            fastenerStatusText.characterSize = 0.011f;
+            fastenerStatusText.characterSize = 0.0055f;
             fastenerStatusText.fontSize = 36;
-            fastenerStatusText.color = new Color(0.88f, 0.92f, 0.90f);
+            fastenerStatusText.color = Color.black;
             DisableDecorativeRendererCost(fastenerStatusText.GetComponent<Renderer>());
 
             MotherboardFastenerProjection fastener = fastenerRoot.gameObject.AddComponent<
@@ -2048,7 +2048,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 GarageStockFlowSession.MotherboardDisplayName,
                 body,
                 new Vector3(0.127f, 0.127f, 0.045f),
-                new Vector3(0f, -0.05f, 0f),
+                new Vector3(0f, -0.05f, -0.65f),
                 new Vector3(0f, 180f, 0f),
                 PhysicalCarryProfile.PcComponent);
             MotherboardAssemblyItemBinding binding = motherboardRoot.AddComponent<

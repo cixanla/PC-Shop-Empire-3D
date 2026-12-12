@@ -3888,11 +3888,11 @@ namespace PCShopEmpire3D.Presentation.Interaction
             return result;
         }
 
-        private void SetHandsState(VisibleHandsState state)
+        private void SetHandsState(VisibleHandsState state, bool gripMotherboard = false)
         {
             if (hands != null)
             {
-                hands.SetState(state);
+                hands.SetState(state, gripMotherboard);
             }
         }
 
@@ -3902,7 +3902,9 @@ namespace PCShopEmpire3D.Presentation.Interaction
                                  HeldItem.CarryProfile == PhysicalCarryProfile.LargeBox;
             SetHandsState(carryingLarge
                 ? (blocked ? VisibleHandsState.LargeDropBlocked : VisibleHandsState.CarryingLargeItem)
-                : (blocked ? VisibleHandsState.DropBlocked : VisibleHandsState.CarryingSmallItem));
+                : (blocked ? VisibleHandsState.DropBlocked : VisibleHandsState.CarryingSmallItem),
+                gripMotherboard: HeldItem != null && motherboardAssemblyBinding != null &&
+                                 HeldItem == motherboardAssemblyBinding.PhysicalItem);
         }
 
         private static InventoryItemWorldBinding GetInventoryBinding(PhysicalItemProjection item)

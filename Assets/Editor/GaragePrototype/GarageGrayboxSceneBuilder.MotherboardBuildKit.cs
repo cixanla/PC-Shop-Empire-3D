@@ -108,7 +108,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 new Vector3(1.35f, 1.72f, 4.682f),
                 new Vector3(0.62f, 0.32f, 0.012f),
                 0.006f,
-                labelPaper,
+                rubber,
                 false);
             GameObject clip = CreateBeveledCube(
                 "MotherboardBuildKitProgressClip",
@@ -129,12 +129,12 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 "MotherboardBuildKitProgressText").AddComponent<TextMesh>();
             progressText.transform.SetParent(root, false);
             progressText.transform.localPosition = new Vector3(1.35f, 1.72f, 4.673f);
-            progressText.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            progressText.transform.localRotation = Quaternion.identity;
             progressText.anchor = TextAnchor.MiddleCenter;
             progressText.alignment = TextAlignment.Center;
-            progressText.characterSize = 0.022f;
+            progressText.characterSize = 0.013f;
             progressText.fontSize = 42;
-            progressText.color = new Color(0.12f, 0.10f, 0.075f);
+            progressText.color = Color.white;
             progressText.text = "BUILD KIT • 0/10\nANAKART BEKLİYOR";
             progressText.gameObject.layer = ignoreRaycast;
             DisableDecorativeRendererCost(progressText.GetComponent<Renderer>());

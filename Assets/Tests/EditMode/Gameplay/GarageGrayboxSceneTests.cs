@@ -711,6 +711,10 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                     "Build Kit support must sit on, not overlap, the workbench top.");
                 Assert.That(motherboardBuildKit.ProgressText.gameObject.layer,
                     Is.EqualTo(LayerMask.NameToLayer("Ignore Raycast")));
+                Assert.That(motherboardBuildKit.ProgressText.transform.forward,
+                    Is.EqualTo(Vector3.forward));
+                Assert.That(motherboardBuildKit.ProgressText.color, Is.EqualTo(Color.white));
+                Assert.That(motherboardBuildKit.ProgressText.characterSize, Is.EqualTo(0.013f));
                 Assert.That(motherboardBuildKit.ProgressText.text,
                     Does.Contain("BUILD KIT"));
                 Assert.That(motherboardBuildKit.StagedComponentCount,
@@ -3729,7 +3733,9 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(Vector3.Distance(
                     fastener.StatusText.transform.localPosition,
                     new Vector3(0f, 0f, -0.010f)), Is.LessThan(0.0001f));
-                Assert.That(fastener.StatusText.characterSize, Is.EqualTo(0.011f));
+                Assert.That(fastener.StatusText.transform.forward, Is.EqualTo(Vector3.forward));
+                Assert.That(fastener.StatusText.color, Is.EqualTo(Color.black));
+                Assert.That(fastener.StatusText.characterSize, Is.EqualTo(0.0055f));
                 Assert.That(fastener.StatusText.fontSize, Is.EqualTo(36));
                 Renderer fastenerTextRenderer = fastener.StatusText.GetComponent<Renderer>();
                 Assert.That(fastenerTextRenderer.shadowCastingMode,

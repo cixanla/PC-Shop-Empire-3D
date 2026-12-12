@@ -18,6 +18,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
         [SerializeField, Min(0.1f)] private float maximumRange = 2f;
         [SerializeField, Range(0f, 1f)] private float minimumFocusDot = 0.94f;
 
+        private TextMesh _plateText;
+
         public Transform SnapAnchor => snapAnchor;
 
         public Collider FocusCollider => focusCollider;
@@ -110,6 +112,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             if (statusRenderer != null && readyMaterial != null)
             {
                 statusRenderer.sharedMaterial = readyMaterial;
+                SetPlateInk(Color.black);
             }
         }
 
@@ -124,6 +127,21 @@ namespace PCShopEmpire3D.Presentation.Interaction
             if (target != null)
             {
                 statusRenderer.sharedMaterial = target;
+                SetPlateInk(Color.white);
+            }
+        }
+
+        // The idle plate is luminous. Placement feedback uses a translucent tint over the dark tray.
+        private void SetPlateInk(Color ink)
+        {
+            if (_plateText == null)
+            {
+                _plateText = statusRenderer.GetComponentInChildren<TextMesh>(true);
+            }
+
+            if (_plateText != null && _plateText.color != ink)
+            {
+                _plateText.color = ink;
             }
         }
 

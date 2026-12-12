@@ -37,7 +37,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             SetState(VisibleHandsState.Empty);
         }
 
-        public void SetState(VisibleHandsState state)
+        public void SetState(VisibleHandsState state, bool gripMotherboard = false)
         {
             EnsureConfigured();
             State = state;
@@ -55,6 +55,16 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     break;
                 case VisibleHandsState.CarryingSmallItem:
                 case VisibleHandsState.DropBlocked:
+                    if (gripMotherboard)
+                    {
+                        // Support the board by its edges without covering the socket.
+                        leftOffset = new Vector3(0.072f, 0.04f, 0.105f);
+                        rightOffset = new Vector3(-0.072f, 0.04f, 0.105f);
+                        leftEuler = new Vector3(-20f, 14f, -62f);
+                        rightEuler = new Vector3(-20f, -14f, 62f);
+                        break;
+                    }
+
                     leftOffset = new Vector3(-0.09f, -0.035f, 0.48f);
                     rightOffset = new Vector3(0.09f, -0.035f, 0.48f);
                     leftEuler = new Vector3(-19f, 16f, -55f);
