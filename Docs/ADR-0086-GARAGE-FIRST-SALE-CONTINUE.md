@@ -6,19 +6,27 @@
 
 Teslimatı kabul et, koliyi aç, ürünü rafa koy ve fiyatı yayınla. Müşteriye danışmanlık ver, ürünü ayır ve kasada ödemeyi al. Müşteri çıktıktan sonra Esc veya Start ile oyunu duraklat. **Garajı kaydet** düğmesi, F5 ya da kumandanın üst yüz tuşu o anki satışı kaydeder. Oyunu kapatıp açtığında aynı garaj yüklenir. Yeni garaj iki adımlı onayla açılır ve eski kayıt yeni bir satış kaydedilene kadar durur.
 
-İlk biçim on montaj parçasının ilk konumlarında kalmasını gerektiriyordu. [İkinci montaj bölümü](Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) aynı ilk satışın ardından kasaya takılan anakartı da destekler. Üçüncü sürüm işlemciyi ve mandalını da korur. RAM ve devamındaki montaj, eldeki parça, serbest konumlar, devam eden müşteri ve özel PC işi henüz bu yuvaya yazılmaz. Oyuncunun bakış yönü ve dekoratif kutuların konumları kapsam dışıdır.
+İlk biçim on montaj parçasının ilk konumlarında kalmasını gerektiriyordu. [İkinci montaj bölümü](Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) aynı ilk satışın ardından kasaya takılan anakartı da destekler. Üçüncü sürüm işlemciyi ve mandalını da korur. Dördüncü sürüm DDR5 belleği ve mandallarını da korur. M.2 ve devamındaki montaj, eldeki parça, serbest konumlar, devam eden müşteri ve özel PC işi henüz bu yuvaya yazılmaz. Oyuncunun bakış yönü ve dekoratif kutuların konumları kapsam dışıdır.
 
 ## Montaj kaydı ve geriye uyumluluk
 
 Dosyanın on iki bölümü, kayıt yuvası ve katalog kimliği değişmedi. İkinci sürümde yalnız `assembly` bölümü değişti. Bu sürümde ilk dört bayt anakart durumunun little-endian uzunluğudur. Ardından durum ve kalan tüm baytlarda sıralı işlem geçmişi bulunur. Durum veya geçmiş boşsa, sondaki veri artarsa ya da geçmişten hesaplanan durum kaydedilen durumla uyuşmazsa yükleme reddedilir. Envanter transferleri, montaj konumu, parça kimliği ve montaj işlem numaraları birlikte doğrulanır.
 
-v1 yalnız hiç kullanılmamış montaj masasıyla okunur. Oyun açılışta kendiliğinden sürüm yükseltmez. Oyuncu yeni bir kayıt aldığında v3 yazılır ve önceki dosya korumaya alınır. Önceki uygulamaların v3 açması desteklenmez.
+v1 yalnız hiç kullanılmamış montaj masasıyla okunur. Oyun açılışta kendiliğinden sürüm yükseltmez. v1, v2 ve v3 yalnızca okunur. Oyuncu yeni bir kayıt aldığında v4 yazılır ve önceki dosya `.previous` olarak korunur. Önceki uygulamaların v4 açması desteklenmez.
 
-v3 bölümü sırayla 64 bit stok revizyonu, 32 bit anakart uzunluğu ve anakart verisi, 32 bit soket uzunluğu ve soket verisi ile kalan baytlarda ortak işlem geçmişini içerir. Sayılar little-endian kodlanır. İki görünüm de v1, geçmiş v2 olmalıdır. Stok revizyonu kontrolü, parça sökülüp ilk yerine döndükten sonra farklı stok revizyonuna ait eski bir montajın yanlışlıkla eşlenmesini önler. Dosya sözleşmesi tek bölüm için sırayla belirtilen v2 ve v1 öncüllerine yalnız okuma izni verir. Daha eski bir biçime veya başka bir bölümün sürümüne örtülü izin verilmez.
+v3 bölümü sırayla 64 bit stok revizyonu, 32 bit anakart uzunluğu ve anakart verisi, 32 bit soket uzunluğu ve soket verisi ile kalan baytlarda ortak işlem geçmişini içerir. Sayılar little-endian kodlanır. İki görünüm de v1, geçmiş v2 olmalıdır. Stok revizyonu kontrolü, parça sökülüp ilk yerine döndükten sonra farklı stok revizyonuna ait eski bir montajın yanlışlıkla eşlenmesini önler. Sürüm istisnası yalnız `assembly` bölümü içindir. Başka bir bölüme örtülü izin verilmez.
 
-Soket boş, işlemci oturmuş ve mandal açık, ya da işlemci kilitli olabilir. İşlemci takılıyken kart vidasının sonradan gevşetilmesi eski kilitleme kaydını bozmaz. İşlemci sökülmüşse ancak ilk yerinde ve geçmişi tamken kaydedilebilir. Sonraki aşamalara ait geçmiş bulunduğunda kayıt engellenir. Bu sınır RAM söküldükten sonra da geçerlidir.
+Soket boş, işlemci oturmuş ve mandal açık, ya da işlemci kilitli olabilir. İşlemci takılıyken kart vidasının sonradan gevşetilmesi eski kilitleme kaydını bozmaz. İşlemci sökülmüşse ancak ilk yerinde ve geçmişi tamken kaydedilebilir.
 
-Açılışta kayıtlı anakart ve işlemci sahnedeki özgün nesnelerden kurulur. Parçaların ilk konumları önceden saklanır. Yükleme reddedilirse taşınan parçalar, vida ve mandal başlangıç düzenine döner. Fizik için güvenli konum, vida, soket, mandallar ve yuvalar yüklenen durumla eşleşir. Yeniden montaj işlemi yapılmaz. Aynı kimlikle ikinci nesne, yeri değişen başka parça, bozuk vida konumu veya desteklenmeyen işlem geçmişi bulunursa kayıt engellenir.
+[Montaj v4](Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) soket verisinin arkasına 32 bit uzunluk ve RAM yuvası v1 verisini ekler. Kalan baytlar ortak işlem geçmişi v3’tür. Oturmuş belleğin çentiği, kanal, sıra, yuva ve mandal kimlikleri, önceki takma ve sıkma işlemleri doğrulanır. İşlemci takılı olmadan da bellek kaydedilebilir. Bellek sökülmüşse yön sıfır, etkin takma kimlikleri boş olmalı ve bellek başlangıç yerine dönmelidir. M.2 işlemi geçmişte bulunduğunda SSD sökülse bile yazma engellenir.
+
+Yükleme sırasında iki mandal kaydedilen konuma doğrudan döner. Oyuncu sol tıkladığında ikisi sırayla hareket eder. Hareket sürerken, yuva farklı bir karta bağlıyken veya fiziksel bağlantı noktaları başka bir yuvaya taşındığında kayıt kapalıdır.
+
+Açılışta kayıtlı anakart, işlemci ve RAM sahnedeki özgün nesnelerden kurulur. Parçaların ilk konumları önceden saklanır. Yükleme reddedilirse taşınan parçalar, vida ve mandallar başlangıç düzenine döner. Fizik için güvenli konum, vida, soket, mandallar ve yuvalar yüklenen durumla eşleşir. Yeniden montaj işlemi yapılmaz. Aynı kimlikle ikinci nesne, yeri değişen başka parça, bozuk vida konumu veya desteklenmeyen işlem geçmişi bulunursa kayıt engellenir.
+
+## Bellek ve SSD odağı
+
+Eldeki DDR5 modülü iki kısa kenarından yatay tutulur. Çipli yüz oyuncuya, çentik aşağıya bakar. A2 mandallarının etkileşim alanı tezgâhtaki SSD’ye kadar uzanabilir. Normal nesne seçimi ve nişangâhtan çıkan engelsiz ışın aynı serbest SSD’yi gösterdiğinde E ile SSD alınır. Yalnız geniş hedefleme alanına girmek mandalları devre dışı bırakmaz.
 
 ## Dosya ve sahiplik
 

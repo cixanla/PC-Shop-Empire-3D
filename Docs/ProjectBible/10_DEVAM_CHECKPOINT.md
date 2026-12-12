@@ -4,17 +4,23 @@
 
 Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-purchases` dalıdır. Bu dal `codex/issue159-processor-save` tabanına bağlıdır. [Steam 1.0 hedefi](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) geçerlidir.
 
+## Takılı RAM ile devam · 98a6a24
+
+[Mac uygulaması ve testler](../Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) 1.059 EditMode ve 202 farklı PlayMode testini kapsar. `../Builds/Local/Garage-98a6a24/` altında Mac paketini ve 11 adımlık rehberi bulabilirsiniz. İlk satış, anakart, vida, işlemci ve RAM dokuz açılışta aynı kayıttan sürdü. Elde tutulan RAM yatay görünür. SSD’ye doğrudan bakınca E ile takılı RAM yerine SSD alınır. v1, v2 ve v3 F5 öncesinde değişmedi. M.2 ve sonraki işlemler bu kayda henüz alınmaz.
+
+Önceki `9763c24` USB yedeğinde 1.600 yol ve 223.372.568 bayt iki kez doğrulandı. Yeni yedek sonucu [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) üzerinde izlenir. İnsan oynanışı, fiziksel kumanda, gerçek Windows x64 IL2CPP ve Steam doğrulaması açık.
+
+## Sonraki çalışma
+
+1. M.2 için uyumlu model ve yönü, takma ve tutucu vida işlemlerinin bağlantılarını, seri parça hareketini ve stok revizyonunu birlikte doğrulayın. Sabit SSD’yi sökme ve değiştirilmiş işlem kimliklerini reddedin. Sökülüp geri gelen aynı SSD’nin geçmişini koruyun.
+2. Dört eski kaydı değiştirmeden açın. Takılı SSD’yi `SeatedPose` konumuna geri yerleştirin. Gevşek ve sıkılı vidanın konumunu, açısını ve işlem kimliğini ayrı ayrı sınayın. Başlangıç ve kalan stok kontrolü takılı SSD’yi serbest saymamalı.
+
 ## Kayıtlı işlemciyle devam · f50ced6
 
 [Uygulama ve test kanıtı](../Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) ile 1.055 EditMode ve 201 PlayMode geçti. Mac uygulaması yedi ayrı açılışta aynı satıştan işlemciyi takmaya, kilitlemeye ve çıkarmaya kadar ilerledi. İki eski biçim F5 öncesinde değişmedi. Serbest konumlar, RAM montajı ve özel siparişler hâlâ bu yuvaya yazılmaz.
 
 - Mac paketi `../Builds/Local/Garage-f50ced6/` dizinindedir. Dokuz görüntülü çevrimdışı rehber, uygulama ve SHA-256 dökümü bulunur. Kayıtları oyuncu dizinine kopyalamayın.
 - `5cddabb` USB yedeğinin iki okumasında 1.518 yol ve 166.399.486 bayt eşleşti. Yeni yedeğin sonuçlarını [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) üzerinde kontrol edin. Oyuncu kabulü, fiziksel kumanda ve temiz Windows x64 doğrulaması açık.
-
-## Sonraki çalışma
-
-1. [RAM yuvası ve iki mandal](../ADR-0085-DIMM-ASSEMBLY-RESTORE.md) için ayrı sınanan yükleyiciyi aynı garaj kaydına bağlayın. Önce v1, v2 ve v3 gerçek dosyalarının yalnız okumayla değişmediğini doğrulayın. İşlemci takılıyken açılmış v3 dosyasını yükseltin ve önceki baytları koruyun.
-2. RAM takma, yanlış yön, mandal, yeniden açma, sökme ve kurtarmayı aynı seri parçayla sınayın. Kasa, stok, işlem kimlikleri ve tezgâhta kalan yedi parçayı eşleyin. Daha ileri geçmişi bu akışa eklemeden önce sınırları görünür tutun.
 
 ## Tezgâh ışığı · 2064159
 

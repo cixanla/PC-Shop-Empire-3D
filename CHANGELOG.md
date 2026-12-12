@@ -4,6 +4,13 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ## Unreleased
 
+### Garajda RAM ve iki mandalla devam
+
+- İlk satıştan sonra A2 yuvasındaki belleği mandalları açık veya kapalı kaydedebilirsin. Garajı açınca mandallar bıraktığın konumda kalır. Mandallar hareket ederken kayıt alınamaz.
+- RAM iki kısa kenarından yatay tutulur. Tezgâhtaki SSD’ye doğrudan baktığında RAM mandalları artık E tuşunu engellemez.
+- Önceki üç kayıt biçimi açılışta korunur. Oyuncu F5 ile kaydettiğinde v4 yazılır. Belleğin fiziksel bağlantısı yanlış yuvadaysa yazma engellenir.
+- [Mac ve taşınabilir testler](Docs/Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) ile [11 adımlık rehber](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md) güncellendi.
+
 ### İşlemci takılı garajı yeniden açma
 
 - İlk satıştan sonra işlemciyi oturtup açık ya da kapalı mandalla kaydedebilirsin. Oyunu açtığında aynı işlemci sokette kalır. Açılıştan sonra yerinden alınan işlemciyi kurtarırken tezgâhtaki ilk konumu korunur.
