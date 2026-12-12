@@ -146,6 +146,18 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(camera.farClipPlane, Is.EqualTo(150f).Within(0.001f));
                 Assert.That(motor.ViewSettings.MotionReduced, Is.True);
                 Assert.That(hands.childCount, Is.EqualTo(2));
+                foreach (Transform hand in hands)
+                {
+                    var glove = hand.GetComponent<MeshFilter>().sharedMesh;
+                    Assert.That(glove.name, Is.EqualTo(hand.name + "Glove"));
+                    Assert.That(glove.subMeshCount, Is.EqualTo(3));
+                    Assert.That(glove.vertexCount, Is.InRange(300, 1800));
+                    Assert.That(hand.GetComponent<MeshRenderer>().sharedMaterials,
+                        Has.Length.EqualTo(glove.subMeshCount).And.All.Not.Null);
+                    Assert.That(hand.GetComponentsInChildren<Collider>(true), Is.Empty);
+                    Assert.That(hand.localScale, Is.EqualTo(Vector3.one));
+                    Assert.That(hand.gameObject.layer, Is.EqualTo(hands.gameObject.layer));
+                }
                 Assert.That(handsPresenter, Is.Not.Null);
                 Assert.That(physicalItems.Length, Is.EqualTo(15));
                 Assert.That(
@@ -586,7 +598,8 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(customerFocusCollider, Is.Not.Null);
                 Assert.That(customerFocusCollider.isTrigger, Is.True);
                 Assert.That(marker.CustomerFlow.CustomerStatusText.text,
-                    Does.Contain("MÜŞTERİ AKIŞI: TEKLİF BEKLİYOR"));
+                    Is.EqualTo(GarageCustomerFlowRuntime.WaitingForOffer));
+                Assert.That(marker.CustomerFlow.StatusText, Does.Contain("MÜŞTERİ AKIŞI: TEKLİF BEKLİYOR"));
                 Assert.That(marker.CustomerFlow.CustomerSpeechText, Is.Not.Null);
                 Assert.That(marker.CustomerFlow.CustomerSpeechText.text,
                     Does.Contain("MÜŞTERİ 001"));
@@ -3794,6 +3807,8 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(tonemapping.mode.value, Is.EqualTo(TonemappingMode.ACES));
                 Assert.That(volume.sharedProfile.TryGet(out Bloom bloom), Is.True);
                 Assert.That(bloom.intensity.value, Is.InRange(0.05f, 0.25f));
+                Assert.That(bloom.clamp.overrideState, Is.True);
+                Assert.That(bloom.clamp.value, Is.InRange(3.2f, 4f));
 
                 Camera camera = marker.PlayerMotor.GetComponentInChildren<Camera>(true);
                 UniversalAdditionalCameraData cameraData = camera.GetUniversalAdditionalCameraData();

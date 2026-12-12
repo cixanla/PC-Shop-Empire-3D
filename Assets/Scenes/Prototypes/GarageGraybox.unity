@@ -30262,8 +30262,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 836223072}
-  m_Text: "M\xDC\u015ETER\u0130 AKI\u015EI: TEKL\u0130F BEKL\u0130YOR\nNAVMESH HAZIR
-    DE\u011E\u0130L"
+  m_Text: "M\u00DC\u015ETER\u0130\nTEKL\u0130F BEKL\u0130YOR"
   m_OffsetZ: 0
   m_CharacterSize: 0.015
   m_LineSpacing: 0.82

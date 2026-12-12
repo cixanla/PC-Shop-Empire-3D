@@ -416,7 +416,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
                 if (BuyActionSucceeded)
                 {
-                    return "SATIN ALMA ONAYLANDI • REZERVASYON KİLİTLİ";
+                    return SaleSettled ? string.Empty : "SATIN ALMA ONAYLANDI • REZERVASYON KİLİTLİ";
                 }
 
                 return LeaveActionSucceeded
@@ -497,6 +497,55 @@ namespace PCShopEmpire3D.Presentation.Interaction
                         return $"AYRILDI • {FormatExitReason(visit.ExitReason)}";
                     default:
                         return "DURUM GEÇERSİZ";
+                }
+            }
+        }
+
+        public const string WaitingForOffer = "MÜŞTERİ\nTEKLİF BEKLİYOR";
+
+        private bool SaleSettled => stockFlow != null &&
+            stockFlow.EnsureInitialized().TryGetPrototypeCheckoutSettlement(out _);
+
+        // Physical display. Route details and internal failure codes stay in StatusText.
+        private string CounterSign
+        {
+            get
+            {
+                if (SaleSettled) return "SATIŞ TAMAMLANDI\nÖDEME ALINDI";
+                var visit = CurrentVisit;
+                if (visit == null) return WaitingForOffer;
+
+                switch (visit.State)
+                {
+                    case CustomerVisitState.Entering:
+                        return "MÜŞTERİ\nMAĞAZAYA GİRİYOR";
+                    case CustomerVisitState.Browsing:
+                        if (!string.IsNullOrEmpty(LastOfferActionFailureCode))
+                            return CurrentOfferDecision?.DecisionKind == CustomerOfferDecisionKind.Leave
+                                ? "RAF A\nAYRILMA ENGELLİ"
+                                : "RAF A\nSATIN ALMA ENGELLİ";
+                        if (CurrentCustomPcQuote != null) return "ÖZEL PC\nTEKLİF HAZIR";
+                        if (CustomPcRequestAccepted) return "ÖZEL PC\nTALEP ALINDI";
+                        if (!ConsultationCompleted) return "RAF A\nYARDIM BEKLİYOR";
+                        string decision = OfferDecisionText;
+                        return string.IsNullOrEmpty(decision)
+                            ? "RAF A\nKARAR VERİYOR"
+                            : "RAF A\n" + decision;
+                    case CustomerVisitState.NavigatingToCheckout:
+                        return "MÜŞTERİ\nKASAYA GELİYOR";
+                    case CustomerVisitState.AwaitingCheckout:
+                        return "KASA\nÖDEME BEKLİYOR";
+                    case CustomerVisitState.Exiting:
+                    case CustomerVisitState.Exited:
+                        if (visit.ExitReason == CustomerVisitExitReason.Fulfilled)
+                            return "SİPARİŞ\nTAMAMLANDI";
+                        if (visit.ExitReason == CustomerVisitExitReason.OfferDeclined)
+                            return "RAF A\nTEKLİF REDDEDİLDİ";
+                        return visit.State == CustomerVisitState.Exited
+                            ? "MÜŞTERİ\nAYRILDI"
+                            : "MÜŞTERİ\nÇIKIYOR";
+                    default:
+                        return "MÜŞTERİ\nDURUM BİLİNMİYOR";
                 }
             }
         }
@@ -716,7 +765,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
         {
             if (customerStatusText != null)
             {
-                customerStatusText.text = StatusText;
+                customerStatusText.text = CounterSign;
             }
 
             if (customerSpeechText != null)

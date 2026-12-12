@@ -3993,6 +3993,11 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(customerFlow.CustomerVisible, Is.False);
             Assert.That(customerFlow.StateText, Does.Contain("SATIŞ TAMAMLANDI"));
             Assert.That(guideHud.CurrentGuide.Task, Is.EqualTo("Satış tamamlandı"));
+            Assert.That(customerFlow.CustomerStatusText.text, Is.EqualTo("SATIŞ TAMAMLANDI\nÖDEME ALINDI"));
+            Assert.That(customerFlow.StatusText, Does.Not.Contain("REZERVASYON KİLİTLİ"));
+            var counterTextBounds = customerFlow.CustomerStatusText.GetComponent<Renderer>().bounds;
+            Assert.That(counterTextBounds.size.x, Is.InRange(0.1f, 0.88f));
+            Assert.That(counterTextBounds.size.y, Is.InRange(0.1f, 0.32f));
             Assert.That(intakeSign.text, Does.Contain("SATILDI").And.Not.Contain("MUHASEBE"));
             Assert.That(guideHud.CurrentGuide.Detail, Does.Contain("549,99 EUR").And.Contain("10 parça"));
             Assert.That(stockFlow.Session.ValidateInvariants().IsSuccess, Is.True);
@@ -4024,6 +4029,8 @@ namespace PCShopEmpire3D.Tests.PlayMode
                     var stock = marker.StockFlow;
                     var session = stock.Session;
                     Assert.That(stock.ResumedPaidGarage, Is.True, stock.SaveMessage);
+                    Assert.That(stock.CustomerFlow.CustomerStatusText.text,
+                        Does.Contain("ÖDEME ALINDI").And.Not.Contain("KİLİTLİ"));
                     Assert.That(GameObject.Find("ReceivingStatusText").GetComponent<TextMesh>().text,
                         Does.Contain("SATILDI").And.Not.Contain("STOK 0"));
                     var currentHud = Object.FindFirstObjectByType<GaragePrototypeHud>();
@@ -4254,8 +4261,9 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(decision.ReasonCode,
                 Is.EqualTo(CustomerOfferDecisionReasonCodes.BuyExactProductWithinLimit));
             Assert.That(gamepadCustomerFlow.StateText, Does.Contain("KARAR: SATIN AL"));
+            Assert.That(gamepadCustomerFlow.StatusText, Does.Contain(decision.ReasonCode));
             Assert.That(gamepadCustomerFlow.CustomerStatusText.text,
-                Does.Contain(decision.ReasonCode));
+                Does.Contain("KARAR: SATIN AL").And.Not.Contain(decision.ReasonCode));
             Assert.That(stockFlow.Session.CustomerVisits.Revision,
                 Is.EqualTo(actorRevisionBeforeDecision));
             Assert.That(stockFlow.Session.CustomerConsultations.Revision,

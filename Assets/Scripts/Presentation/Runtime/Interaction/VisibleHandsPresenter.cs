@@ -55,10 +55,10 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     break;
                 case VisibleHandsState.CarryingSmallItem:
                 case VisibleHandsState.DropBlocked:
-                    leftOffset = new Vector3(0.07f, 0.09f, 0.28f);
-                    rightOffset = new Vector3(-0.07f, 0.09f, 0.28f);
-                    leftEuler = new Vector3(-18f, 24f, -8f);
-                    rightEuler = new Vector3(-18f, -24f, 8f);
+                    leftOffset = new Vector3(-0.09f, -0.035f, 0.48f);
+                    rightOffset = new Vector3(0.09f, -0.035f, 0.48f);
+                    leftEuler = new Vector3(-19f, 16f, -55f);
+                    rightEuler = new Vector3(-19f, -16f, 55f);
                     break;
                 case VisibleHandsState.CarryingLargeItem:
                 case VisibleHandsState.LargeDropBlocked:

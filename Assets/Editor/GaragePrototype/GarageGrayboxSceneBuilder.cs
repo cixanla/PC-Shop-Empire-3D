@@ -2608,6 +2608,8 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             bloom.intensity.Override(0.14f);
             bloom.threshold.Override(1.05f);
             bloom.scatter.Override(0.52f);
+            // Bound isolated HDR spikes without dimming the authored light diffusers.
+            bloom.clamp.Override(4f);
 
             Vignette vignette = GetOrAddVolumeComponent<Vignette>(profile);
             vignette.intensity.Override(0.08f);
@@ -2752,14 +2754,11 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             float yaw,
             Material material)
         {
-            GameObject hand = CreateCube(name, parent, position, new Vector3(0.13f, 0.11f, 0.38f), material);
+            GameObject hand = new GameObject(name);
+            hand.transform.SetParent(parent, false);
+            hand.transform.localPosition = position;
             hand.transform.localRotation = Quaternion.Euler(12f, yaw, 0f);
-            Collider collider = hand.GetComponent<Collider>();
-            if (collider != null)
-            {
-                UnityEngine.Object.DestroyImmediate(collider);
-            }
-
+            FitWorkGlove(hand, material, position.x < 0f ? -1 : 1);
             return hand.transform;
         }
 
@@ -3305,7 +3304,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             flowText.fontSize = 44;
             flowText.lineSpacing = 0.82f;
             flowText.color = new Color(0.82f, 0.93f, 0.96f);
-            flowText.text = "MÜŞTERİ AKIŞI: TEKLİF BEKLİYOR\nROTA BEKLEMEDE";
+            flowText.text = GarageCustomerFlowRuntime.WaitingForOffer;
 
             GameObject customer = new GameObject("PrototypeCustomer");
             customer.transform.SetParent(parent, false);
