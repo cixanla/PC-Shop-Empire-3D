@@ -56,5 +56,5 @@
     "Assets/Tests/EditMode/Save/SaveSnapshotCodecTests.cs",
     "Assets/Tests/EditMode/Save/SaveTestData.cs"
   ],
-  "minimum_test_count": 616
+  "minimum_test_count": 619
 }

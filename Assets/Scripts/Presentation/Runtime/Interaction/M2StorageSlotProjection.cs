@@ -19,6 +19,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
         [SerializeField, Min(0.1f)] private float maximumRange = 2f;
         [SerializeField, Range(0f, 1f)] private float minimumFocusDot = 0.94f;
 
+        private bool _hasOpenScrewPose;
         private Vector3 _openScrewLocalPosition;
         private Quaternion _openScrewLocalRotation = Quaternion.identity;
         private AssemblySeatState _motherboardState = AssemblySeatState.Empty;
@@ -83,8 +84,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 : throw new ArgumentNullException(nameof(authoredCaptiveScrewPivot));
             maximumRange = Mathf.Max(0.1f, range);
             minimumFocusDot = Mathf.Clamp01(focusDot);
-            _openScrewLocalPosition = captiveScrewPivot.localPosition;
-            _openScrewLocalRotation = captiveScrewPivot.localRotation;
+            _hasOpenScrewPose = false;
             ApplyAuthoritativeState(AssemblySeatState.Empty, StorageSlotState.EmptyOpen);
         }
 
@@ -178,6 +178,14 @@ namespace PCShopEmpire3D.Presentation.Interaction
 
             if (captiveScrewPivot != null)
             {
+                // A loaded scene skips Configure. Capture before the first sync, which may
+                // run from another component's Awake and may already request a tight screw.
+                if (!_hasOpenScrewPose)
+                {
+                    _openScrewLocalPosition = captiveScrewPivot.localPosition;
+                    _openScrewLocalRotation = captiveScrewPivot.localRotation;
+                    _hasOpenScrewPose = true;
+                }
                 bool secured = storageState == StorageSlotState.StorageDeviceSecured;
                 captiveScrewPivot.localPosition = _openScrewLocalPosition +
                     (secured ? Vector3.down * 0.004f : Vector3.zero);

@@ -5297,6 +5297,10 @@ namespace PCShopEmpire3D.Tests.PlayMode
             PhysicalItemProjection storage = FindPhysicalItem(StoragePhysicalItemId);
             int instanceId = storage.GetInstanceID();
             PrepareSecuredMotherboardForProcessor(marker, motherboard);
+            var screw = marker.StorageSlot.CaptiveScrewPivot;
+            var open = new Vector3(0.040f, 0f, 0.014f);
+            Assert.That(Vector3.Distance(screw.localPosition, open), Is.LessThan(0.00001f),
+                "The M.2 screw must remain over the authored 2280 standoff after scene load.");
 
             AimPlayerAtItem(marker, storage, -Vector3.forward);
             marker.PlayerCarry.ProcessInputFrame();
@@ -5359,6 +5363,10 @@ namespace PCShopEmpire3D.Tests.PlayMode
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.StorageDeviceSecured));
             Assert.That(marker.StorageBinding.IsSecured, Is.True);
+            Assert.That(Vector3.Distance(screw.localPosition, open + Vector3.down * 0.004f),
+                Is.LessThan(0.00001f));
+            Assert.That(Quaternion.Angle(screw.localRotation, Quaternion.AngleAxis(120f, Vector3.up)),
+                Is.LessThan(0.01f));
 
             InputSystem.QueueStateEvent(mouse, new MouseState());
             InputSystem.Update();
@@ -5376,6 +5384,8 @@ namespace PCShopEmpire3D.Tests.PlayMode
             marker.PlayerCarry.ProcessInputFrame();
             Assert.That(session.AssemblyBuild.StorageSlotState,
                 Is.EqualTo(StorageSlotState.StorageDeviceSeatedUnsecured));
+            Assert.That(Vector3.Distance(screw.localPosition, open), Is.LessThan(0.00001f));
+            Assert.That(Quaternion.Angle(screw.localRotation, Quaternion.identity), Is.LessThan(0.01f));
 
             InputSystem.QueueStateEvent(mouse, new MouseState());
             InputSystem.Update();

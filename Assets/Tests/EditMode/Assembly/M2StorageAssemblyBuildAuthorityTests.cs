@@ -1,9 +1,12 @@
+using System;
+using System.Text;
 using System.Reflection;
 using NUnit.Framework;
 using PCShopEmpire3D.Assembly;
 using PCShopEmpire3D.Catalog;
 using PCShopEmpire3D.Core.Primitives;
 using PCShopEmpire3D.Inventory;
+using PCShopEmpire3D.Save;
 
 namespace PCShopEmpire3D.Tests.EditMode.Assembly
 {
@@ -39,6 +42,155 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                     fixture.StorageItemId, fixture.StorageSlotContainerId).Error,
                 Is.EqualTo(InventoryFailures.SerializedTransferContainerManaged));
             Assert.That(authority.ValidateInvariants().IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void StorageDiskHistoryResumesEveryStepWithoutDuplicatingTheDriveOrItsScrew()
+        {
+            var f = StorageFixture.Create();
+            f.AttachAndSecureMotherboard();
+            var build = f.Authority;
+            var stock = f.Inventory;
+            var seat = OperationId("save.ssd.seat");
+            var close = OperationId("save.ssd.close");
+            var again = OperationId("save.ssd.again");
+            var steps = new Func<AssemblyBuildAuthority, OperationResult<AssemblyOperationReceipt>>[]
+            {
+                b => b.SeatStorageDevice(seat, f.StorageItemId, f.StorageSlotId,
+                    M2KeyOrientation.KeyAligned, f.AttachId, f.SecureId, 2),
+                b => b.SecureStorageDevice(close, f.StorageItemId, f.StorageSlotId, f.StorageRetentionId, seat, 3),
+                b => b.SeatMemoryModule(OperationId("save.ram.seat"), f.MemoryItemId, f.MemorySlotId,
+                    DimmKeyOrientation.NotchAligned, f.AttachId, f.SecureId, 4),
+                b => b.SeatProcessor(OperationId("save.cpu.seat"), f.ProcessorItemId,
+                    f.ProcessorSlotId, f.AttachId, f.SecureId, 5),
+                b => b.UnsecureStorageDevice(OperationId("save.ssd.open"), f.StorageItemId,
+                    f.StorageSlotId, f.StorageRetentionId, seat, close, 6),
+                b => b.RemoveStorageDevice(OperationId("save.ssd.remove"), f.StorageItemId,
+                    f.StorageSlotId, seat, 7),
+                b => b.SeatStorageDevice(again, f.StorageItemId, f.StorageSlotId,
+                    M2KeyOrientation.KeyAligned, f.AttachId, f.SecureId, 8)
+            };
+
+            for (int count = 0; count <= steps.Length; count++)
+            {
+                var bytes = AssemblyBuildAuthorityTests.ReadFromSaveFile(new[]
+                {
+                    new SaveSection("inventory", InventorySnapshot.SchemaVersion, stock.CaptureSnapshot().Value.CopyBytes()),
+                    new SaveSection("motherboard", 1, build.CaptureMotherboardSnapshot().Value),
+                    new SaveSection("processor", 1, build.CaptureProcessorSocketSnapshot().Value),
+                    new SaveSection("memory", 1, build.CaptureMemorySlotSnapshot().Value),
+                    new SaveSection("storage", 1, build.CaptureStorageSlotSnapshot().Value),
+                    new SaveSection("assembly-history", 4, build.CaptureStorageAssemblyHistory().Value)
+                });
+                stock = InventoryAuthority.RestoreSnapshot(f.Products, new InventorySnapshot(bytes["inventory"])).Value;
+                var loaded = f.Authority.RestoreStorageSlotSnapshot(stock, bytes["motherboard"],
+                    bytes["processor"], bytes["memory"], bytes["storage"], bytes["assembly-history"]);
+                Assert.That(loaded.IsSuccess, Is.True, loaded.Error.Code);
+                build = loaded.Value;
+                var receipts = build.GetReceipts();
+                for (int i = 0; i < count; i++)
+                    Assert.That(steps[i](build).Value, Is.SameAs(receipts[i + 2]));
+                Assert.That(build.Revision, Is.EqualTo(count + 2));
+                Assert.That(build.CaptureStorageAssemblyHistory().Value, Is.EqualTo(bytes["assembly-history"]));
+                Assert.That(build.CaptureStorageSlotSnapshot().Value, Is.EqualTo(bytes["storage"]));
+                Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(bytes["inventory"]));
+                Assert.That(stock.GetContainerQuantity(f.StorageSlotContainerId).Value,
+                    Is.EqualTo(count == 0 || count == 6 ? 0 : 1));
+                if (count >= 2 && count <= 4)
+                {
+                    Assert.That(build.StorageSecuredByOperationId, Is.EqualTo(close));
+                    Assert.That(build.RemoveStorageDevice(OperationId("save.blocked"), f.StorageItemId,
+                        f.StorageSlotId, seat, build.Revision).Error, Is.EqualTo(AssemblyFailures.StorageDeviceSecured));
+                }
+                if (count == 7)
+                    Assert.That(build.StorageSeatedByOperationId, Is.EqualTo(again));
+                if (count < steps.Length)
+                    Assert.That(steps[count](build).IsSuccess, Is.True);
+            }
+        }
+
+        [Test]
+        public void StorageRestoreRejectsAnAlteredStandoffOrScrewAndDoesNotClaimStockOnFailure()
+        {
+            var f = StorageFixture.Create();
+            f.AttachAndSecureMotherboard();
+            var b = f.Authority;
+            var seat = OperationId("save.ssd.seat");
+            Assert.That(b.SeatStorageDevice(seat, f.StorageItemId, f.StorageSlotId,
+                M2KeyOrientation.KeyAligned, f.AttachId, f.SecureId, 2).IsSuccess, Is.True);
+            var loose = b.CaptureStorageSlotSnapshot().Value;
+            Assert.That(b.SecureStorageDevice(OperationId("save.ssd.close"), f.StorageItemId, f.StorageSlotId,
+                f.StorageRetentionId, seat, 3).IsSuccess, Is.True);
+            var slot = b.CaptureStorageSlotSnapshot().Value;
+            var history = b.CaptureStorageAssemblyHistory().Value;
+            var snapshot = f.Inventory.CaptureSnapshot().Value;
+            var stock = InventoryAuthority.RestoreSnapshot(f.Products, snapshot).Value;
+            var board = b.CaptureMotherboardSnapshot().Value;
+            var cpu = b.CaptureProcessorSocketSnapshot().Value;
+            var ram = b.CaptureMemorySlotSnapshot().Value;
+            OperationResult<AssemblyBuildAuthority> Load(byte[] s, byte[] h) =>
+                b.RestoreStorageSlotSnapshot(stock, board, cpu, ram, s, h);
+
+            Assert.That(Load(loose, history).IsFailure, Is.True);
+            foreach (var id in new[] { f.StorageStandoffId.Value, f.StorageRetentionId.Value, f.StorageItemId.Value })
+            {
+                var wrong = (byte[])slot.Clone();
+                int index = Encoding.ASCII.GetString(wrong).IndexOf(id, StringComparison.Ordinal);
+                Assert.That(index, Is.GreaterThan(0));
+                wrong[index] ^= 1;
+                Assert.That(Load(wrong, history).IsFailure, Is.True);
+            }
+            var invalid = (byte[])history.Clone();
+            invalid[0] = 3;
+            Assert.That(Load(slot, invalid).IsFailure, Is.True);
+            Assert.That(b.RestoreMemorySlotSnapshot(stock, board, cpu, ram, history).IsFailure, Is.True);
+            Assert.That(b.CaptureMemoryAssemblyHistory().IsFailure, Is.True);
+            Assert.That(Load(slot, history).IsSuccess, Is.True);
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(snapshot.CopyBytes()));
+        }
+
+        [Test]
+        public void RemovedStorageStillRequiresAlignedKeyAndAnUnbrokenScrewHistory()
+        {
+            var f = StorageFixture.Create();
+            f.AttachAndSecureMotherboard();
+            var b = f.Authority;
+            var seat = OperationId("save.ssd.seat");
+            var close = OperationId("save.ssd.close");
+            Assert.That(b.SeatStorageDevice(seat, f.StorageItemId, f.StorageSlotId,
+                M2KeyOrientation.KeyAligned, f.AttachId, f.SecureId, 2).IsSuccess, Is.True);
+            var first = b.CaptureStorageAssemblyHistory().Value;
+            Assert.That(b.SecureStorageDevice(close, f.StorageItemId, f.StorageSlotId,
+                f.StorageRetentionId, seat, 3).IsSuccess, Is.True);
+            Assert.That(b.UnsecureStorageDevice(OperationId("save.ssd.open"), f.StorageItemId,
+                f.StorageSlotId, f.StorageRetentionId, seat, close, 4).IsSuccess, Is.True);
+            Assert.That(b.RemoveStorageDevice(OperationId("save.ssd.remove"), f.StorageItemId,
+                f.StorageSlotId, seat, 5).IsSuccess, Is.True);
+            var saved = f.Inventory.CaptureSnapshot().Value;
+            var stock = InventoryAuthority.RestoreSnapshot(f.Products, saved).Value;
+            var history = b.CaptureStorageAssemblyHistory().Value;
+            OperationResult<AssemblyBuildAuthority> Load(byte[] h) =>
+                b.RestoreStorageSlotSnapshot(stock, b.CaptureMotherboardSnapshot().Value,
+                    b.CaptureProcessorSocketSnapshot().Value, b.CaptureMemorySlotSnapshot().Value,
+                    b.CaptureStorageSlotSnapshot().Value, h);
+            var reversed = (byte[])history.Clone();
+            reversed[first.Length - sizeof(int)] = (byte)M2KeyOrientation.Reversed;
+            Assert.That(Load(reversed).IsFailure, Is.True);
+            foreach (var id in new[] { seat.Value, close.Value })
+            {
+                var broken = (byte[])history.Clone();
+                string raw = Encoding.ASCII.GetString(broken);
+                int link = raw.LastIndexOf(id, StringComparison.Ordinal);
+                Assert.That(link, Is.GreaterThan(raw.IndexOf(id, StringComparison.Ordinal)));
+                broken[link + id.Length - 1] = (byte)'x';
+                Assert.That(Load(broken).IsFailure, Is.True);
+            }
+            var loaded = Load(history);
+            Assert.That(loaded.IsSuccess, Is.True, loaded.Error.Code);
+            Assert.That(loaded.Value.StorageSlotState, Is.EqualTo(StorageSlotState.EmptyOpen));
+            Assert.That(loaded.Value.StorageItemId.IsEmpty, Is.True);
+            Assert.That(loaded.Value.CaptureStorageAssemblyHistory().Value, Is.EqualTo(history));
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(saved.CopyBytes()));
         }
 
         [Test]
