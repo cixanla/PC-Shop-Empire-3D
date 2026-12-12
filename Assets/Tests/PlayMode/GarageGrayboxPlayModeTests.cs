@@ -4231,6 +4231,18 @@ namespace PCShopEmpire3D.Tests.PlayMode
                     {
                         Assert.That(marker.ProcessorCoolerBinding.IsAuthorityLooseWorld, Is.True);
                         Assert.That(session.ValidateInvariants().IsSuccess, Is.True);
+                        PickUp(cooler);
+                        Assert.That(marker.PlayerCarry.PromptText, Does.Contain("YENİ MACUN GEREKLİ"));
+                        FocusCooler();
+                        InputFrame(click: true);
+                        Assert.That(marker.PlayerCarry.PlacementValid, Is.False);
+                        Assert.That(slot.LastEvaluation.Status, Is.EqualTo(ProcessorCoolerSlotStatus.TimConsumed));
+                        InputFrame();
+                        InputFrame(new KeyboardState(Key.G));
+                        Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(cooler));
+                        Assert.That(marker.PlayerCarry.LastFailureCode, Is.EqualTo(AssemblyFailures.ProcessorCoolerTimConsumed.Code));
+                        Assert.That(marker.PlayerCarry.TryRecoverHeldItem().IsSuccess, Is.True);
+                        Assert.That(stock.CanSave, Is.True);
                         continue;
                     }
                     Assert.That(session.AssemblyBuild.ProcessorCoolerMountOrientation,

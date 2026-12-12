@@ -199,8 +199,18 @@ const data=[
     ["Fare", "E"],
     "Tabandaki termal macun tek kullanımlık. G ile işlemcinin üzerine oturttuğunda kullanılmış sayılır.",
     "@@cooler-focus@@"
-  ],
-  [
+  ]
+  /* paste-start */
+  ,[
+    "Termal macun",
+    "Macun hazır mı?",
+    "Soğutucuyu iki elinde tutarken ekranın altına bak. MACUN HAZIR yazıyorsa işlemciye dönebilirsin.",
+    ["Fare", "G"],
+    "Henüz takmayacaksan G ile parçayı bırak. Soğutucuyu ele almak macunu tüketmez.",
+    "@@cooler-held@@"
+  ]
+  /* paste-end */
+  ,[
     "Dört köşe",
     "Fanı hizala ve yönünü seç",
     "İşlemciye bakıp sol tıkla. R ile iki yön arasında geçiş yapabilirsin. Dört nokta hizalandığında G ile parçayı oturt.",
@@ -216,6 +226,16 @@ const data=[
     "Sökmek için önce sol tıkla gevşetip E ile al. Sökünce eski macunu tekrar kullanamazsın. Ekran kartını takmadan önce kaydet.",
     "@@coolerclosed-return@@"
   ]
+  /* paste-start */
+  ,[
+    "Sökme",
+    "Kullanılmış macunu tanı",
+    "T-90’ı gevşetip E ile aldıysan sol tıkla tekrar hizalamayı dene. YENİ MACUN GEREKLİ uyarısı çıktığında G ile montaj yapılamaz.",
+    ["Sol tık", "G"],
+    "Sol tıkla hizalamadan çık. G ile parçayı güvenle bırak. Bu sürümde yeni macun süremiyorsun. Takılı hâle dönmek için sökmeden önceki kaydını aç.",
+    "@@cooler-blocked@@"
+  ]
+  /* paste-end */
   /* cooler-end */
 ];
 const $ = selector => document.querySelector(selector);

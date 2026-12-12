@@ -145,7 +145,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             {
                 ProcessorCoolerSlotState.CoolerSeatedUnsecured => " Soğutucu gevşek.",
                 ProcessorCoolerSlotState.CoolerRetained => " Soğutucu sabit.",
-                _ when Session.AssemblyBuild.HasProcessorCoolerSeatHistory(Session.ProcessorCoolerItemId) =>
+                _ when Session.ProcessorCoolerPasteConsumed =>
                     " Soğutucu söküldü. Macun kullanıldı.",
                 _ => string.Empty
             };

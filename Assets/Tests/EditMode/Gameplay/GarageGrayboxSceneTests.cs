@@ -3303,6 +3303,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Assert.That(coolerGeometry.PreAppliedTim, Is.SameAs(coolerTim));
                 Assert.That(coolerGeometry.FinStack, Is.SameAs(coolerFinStack));
                 Assert.That(coolerGeometry.Fan, Is.SameAs(coolerFan));
+                AssertCoolerFan(coolerFan);
                 Assert.That(coolerGeometry.Bracket, Is.SameAs(coolerMountingFrame));
                 Assert.That(coolerGeometry.RetentionPoints.Length, Is.EqualTo(4));
                 Assert.That(coolerGeometry.RetentionPoints.Distinct().Count(),
@@ -3866,6 +3867,32 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
             finally
             {
                 EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        private static void AssertCoolerFan(Transform fan)
+        {
+            Assert.That(fan.GetComponentsInChildren<Collider>(true), Is.Empty);
+            Transform hub = fan.Find("ProcessorCoolerFanHub");
+            Mesh housing = hub.GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(housing.subMeshCount, Is.EqualTo(3));
+            Assert.That(hub.GetComponent<MeshRenderer>().sharedMaterials.Select(m => m.name),
+                Is.EqualTo(new[] { "T90Graphite", "T90Nickel", "T90Amber" }));
+            Assert.That(housing.bounds.size.x, Is.InRange(0.102f, 0.104f));
+
+            var blades = fan.GetComponentsInChildren<MeshFilter>(true)
+                .Where(f => f.transform != hub).ToArray();
+            Assert.That(blades, Has.Length.EqualTo(7));
+            Mesh blade = blades[0].sharedMesh;
+            Assert.That(blade.bounds.size.z, Is.GreaterThan(0.004f));
+            foreach (MeshFilter part in blades)
+            {
+                Assert.That(part.sharedMesh, Is.SameAs(blade));
+                Vector3[] points = blade.vertices.Select(p =>
+                    fan.InverseTransformPoint(part.transform.TransformPoint(p))).ToArray();
+                Assert.That(points.All(p => p.z > -0.006f && p.z < 0.003f), Is.True);
+                float tip = points.Max(p => new Vector2(p.x, p.y).magnitude);
+                Assert.That(tip, Is.InRange(0.045f, 0.046f), "Blade must clear the stationary rim");
             }
         }
 

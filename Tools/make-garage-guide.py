@@ -20,16 +20,21 @@ def build_guide(directory):
     template = Path(__file__).with_name("garage-guide.template.html").read_text()
 
     # Keep older receipts playable without instructions for unsupported save states.
+    paste = receipt.get("cooler_paste_checked")
     cooler = receipt.get("cooler_saves_checked")
     storage = receipt.get("storage_saves_checked")
     memory = receipt.get("memory_saves_checked")
     processor = receipt.get("processor_saves_checked")
+    if paste and not cooler:
+        raise ValueError("Macun adımları için soğutucu doğrulaması gerekiyor.")
     if cooler and not storage:
         raise ValueError("Soğutucu adımları için SSD doğrulaması gerekiyor.")
     if storage and not memory:
         raise ValueError("M.2 adımları için RAM doğrulaması gerekiyor.")
     if memory and not processor:
         raise ValueError("RAM adımları için işlemci doğrulaması gerekiyor.")
+    if not paste:
+        template = re.sub(r"/\* paste-start \*/.*?/\* paste-end \*/", "", template, flags=re.S)
     if not cooler:
         template = re.sub(r"/\* cooler-start \*/.*?/\* cooler-end \*/", "", template, flags=re.S)
     else:

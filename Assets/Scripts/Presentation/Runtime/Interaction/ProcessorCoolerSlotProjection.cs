@@ -214,7 +214,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
             LayerMask mask,
             int halfTurns,
             bool paused,
-            bool authorityAvailable)
+            bool authorityAvailable,
+            bool pasteConsumed = false)
         {
             LastEvaluation = ProcessorCoolerSlotSolver.EvaluateSeat(
                 origin,
@@ -229,7 +230,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 halfTurns,
                 paused,
                 authorityAvailable,
-                clearanceBlockers);
+                clearanceBlockers,
+                pasteConsumed);
             return LastEvaluation;
         }
 

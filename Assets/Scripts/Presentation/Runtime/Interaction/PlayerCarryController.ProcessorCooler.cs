@@ -344,7 +344,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 binding != null &&
                     binding.IsAuthorityInHands &&
                     binding.IsHostReady &&
-                    !binding.IsSeated);
+                    !binding.IsSeated,
+                pasteConsumed: binding?.Session?.ProcessorCoolerPasteConsumed == true);
         }
 
         private void ApplyProcessorCoolerSeatEvaluation(
@@ -570,9 +571,13 @@ namespace PCShopEmpire3D.Presentation.Interaction
         {
             if (!IsProcessorCoolerSeatMode)
             {
-                return $"{primary}: CPU soğutucusunu hizala • " +
-                       $"{drop}: güvenli bırak • ÖN UYGULAMALI TIM";
+                if (binding.Session?.ProcessorCoolerPasteConsumed == true)
+                    return $"YENİ MACUN GEREKLİ • {drop}: güvenli bırak";
+                return $"{primary}: CPU soğutucusunu hizala • {drop}: güvenli bırak • MACUN HAZIR";
             }
+
+            if (CurrentProcessorCoolerSlotStatus == ProcessorCoolerSlotStatus.TimConsumed)
+                return $"[X] YENİ MACUN GEREKLİ • {primary}: çık";
 
             string state = GetProcessorCoolerStatusLabel(
                 CurrentProcessorCoolerSlotStatus);

@@ -20,7 +20,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
         Default,
         Motherboard,
         MemoryModule,
-        M2Storage
+        M2Storage,
+        ProcessorCooler
     }
 
     [DisallowMultipleComponent]
@@ -63,6 +64,15 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     break;
                 case VisibleHandsState.CarryingSmallItem:
                 case VisibleHandsState.DropBlocked:
+                    if (grip == SmallItemGrip.ProcessorCooler)
+                    {
+                        // Support the heat sink on both sides. Keep thumbs outside the fan.
+                        leftOffset = new Vector3(0.097f, 0.086f, -0.140f);
+                        rightOffset = new Vector3(-0.097f, 0.086f, -0.140f);
+                        leftEuler = new Vector3(-35f, 27f, 29f);
+                        rightEuler = new Vector3(-35f, -27f, -29f);
+                        break;
+                    }
                     if (grip == SmallItemGrip.M2Storage)
                     {
                         // Bring the 80 mm card closer. Keep its label and M-key visible between the thumbs.

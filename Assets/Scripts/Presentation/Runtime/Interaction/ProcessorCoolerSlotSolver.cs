@@ -10,7 +10,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
         Uninitialized, ValidSeat, ValidSeatedUnsecured, ValidRetained,
         ContextMissing, Paused, AuthorityBlocked, OutOfRange, NotFocused,
         LineOfSightBlocked, OrientationInvalid, Obstructed,
-        ValidSeatedUnsecuredRetentionBlocked
+        ValidSeatedUnsecuredRetentionBlocked, TimConsumed
     }
 
     public readonly struct ProcessorCoolerSlotEvaluation
@@ -34,9 +34,11 @@ namespace PCShopEmpire3D.Presentation.Interaction
         public bool HasOwnedContext => CanSeat || CanOperateRetention || CanRemove ||
             Status == ProcessorCoolerSlotStatus.LineOfSightBlocked ||
             Status == ProcessorCoolerSlotStatus.Obstructed ||
-            Status == ProcessorCoolerSlotStatus.OrientationInvalid;
+            Status == ProcessorCoolerSlotStatus.OrientationInvalid ||
+            Status == ProcessorCoolerSlotStatus.TimConsumed;
         public string FailureCode => Status switch
         {
+            ProcessorCoolerSlotStatus.TimConsumed => AssemblyFailures.ProcessorCoolerTimConsumed.Code,
             ProcessorCoolerSlotStatus.ContextMissing => "assembly-cooler.context-missing",
             ProcessorCoolerSlotStatus.Paused => "assembly-cooler.paused",
             ProcessorCoolerSlotStatus.AuthorityBlocked => "assembly-cooler.authority-blocked",
@@ -65,7 +67,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             Collider focusCollider, Transform assemblyRoot, LayerMask obstructionMask,
             float maximumRange, float minimumFocusDot, int halfTurns, bool paused,
             bool authorityAvailable,
-            IReadOnlyList<Collider> explicitClearanceBlockers = null)
+            IReadOnlyList<Collider> explicitClearanceBlockers = null, bool pasteConsumed = false)
         {
             if (interactionOrigin == null || cooler == null || snapAnchor == null ||
                 focusCollider == null || assemblyRoot == null)
@@ -84,6 +86,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     InsertionDistance, focusCollider, playerRoot, assemblyRoot,
                     obstructionMask, explicitClearanceBlockers))
                 return Invalid(ProcessorCoolerSlotStatus.Obstructed, pose, true, orientation);
+            if (pasteConsumed)
+                return Invalid(ProcessorCoolerSlotStatus.TimConsumed, pose, true, orientation);
             return new ProcessorCoolerSlotEvaluation(ProcessorCoolerSlotStatus.ValidSeat, pose, true, orientation);
         }
 

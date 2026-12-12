@@ -2316,35 +2316,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             Transform coolerFan = new GameObject("ProcessorCoolerFan").transform;
             coolerFan.SetParent(processorCoolerRoot.transform, false);
             coolerFan.localPosition = new Vector3(0f, 0f, 0.078f);
-            GameObject fanHub = CreateCylinder(
-                "ProcessorCoolerFanHub",
-                coolerFan,
-                Vector3.zero,
-                new Vector3(0.014f, 0.006f, 0.014f),
-                Quaternion.Euler(90f, 0f, 0f),
-                rubber);
-            UnityEngine.Object.DestroyImmediate(fanHub.GetComponent<Collider>());
-            DisableDecorativeRendererCost(fanHub.GetComponent<Renderer>());
-            for (int bladeIndex = 0; bladeIndex < 7; bladeIndex++)
-            {
-                Transform bladePivot = new GameObject(
-                    $"ProcessorCoolerFanBladePivot_{bladeIndex + 1}").transform;
-                bladePivot.SetParent(coolerFan, false);
-                bladePivot.localRotation = Quaternion.Euler(
-                    0f,
-                    0f,
-                    bladeIndex * (360f / 7f));
-                GameObject blade = CreateBeveledCube(
-                    $"ProcessorCoolerFanBlade_{bladeIndex + 1}",
-                    bladePivot,
-                    new Vector3(0.026f, 0f, 0f),
-                    new Vector3(0.042f, 0.012f, 0.004f),
-                    0.002f,
-                    rubber,
-                    false);
-                UnityEngine.Object.DestroyImmediate(blade.GetComponent<Collider>());
-                DisableDecorativeRendererCost(blade.GetComponent<Renderer>());
-            }
+            BuildCoolerFan(coolerFan);
 
             Transform[] coolerGeometryPoints = new Transform[4];
             for (int pointIndex = 0; pointIndex < coolerGeometryPoints.Length;
@@ -2379,8 +2351,8 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 GarageStockFlowSession.ProcessorCoolerDisplayName,
                 processorCoolerBody,
                 new Vector3(0.060f, 0.060f, 0.043f),
-                new Vector3(0f, -0.075f, 0f),
-                new Vector3(0f, 180f, 0f),
+                new Vector3(0f, -0.004f, -0.836f),
+                new Vector3(-12f, 180f, 0f),
                 PhysicalCarryProfile.PcComponent,
                 new Vector3(0f, 0f, 0.040f));
             ProcessorCoolerAssemblyItemBinding processorCoolerBinding =

@@ -3928,6 +3928,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     grip = SmallItemGrip.MemoryModule;
                 else if (m2StorageAssemblyBinding != null && HeldItem == m2StorageAssemblyBinding.PhysicalItem)
                     grip = SmallItemGrip.M2Storage;
+                else if (processorCoolerBinding != null && HeldItem == processorCoolerBinding.PhysicalItem)
+                    grip = SmallItemGrip.ProcessorCooler;
             }
             SetHandsState(carryingLarge
                 ? (blocked ? VisibleHandsState.LargeDropBlocked : VisibleHandsState.CarryingLargeItem)

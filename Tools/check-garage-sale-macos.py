@@ -262,7 +262,7 @@ def check_bench_prompts(evidence, resume_mount=False, resume_processor=False,
                 require(matches(tight_drive, prompt("ssd-locked", 486)), "Sıkılı SSD yerinde kalmadı")
                 if resume_cooler:
                     prompt("cooler-focus", 519)
-                    fan = prompt("cooler-held", 602)
+                    prompt("cooler-held", 546)
                     prompt("cooler-preview", 567)
                     prompt("cooler-rotate", 587)
                     free = prompt("cooler-seated", 636)
@@ -273,7 +273,10 @@ def check_bench_prompts(evidence, resume_mount=False, resume_processor=False,
                         require(matches(fixed, require_bench_prompt(evidence, name, 616, two_lines=True)),
                                 "Sabit soğutucu yerinde kalmadı")
                     require(matches(free, prompt("cooler-undone", 636)), "Soğutucu gevşemedi")
-                    require(matches(fan, prompt("cooler-extracted", 602)), "Soğutucu ele alınamadı")
+                    spent = prompt("cooler-extracted", 343)
+                    blocked = prompt("cooler-spent", 311)
+                    require(matches(blocked, prompt("cooler-blocked", 311)), "Eski macunla montaj engellenmedi")
+                    require(matches(spent, prompt("cooler-cancelled", 343)), "Sökülen soğutucu ele dönmedi")
                     return
                 require(matches(loose_drive, prompt("ssd-undone", 502)), "SSD gevşemedi")
                 require(matches(device, prompt("ssd-extracted", 530)), "SSD ele alınamadı")
@@ -447,7 +450,7 @@ def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=F
         capture("cooler-focus")
         require_bench_prompt(evidence, "cooler-focus", 519)
         act("e", "cooler-held")
-        require_bench_prompt(evidence, "cooler-held", 602)
+        require_bench_prompt(evidence, "cooler-held", 546)
         look(-570, -490)
         look(0, -428)
         act("click", "cooler-preview")
@@ -604,6 +607,9 @@ def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=F
                             act("e", "cooler-locked")
                             act("click", "cooler-undone")
                             act("e", "cooler-extracted")
+                            act("click", "cooler-spent")
+                            act("g", "cooler-blocked")
+                            act("click", "cooler-cancelled")
             count = 11 if resume_cooler else 9
             require(len(set(fingerprints)) == count, "Kayıt zinciri eksik")
             require(validate_save(Path(str(files[0]) + ".previous"), count - 2) == fingerprints[-2],
@@ -615,6 +621,7 @@ def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=F
                   bench_prompts_checked=workbench, mounted_saves_checked=resume_mount,
                   processor_saves_checked=resume_processor, memory_saves_checked=resume_memory,
                   storage_saves_checked=resume_storage, cooler_saves_checked=resume_cooler,
+                  cooler_paste_checked=resume_cooler,
                   save_history_sha256=fingerprints,
                   save_sha256=fingerprint, save_bytes=files[0].stat().st_size,
                   presentation_sha256=hashlib.sha256(player_data).hexdigest(),
