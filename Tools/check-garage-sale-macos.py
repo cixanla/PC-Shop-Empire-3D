@@ -45,12 +45,14 @@ def require(condition, reason):
         raise RuntimeError(reason)
 
 
-def validate_save(path):
+def validate_save(path, expected_revision=None):
     """Check the v1 envelope independently. The second player validates domain data."""
     data = path.read_bytes()
     require(data[:8] == b"PSESAVE\0" and data[8:12] == struct.pack("<I", 1), "Kayıt başlığı")
     require(hashlib.sha256(data[:-32]).digest() == data[-32:], "Kayıt özeti")
     # Magic, format, schema, two GUIDs, sequence.
+    if expected_revision is not None:
+        require(struct.unpack_from("<q", data, 48)[0] == expected_revision + 1, "Kayıt sırası")
     pos = 56
 
     def integer():
@@ -70,8 +72,15 @@ def validate_save(path):
     blob()  # Catalog fingerprint.
     require(integer() == len(SLOT_SECTIONS), "Kayıt bölüm sayısı")
     for expected in SLOT_SECTIONS:
-        require(blob().decode("ascii") == expected and integer() > 0, expected)
-        blob()
+        require(blob().decode("ascii") == expected, expected)
+        version = integer()
+        require(version > 0, expected)
+        payload = blob()
+        if expected == "assembly" and expected_revision is not None:
+            require(version == 2 and len(payload) >= 16, "Montaj bölümü")
+            length, schema, revision = struct.unpack_from("<IIq", payload)
+            require(schema == 1 and 12 <= length < len(payload) - 4, "Montaj geçmişi eksik")
+            require(revision == expected_revision, "Montaj işlem sırası")
     require(pos == len(data) - 32, "Kayıt sonunda beklenmeyen veri")
     return hashlib.sha256(data).hexdigest()
 
@@ -135,7 +144,7 @@ def bench_aim(frame, target):
     return max(-1900, min(1900, x)), max(-490, min(490, y))
 
 
-def check_bench_prompts(evidence):
+def check_bench_prompts(evidence, resume_mount=False):
     """Compare visible prompts on the standard Turkish development HUD."""
     # Bounding widths are calibrated to the 1280 × 720 game view. Also compare
     # the glyph masks within this run to catch missing transitions or a lost key.
@@ -154,12 +163,15 @@ def check_bench_prompts(evidence):
     prompt("aligned", 365)
     loose = prompt("seated", 379)
     tight = prompt("secured", 393)
+    if resume_mount:
+        require(loose == prompt("loose-return", 379), "Gevşek vida geri gelmedi")
+        require(tight == prompt("tight-return", 393), "Sıkılı vida geri gelmedi")
     require(tight == prompt("locked", 393), "Vida sıkılıyken sökme engellenmedi")
     require(loose == prompt("loosened", 379), "Vida gevşemedi")
     require(carrying == prompt("detached", 460), "Anakart tekrar ele alınamadı")
 
 
-def drive(app, evidence, workbench=False):
+def drive(app, evidence, workbench=False, resume_mount=False):
     executable = app / "Contents" / "MacOS" / NAME
     assembly = app / "Contents/Resources/Data/Managed/PSE.Presentation.dll"
     require(executable.is_file() and assembly.is_file(), "Mac geliştirme uygulaması bulunamadı")
@@ -225,42 +237,82 @@ def drive(app, evidence, workbench=False):
         control("esc", 0, 0, 110)
         time.sleep(0.8)
         capture("review")
+
+    def walk_to_bench(prefix):
+        # Walk around the cartons to the left end of the bench.
+        for key, ms in (("d", 600), ("w", 910), ("a", 987), ("w", 647)):
+            control(key, 0, 0, ms)
+            time.sleep(0.44)
+        for tilt in (495, 495, 455):
+            control("look", 0, tilt, 0)
+            time.sleep(0.44)
+        for target in (("socket",) if prefix else ("board", "socket")):
+            for attempt in range(2):
+                name = prefix + target + str(attempt)
+                capture(name)
+                x, y = bench_aim(evidence / (name + ".png"), target)
+                if abs(x) + abs(y) > 15:
+                    control("look", x, y, 0)
+                time.sleep(0.44)
+            if target == "board":
+                act("e", "held")
+
+    def act(key, name):
+        if key == "click":
+            control("click")
+        else:
+            control(key, 0, 0, 95)
+        time.sleep(0.44)
+        capture(name)
+
+    def save_board(phase, revision, prior):
+        require(validate_save(files[0], revision - 1) == prior, "Kayıt erken değişti")
+        act("esc", phase + "-menu")
+        act("f5", phase + "-saved")
+        current = validate_save(files[0], revision)
+        require(current != prior and validate_save(Path(str(files[0]) + ".previous")) == prior,
+                "Önceki kayıt korunmadı")
+        return current
+
+    def remove_board():
+        act("e", "locked")
+        act("click", "loosened")
+        act("e", "detached")
+
+    fingerprints = [fingerprint]
     if workbench:
         with player(executable, token, evidence, "workbench") as proc:
             wait_for_view("garage")
-            # Walk around the cartons to the left end of the bench.
-            for key, ms in (("d", 600), ("w", 910), ("a", 987), ("w", 647)):
-                control(key, 0, 0, ms)
-                time.sleep(0.44)
-            for tilt in (495, 495, 455):
-                control("look", 0, tilt, 0)
-                time.sleep(0.44)
-            for target in ("board", "socket"):
-                for attempt in range(2):
-                    name = target + str(attempt)
-                    capture(name)
-                    x, y = bench_aim(evidence / (name + ".png"), target)
-                    if abs(x) + abs(y) > 15:
-                        control("look", x, y, 0)
-                    time.sleep(0.44)
-                if target == "board":
-                    control("e", 0, 0, 90)
-                    time.sleep(0.44)
-                    capture("held")
-            for key, name in (("click", "aligned"), ("g", "seated"),
-                              ("click", "secured"), ("e", "locked"),
-                              ("click", "loosened"), ("e", "detached")):
-                if key == "click":
-                    control("click")
-                else:
-                    control(key, 0, 0, 95)
-                time.sleep(0.44)
-                capture(name)
-            check_bench_prompts(evidence)
+            walk_to_bench("")
+            act("click", "aligned")
+            act("g", "seated")
+            if resume_mount:
+                fingerprint = save_board("loose", 1, fingerprint)
+                fingerprints.append(fingerprint)
+            else:
+                act("click", "secured")
+                remove_board()
+        if resume_mount:
+            for phase, state in (("loose", "SeatedUnsecured"), ("tight", "SeatedSecured")):
+                with player(executable, token, evidence, phase) as proc:
+                    wait_for_view(phase + "-opening")
+                    log = (evidence / (phase + ".log")).read_text(errors="replace")
+                    require("motherboard-state=" + state in log and "assembly=ready" in log and
+                            "motherboard-identity=stable" in log, "Montaj geri yüklenemedi")
+                    walk_to_bench(phase + "-")
+                    capture(phase + "-return")
+                    if phase == "loose":
+                        act("click", "secured")
+                        fingerprint = save_board("tight", 2, fingerprint)
+                        fingerprints.append(fingerprint)
+                    else:
+                        remove_board()
+        check_bench_prompts(evidence, resume_mount)
     require(list(slot.glob("*.pse-save")) == files and validate_save(files[0]) == fingerprint,
             "Yükleme kaydı değiştirdi")
     result = dict(human=False, input="macOS keyboard and mouse events", sections=SLOT_SECTIONS,
-                  bench_prompts_checked=workbench,
+                  bench_prompts_checked=workbench, mounted_saves_checked=resume_mount,
+                  save_history_sha256=fingerprints,
                   save_sha256=fingerprint, save_bytes=files[0].stat().st_size,
                   presentation_sha256=hashlib.sha256(player_data).hexdigest(),
                   screenshots={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -273,10 +325,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Mac garaj satış rotası (1280 × 720, Retina 2x)")
     parser.add_argument("--app", type=Path, default=ROOT.parent / "Builds/Local/macOS" / (NAME + ".app"))
     parser.add_argument("--workbench", action="store_true", help="Yüklemeden sonra anakartı tak, sık, gevşet ve sök")
+    parser.add_argument("--resume-mount", action="store_true",
+                        help="Anakartı gevşek ve sıkılı kaydedip ayrı süreçlerde aç ve sök")
     options = parser.parse_args()
     require(sys.platform == "darwin", "Bu araç macOS gerektirir")
     output = ROOT.parent / "TestResults"
     output.mkdir(exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="garage-window-", dir=output))
     print(directory, flush=True)
-    drive(options.app.resolve(), directory, options.workbench)
+    drive(options.app.resolve(), directory, options.workbench or options.resume_mount, options.resume_mount)

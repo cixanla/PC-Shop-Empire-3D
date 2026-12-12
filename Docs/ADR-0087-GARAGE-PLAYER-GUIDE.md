@@ -10,7 +10,7 @@ Oyuncunun önünde bir parça kutusu var. Gelen ürün farklı bir kolide, başl
 2. A rafındaki mavi tablaya yaklaş ve yüzünü rafa dön. Sol tıkla önizlemeyi aç. R ile kutuyu 90° döndürebilirsin. “Yer hazır” yazısını gördüğünde G ile onayla. Engellenirse rafın önüne geçip boş bir bölüme dön. Sol tıkla önizlemeyi iptal edebilirsin. Raftaki karta bakıp E ile fiyatı yayınla.
 3. Müşteri rafa gelince E ile ihtiyacını sor. İlk raf satışı için tekrar karta bak ve G ile satın almayı onayla. Müşteriyle görüşmeye devam etmek özel PC talebine götürebilir.
 4. Müşteri kasaya geldiğinde sol tık ile satışı başlat. Kasaya bakarken tekrar sol tıkla ödemeyi al.
-5. Müşteri çıktıktan sonra Esc ile duraklat. On montaj parçası ilk konumlarındaysa **Garajı kaydet** veya F5 ile kaydet. Tekrar açılışta yükleme otomatik.
+5. Müşteri çıktıktan sonra Esc ile duraklat. Ellerin boşken **Garajı kaydet** veya F5 ile kaydet. Anakart ilk yerinde veya kasada olabilir. Diğer dokuz parçayı ilk konumlarında bırak. Tekrar açılışta yükleme otomatik.
 
 ## Mal kabul ve raf
 
@@ -29,7 +29,7 @@ Oyuncunun önünde bir parça kutusu var. Gelen ürün farklı bir kolide, başl
 
 Oyunu yeniden açtığında montaj masasına ulaşmak için kutuların sağından dolaş. Açık bilgisayar kasasının solundaki anakarta bakıp E ile al. Kartı eldivenlerin arasında görmelisin. Kasaya bakıp sol tıkla hizala, yeşil önizlemeyi görünce G ile oturt. Gevşek vidayı sol tıkla sık. Vidayı gevşetmeden kartı sökemezsin. Gevşetmek için tekrar sol tıkla ve kartı almak için E kullan.
 
-İlk satış kaydı bu montajı henüz içermiyor. Denemeden önce satışını kaydet. Tekrar açtığında son kayıtlı satışa dönersin.
+Anakartı oturttuktan sonra Esc ve F5 ile yeniden kaydet. Onayda vidanın gevşek veya sıkılı olduğu yazar. Oyunu açtığında aynı kart kasada durur. Sıkılıysa vidayı sol tıkla gevşet, ardından E ile kartı al. İşlemci takma, özel sipariş ve serbest konumlar henüz bu yuvaya kaydedilmez.
 
 Anakartın taşıma pozu yalnız bu parçaya özeldir. Ortak taşıma noktası, kasa yuvası ve çarpışma geometrisi aynı kalır. İki el, soketi açıkta bırakacak biçimde kartın kenarlarına yaklaşır. Vida ve montaj panoları tezgâhın önünden okunur. Aydınlık vida plakasında koyu, önizlemede açık yazı kullanılır.
 

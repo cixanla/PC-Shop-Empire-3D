@@ -4,6 +4,10 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ## Unreleased
 
+### Added
+
+- İlk satıştan sonra kasaya oturtulan anakart artık gevşek veya sıkılı vidasıyla kaydedilir. Önceki satış dosyası ilk açılışta değişmez. [Sürüm geçişi ve beş açılışlı garaj denemesi](Docs/Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md).
+
 ### Fixed
 
 - Anakart aşağı bakarken tezgâhın ardında kaybolmuyor. İki el kartın kenarlarında kalıyor. Vida durumu ve montaj listesi düz yönde görünüyor. [Tezgâh denemesi](Docs/Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md).

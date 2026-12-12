@@ -4,21 +4,19 @@
 
 Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-purchases` dalıdır. Bu dal `codex/issue159-processor-save` tabanına bağlıdır. [Steam 1.0 hedefi](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) geçerlidir.
 
-## İlk satıştan kayıtlı garaja dönüş
+## Satıştan sonra yarım montajı açma
 
-Teknik sürüm `19d741d5f3ae8c4a60b5ee53137e6af179d594ae`. Hedefli 30 EditMode ve 22 PlayMode, tam 1.046 EditMode ve 199 PlayMode testi geçti. Yerel Mac geliştirme paketinde mal kabulden tahsilata yüründü. Yeniden açılan satışta kalan anakart elde tutuldu, kasaya oturtuldu ve vidası sıkıldı. Sıkılıyken sökme reddedildi. Gevşetildiğinde aynı kart alınabildi. [Kanıt ve açık kabuller](../Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md).
+Teknik sürüm `34d6802f7ec4e4d329aff98fb8b87b5b9a768a34`. [Mac uygulaması ve testler](../Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) ile ilk satış, anakartı kasaya oturtma ve vidalama ayrı açılışlarda sınandı. [Önceki uygulama](../Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) satıştan sonra montajı yalnız aynı oturumda tutuyordu.
 
-- İlk satıştan sonra müşteri çıkmış ve on montaj parçası ilk konumunda olmalıdır. Tek tahsilat ve on seri parça korunur. Yeniden başlatma veya montaj denemesi yeni bir ödeme oluşturmaz.
-- İnsan oynanışı, fiziksel kumanda, temiz ThinkPad üzerinde Windows IL2CPP/D3D11 ve doğrulanmış USB kontrol noktası açık. Uzak Windows test işçisi 616 taşınabilir test çalıştırdı. ProBuilder kullanıcı ayarını ve yerel test çıktılarını koruyun.
+- İlk raf satışından sonra müşterinin çıkmasını bekleyin. Eller boşken ve diğer dokuz parça başlangıç yerlerindeyken Esc ve F5 kullanın. Anakart yerinde veya kasada olabilir. Takılı kartın gevşek ya da sıkılı vidası, seri kimliği ve işlem geçmişi geri gelir.
+- Gerçek bir eski satış kaydı yeni uygulamada dosyayı değiştirmeden açıldı. F5 ile yeni biçime geçildi. Bozuk ana kopya ile sıkılı kartın sağlam yedeği açıldığında yazma engellendi.
+- Açık kabuller insan oynanışı, fiziksel kumanda, temiz ThinkPad üzerinde Windows IL2CPP/D3D11 ve doğrulanmış USB kontrol noktası. GitHub Windows işçisi yalnız taşınabilir testleri çalıştırdı. ProBuilder kullanıcı ayarını ve yerel test çıktılarını koruyun.
 
-## Sonraki kayıt genişletmesi
+## Sonraki çalışma
 
-Anakartın serbest montajını diske almak için kaydın ilk satış korumasını tümden kaldırmayın. İlk iki senaryo iş emri olmadan gevşek ve sıkılı anakarttır. Bunlar henüz teslim edilen pakete dahil değil.
-
-1. `GarageSaveSlotTests` içinde satış, montaj, kayıt ve iki yükleme deneyin. Bir ürün, bir seri ve tek tahsilat kalmalı. Dokuz diğer parça yerinde, oyuncunun elleri boş olmalı.
-2. `GarageStockFlowSession.Save.cs` ve `AssemblyBuildAuthority.MotherboardSave.cs` içinde durum ve işlem geçmişini birlikte doğrulayın. Eski on iki bölümlü kayıtlar hâlâ açılmalı. Eksik geçmiş, çift seri, tutarsız revizyon ve yanlış konum mevcut sağlam dosyayı değiştirmemeli.
-3. `GarageStockFlowRuntime.Save.cs` yalnız yerdeki nesneleri izler. Montajdaki anakartı ayrıca sayın. Var olan tek `MotherboardBinding.PhysicalItem` üzerinden fiziksel konumu ve vida durumunu eşleyin. Başlangıç ve kiosk kontrollerini güncelleyin. Kayıt yüklerken yeni montaj komutu veya yeni envanter nesnesi üretmeyin.
-4. İki gerçek yüklemede sıkılıyken sökme engelini ve gevşetme sonrası aynı kartı ele almayı sınayın. O zamana kadar oyuncu arayüzünde montajın kaydedilemediğini göstermeye devam edin.
+1. Tezgâh kamerasında ve oyuncunun gözünden kasanın içi karanlık. Önce konnektör, anakart yüzeyi ve kasa çerçevesi için aynı pozda karşılaştırma alın. `WorkbenchTaskLight` açısını ve görünür armatürü birlikte değerlendirin. Mevcut tezgâh ve kasa testlerinin parlama sınırlarını, oyuncunun görüşünü ve satış rotasını koruyun.
+2. Sonraki kayıt adımı için [işlemci soketi ve mandalını](../ADR-0084-PROCESSOR-SOCKET-RESTORE.md) garaj oturumuna bağlayın. Şu an `SaveContract` yalnız doğrudan önceki bölüm sürümünü kabul eder. Yeni bir biçime geçmeden önce v1 ve v2 dosyalarını ayrı ayrı açıp yazmadan koruyan testler ekleyin. Eski kayıtları sessizce geçersiz kılmayın.
+3. İşlemci yerleşince stoktaki sekiz serbest parçayı, işlemci ve anakart kimliklerini, ortak geçmişi, soketi ve mandalı kontrol edin. Elde parça, eksik geçmiş, hareket etmiş başka parça veya özel iş fişi mevcut iyi kaydın üzerine yazamamalı.
 
 ## Önceki teknik checkpoint — Issue #143 / Epic #10
 

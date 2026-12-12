@@ -21,7 +21,7 @@ Sıradaki iş, yatay mesafe ve kameraya göre yön fiziksel satış boyunca gün
 
 `19d741d` sürümünde paketlenmiş Mac uygulaması, ilk satış kaydını açıp kalan anakartı tutma, oturtma, sıkma ve sökme adımlarından geçti. Sıkılı vidada sökme engellendi. Tek satış dosyası değişmeden kaldı. [Doğrulama sonuçları](Docs/Evidence/GARAGE-PLAYER-GUIDE-2026-12-12.md) ve [oyuncu adımları](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md) ayrı tutulur.
 
-Serbest montajı ilk satış kaydına taşıma henüz uygulanmadı. Açılışta montaj kimliği ve işlem geçmişi ile konumun birlikte kurulması gerekir. [Güncel devam kaydı](Docs/ProjectBible/10_DEVAM_CHECKPOINT.md).
+[`34d6802` sürümünde](Docs/Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) müşteri çıktıktan sonra kasaya takılan anakart ve vidası kaydedilebilir. Gevşek ve sıkılı durumlar ayrı açılışlarda doğrulandı. Diğer dokuz parça ilk yerlerinde kalmalıdır. [Güncel devam kaydı](Docs/ProjectBible/10_DEVAM_CHECKPOINT.md).
 
 ## Issue #159 — İşlemci yuvasının kaydı
 

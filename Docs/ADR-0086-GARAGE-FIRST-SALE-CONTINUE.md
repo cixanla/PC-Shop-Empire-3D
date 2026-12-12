@@ -6,7 +6,15 @@
 
 Teslimatı kabul et, koliyi aç, ürünü rafa koy ve fiyatı yayınla. Müşteriye danışmanlık ver, ürünü ayır ve kasada ödemeyi al. Müşteri çıktıktan sonra Esc veya Start ile oyunu duraklat. **Garajı kaydet** düğmesi, F5 ya da kumandanın üst yüz tuşu o anki satışı kaydeder. Oyunu kapatıp açtığında aynı garaj yüklenir. Yeni garaj iki adımlı onayla açılır ve eski kayıt yeni bir satış kaydedilene kadar durur.
 
-İlk sürümde kayıt yalnız bu aşamada ve on montaj parçası başlangıç yerlerindeyken desteklenir. Hareket etmiş bir parçayı başlangıç noktasına döndürerek kaydetmek ilerleme kaybı yaratır. Bu nedenle serbest konum, açık montaj, eldeki parça, devam eden müşteri veya özel PC işi içeren kayıtlar kapsam dışıdır. Oyuncunun bakış yönü ve dekoratif kutuların konumları bu kayda dahil değildir.
+İlk biçim on montaj parçasının ilk konumlarında kalmasını gerektiriyordu. [İkinci montaj bölümü](Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) aynı ilk satışın ardından kasaya takılan anakartı da destekler. İşlemci ve devamındaki montaj, eldeki parça, serbest konumlar, devam eden müşteri ve özel PC işi henüz bu yuvaya yazılmaz. Oyuncunun bakış yönü ve dekoratif kutuların konumları kapsam dışıdır.
+
+## Montaj kaydı ve geriye uyumluluk
+
+Dosyanın on iki bölümü, kayıt yuvası ve katalog kimliği değişmedi. Yalnız `assembly` bölümü v2 oldu. İlk dört bayt anakart durumunun little-endian uzunluğudur. Ardından durum ve kalan tüm baytlarda sıralı işlem geçmişi bulunur. Durum veya geçmiş boşsa, sondaki veri artarsa ya da geçmişten hesaplanan durum kaydedilen durumla uyuşmazsa yükleme reddedilir. Envanter transferleri, montaj konumu, parça kimliği ve montaj işlem numaraları birlikte doğrulanır.
+
+v1 yalnız hiç kullanılmamış montaj masasıyla okunur. Oyun açılışta kendiliğinden sürüm yükseltmez. Oyuncu yeni bir kayıt aldığında v2 yazılır ve eski dosya önceki kopya olarak korunur. Eski uygulamanın v2 açması desteklenmez.
+
+Açılışta sahnedeki aynı anakart kasanın bağlantı noktasına taşınır. Fizik için güvenli konum, vida, soket, mandallar ve yuvalar yüklenen durumla eşleşir. Yeniden montaj işlemi yapılmaz. Aynı kimlikle ikinci nesne, yeri değişen başka parça, bozuk vida konumu veya desteklenmeyen işlem geçmişi bulunursa kayıt engellenir.
 
 ## Dosya ve sahiplik
 
