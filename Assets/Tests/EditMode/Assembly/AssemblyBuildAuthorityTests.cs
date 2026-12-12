@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using NUnit.Framework;
@@ -6,6 +8,7 @@ using PCShopEmpire3D.Assembly;
 using PCShopEmpire3D.Catalog;
 using PCShopEmpire3D.Core.Primitives;
 using PCShopEmpire3D.Inventory;
+using PCShopEmpire3D.Save;
 
 namespace PCShopEmpire3D.Tests.EditMode.Assembly
 {
@@ -37,6 +40,92 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                 Is.EqualTo(AssemblyFailures.MotherboardFormFactorMismatch));
             Assert.That(missing.Reason,
                 Is.EqualTo(AssemblyFailures.UnknownComponentSpecification));
+        }
+
+        [TestCase(0, AssemblySeatState.Empty)]
+        [TestCase(1, AssemblySeatState.SeatedUnsecured)]
+        [TestCase(2, AssemblySeatState.SeatedSecured)]
+        [TestCase(3, AssemblySeatState.SeatedUnsecured)]
+        [TestCase(4, AssemblySeatState.Empty)]
+        [TestCase(5, AssemblySeatState.SeatedUnsecured)]
+        public void MotherboardRestoresFromDiskWithExactCustodyAndReplay(int steps, AssemblySeatState expected)
+        {
+            var fixture = Fixture.Create();
+            var build = fixture.Authority;
+            var attach = OperationId("save.attach");
+            var secure = OperationId("save.secure");
+            var loosen = OperationId("save.loosen");
+            var detach = OperationId("save.detach");
+            var reattach = OperationId("save.reattach");
+            var operations = new Func<AssemblyBuildAuthority, OperationResult<AssemblyOperationReceipt>>[]
+            {
+                b => b.AttachMotherboard(attach, fixture.ItemId, fixture.SlotId),
+                b => b.SecureMotherboardFastener(secure, fixture.ItemId, fixture.SlotId, fixture.FastenerId, attach, 1),
+                b => b.UnsecureMotherboardFastener(loosen, fixture.ItemId, fixture.SlotId, fixture.FastenerId, attach, secure, 2),
+                b => b.DetachMotherboard(detach, fixture.ItemId, fixture.SlotId),
+                b => b.AttachMotherboard(reattach, fixture.ItemId, fixture.SlotId)
+            };
+            foreach (var apply in operations.Take(steps))
+                Assert.That(apply(build).IsSuccess, Is.True);
+
+            var parts = new[]
+            {
+                new SaveSection("inventory", 1, fixture.Inventory.CaptureSnapshot().Value.CopyBytes()),
+                new SaveSection("motherboard", 1, build.CaptureMotherboardSnapshot().Value),
+                new SaveSection("assembly-history", 1, build.CaptureMotherboardHistory().Value)
+            };
+            var contract = new SaveContract(1, new string('a', 64), new string('b', 64), parts.Select(p => p.Schema).ToArray());
+            var slot = Guid.NewGuid();
+            var save = new SaveSnapshot(slot, Guid.NewGuid(), 1, 1, contract.BuildFingerprint, contract.CatalogFingerprint, parts);
+            var directory = Path.Combine(Path.GetTempPath(), "pcshop-motherboard-" + slot.ToString("N"));
+            try
+            {
+                var store = new AtomicSaveStore(directory, contract);
+                Assert.That(store.Write(save, default).IsSuccess, Is.True);
+                var bytes = store.Read(slot).Value.Snapshot.Sections.ToDictionary(p => p.Schema.Id, p => p.CopyPayload());
+                var inventory = InventoryAuthority.RestoreSnapshot(fixture.Products, new InventorySnapshot(bytes["inventory"])).Value;
+                var loaded = build.RestoreMotherboardSnapshot(inventory, bytes["motherboard"], bytes["assembly-history"]);
+                Assert.That(loaded.IsSuccess, Is.True, loaded.Error.Code);
+                var restored = loaded.Value;
+                Assert.That(restored.MotherboardSeatState, Is.EqualTo(expected));
+                Assert.That(restored.MotherboardItemId, Is.EqualTo(build.MotherboardItemId));
+                Assert.That(inventory.TryGetSerializedItem(fixture.ItemId, out var item), Is.True);
+                Assert.That(item.ContainerId, Is.EqualTo(expected == AssemblySeatState.Empty ? fixture.HandsId : fixture.WorkbenchId));
+                for (int i = 0; i < steps; i++)
+                {
+                    var replay = operations[i](restored);
+                    Assert.That(replay.IsSuccess, Is.True, replay.Error.Code);
+                    Assert.That(replay.Value, Is.SameAs(restored.GetReceipts()[i]));
+                }
+                Assert.That(restored.CaptureMotherboardSnapshot().Value, Is.EqualTo(bytes["motherboard"]));
+                Assert.That(restored.CaptureMotherboardHistory().Value, Is.EqualTo(bytes["assembly-history"]));
+                Assert.That(inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(bytes["inventory"]));
+                Assert.That(build.RestoreMotherboardSnapshot(inventory, bytes["motherboard"], bytes["assembly-history"]).IsFailure, Is.True);
+                if (steps < operations.Length)
+                    Assert.That(operations[steps](restored).IsSuccess, Is.True);
+            }
+            finally
+            {
+                if (Directory.Exists(directory)) Directory.Delete(directory, true);
+            }
+        }
+
+        [Test]
+        public void InvalidMotherboardHistoryLeavesStockAndMountAvailableForRetry()
+        {
+            var fixture = Fixture.Create();
+            var build = fixture.Authority;
+            var empty = build.CaptureMotherboardSnapshot().Value;
+            Assert.That(build.AttachMotherboard(OperationId("save.retry"), fixture.ItemId, fixture.SlotId).IsSuccess, Is.True);
+            var state = build.CaptureMotherboardSnapshot().Value;
+            var history = build.CaptureMotherboardHistory().Value;
+            var inventory = InventoryAuthority.RestoreSnapshot(fixture.Products, fixture.Inventory.CaptureSnapshot().Value).Value;
+            Assert.That(build.RestoreMotherboardSnapshot(fixture.Inventory, state, history).IsFailure, Is.True);
+            Assert.That(build.RestoreMotherboardSnapshot(inventory, empty, null).IsFailure, Is.True);
+            Assert.That(build.RestoreMotherboardSnapshot(inventory, state, null).IsFailure, Is.True);
+            Assert.That(build.RestoreMotherboardSnapshot(inventory, state, history.Take(history.Length - 1).ToArray()).IsFailure, Is.True);
+            Assert.That(build.RestoreMotherboardSnapshot(inventory, state, history.Concat(new byte[] { 0 }).ToArray()).IsFailure, Is.True);
+            Assert.That(build.RestoreMotherboardSnapshot(inventory, state, history).IsSuccess, Is.True);
         }
 
         [Test]

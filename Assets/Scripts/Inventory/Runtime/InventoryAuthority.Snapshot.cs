@@ -20,6 +20,7 @@ namespace PCShopEmpire3D.Inventory
         // Only capabilities read from disk may be handed to a restored kit, once.
         private readonly HashSet<StableId<ContainerIdScope>> _pendingKitContainers = new HashSet<StableId<ContainerIdScope>>();
         private readonly HashSet<StableId<ContainerIdScope>> _restoredKitBenches = new HashSet<StableId<ContainerIdScope>>();
+        private readonly HashSet<StableId<ContainerIdScope>> _pendingAssemblyContainers = new HashSet<StableId<ContainerIdScope>>();
         internal bool IsSnapshotCandidate => _restoredFromSnapshot;
         public bool RequiresSettlementOwnerRebind => _restoredSettlementOwnerRequired && SettlementOwner == null;
 
@@ -111,6 +112,8 @@ namespace PCShopEmpire3D.Inventory
                         target._managedSerializedTransferContainers.Add(id, new InventorySerializedTransferAccess(target, id));
                         if (target._containers.TryGetValue(id, out var container) && container.Kind == InventoryContainerKind.BuildKit)
                             target._pendingKitContainers.Add(id);
+                        else if (container != null && container.Kind == InventoryContainerKind.Workbench)
+                            target._pendingAssemblyContainers.Add(id);
                     });
                     ReadRows(r, () => target.RestoreManagedSet(r));
                     ReadRows(r, () => target.RestoreAllocation(r));
@@ -327,6 +330,38 @@ namespace PCShopEmpire3D.Inventory
                    ReferenceEquals(pickup, registration.PickupReceipt) &&
                    ReferenceEquals(placement, registration.PlacementReceipt) &&
                    ReferenceEquals(handoff, registration.AssemblyHandoffReceipt);
+        }
+
+        // A load candidate can publish each restored mount to exactly one assembly.
+        internal bool TryBindSnapshotAssembly(IReadOnlyCollection<StableId<ContainerIdScope>> mounts)
+        {
+            if (!_restoredFromSnapshot || mounts.Count == 0 || !mounts.All(_pendingAssemblyContainers.Contains))
+                return false;
+            _pendingAssemblyContainers.ExceptWith(mounts);
+            return true;
+        }
+
+        internal Dictionary<StableId<ItemInstanceIdScope>, long> GetLiveManagedReservationRevisions()
+        {
+            var revisions = new Dictionary<StableId<ItemInstanceIdScope>, long>();
+            foreach (var registration in _managedSerializedReservationSets.Values)
+            {
+                if (_workOrderConsumptionsByClaim.ContainsKey(registration.ClaimId)) continue;
+                foreach (var request in registration.Requests)
+                    revisions.Add(request.ItemId, registration.AppliedRevision);
+            }
+            return revisions;
+        }
+
+        internal IEnumerable<InventorySerializedReservationWorkOrderBuildKitRegistration> LiveMotherboardKitRegistrations()
+        {
+            foreach (var registration in _serializedReservationWorkOrderBuildKitsByOperation.Values)
+            {
+                var pickup = registration.PickupReceipt;
+                if (pickup.ComponentKind == PcComponentKind.Motherboard &&
+                    !_workOrderConsumptionsByClaim.ContainsKey(pickup.Allocation.ClaimId))
+                    yield return registration;
+            }
         }
 
         internal bool TryBindSnapshotBuildKit(StableId<ContainerIdScope> bench, IReadOnlyList<StableId<ContainerIdScope>> bins)

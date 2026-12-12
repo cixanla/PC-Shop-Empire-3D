@@ -13,6 +13,36 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
     public sealed partial class CustomPcBuildKitAuthorityTests
     {
         [Test]
+        public void RestoredWorkOrderMotherboardRequiresEveryPhysicalTransferEvenWhenFinalCustodyMatches()
+        {
+            var session = CreateIssuedSession(out var order);
+            StageAllTenBuildKitComponents(session, order);
+            Assert.That(session.PickupStagedMotherboardForAssembly().IsSuccess, Is.True);
+            var build = session.AssemblyBuild;
+            var attach = StableId<AssemblyOperationIdScope>.Parse("save.order-attach");
+            var detach = StableId<AssemblyOperationIdScope>.Parse("save.order-detach");
+            var empty = build.CaptureMotherboardSnapshot().Value;
+            var noMoves = build.CaptureMotherboardHistory().Value;
+            Assert.That(session.AttachMotherboard(attach).IsSuccess, Is.True);
+            Assert.That(session.DetachMotherboard(detach).IsSuccess, Is.True);
+
+            var inventory = InventoryAuthority.RestoreSnapshot(session.Catalog, session.Inventory.CaptureSnapshot().Value).Value;
+            Assert.That(build.RestoreMotherboardSnapshot(inventory, empty, noMoves).IsFailure, Is.True);
+            var loaded = build.RestoreMotherboardSnapshot(inventory, build.CaptureMotherboardSnapshot().Value,
+                build.CaptureMotherboardHistory().Value);
+            Assert.That(loaded.IsSuccess, Is.True, loaded.Error.Code);
+            var item = order.Lines.Single(line => line.ComponentKind == PcComponentKind.Motherboard).ItemId;
+            var revision = inventory.Revision;
+            Assert.That(loaded.Value.DetachMotherboard(detach, item, build.MotherboardSlotId).IsSuccess, Is.True);
+            Assert.That(inventory.Revision, Is.EqualTo(revision));
+            Assert.That(loaded.Value.AttachMotherboard(StableId<AssemblyOperationIdScope>.Parse("save.order-next"),
+                item, build.MotherboardSlotId).IsSuccess, Is.True);
+            Assert.That(inventory.TryGetSerializedItem(item, out var moved), Is.True);
+            Assert.That(moved.ContainerId, Is.EqualTo(build.WorkbenchContainerId));
+            Assert.That(inventory.ValidateInvariants().IsSuccess, Is.True);
+        }
+
+        [Test]
         public void CompleteKitMotherboardFlowsThroughExistingAssemblyWithoutLosingJobCustody()
         {
             GarageStockFlowSession session = CreateIssuedSession(
