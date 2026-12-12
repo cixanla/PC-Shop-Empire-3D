@@ -21,3 +21,7 @@ Müşterinin kabul ettiği fiyat ve teklif sürümü, müşteri kararının öze
 Yazmadan önce kaydın tamamı ayrı bir oturum olarak doğrulanır. Dosya mağazası beklenen sürümü kontrol eder ve yazılan dosyayı geri okur. Başka bir süreç aynı kaydı değiştirdiyse yeni yazma engellenir. Bozuk ana dosyadan önceki sağlam dosyaya dönüldüğünde iki dosya da korunur. Uyumsuz kayıt geçici bir garaj açar ve kayıt üzerine yazma kapalı kalır.
 
 Unity testleri kendi geçici dizinini kullanır. Geliştirme uygulamasında ilk çalıştırmada `-pse-garage-sale-smoke`, sonraki iki ayrı çalıştırmada `-pse-garage-resume-smoke` kullanılır. Üç çağrı aynı rastgele 32 haneli `-pse-garage-save-test=<guid>` değerini alır. Otomatik klavye ve fare girişi ile konumlandırma yardımı, insan oynanışı veya fiziksel kumanda kabulü sağlamaz.
+
+## Doğrulama
+
+[Kayıt ve uygulama kanıtı](Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md) uygulamanın üç ayrı açılışını, önceki hataları ve insan kabulü sınırlarını içerir.

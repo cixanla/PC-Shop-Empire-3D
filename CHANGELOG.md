@@ -4,6 +4,10 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ## Unreleased
 
+### Fixed
+
+- Özel PC teslim noktası, oyuncunun elinde paket yokken kolinin E tuşunu tüketmiyor. [Oyun ve kayıt testleri](Docs/Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md).
+
 ### Added
 
 - İlk satıştan sonra duraklatma menüsünden garajı kaydetme ve sonraki açılışta aynı satıştan devam etme eklendi. Henüz taşınmış montaj parçaları bu kayda dahil edilemiyor.

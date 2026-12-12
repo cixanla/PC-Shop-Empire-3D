@@ -10,6 +10,8 @@ Issue #155 ile gerçek dosyadan iş fişine bağlı montaj kiti geri getiriliyor
 
 #161 ile eski montaj isteklerini yeniden uygulamadan RAM, mandallar ve karışık anakart/işlemci geçmişi yükleniyor. #162 ile garajın satın alma siparişi beş aşamada diskten yüklenebiliyor. Kabul edilmiş teslimat tekrar mal girişi yapmıyor. Raf fiyatları ve teklif sürümleri yükleniyor. Sepet kaydı aynı seri parçayı ve rezervasyonu geri buluyor. Ödeme öncesi yüklenen iki ürünlü siparişte aynı tahsilat tekrarlandığında kasa tek işlem yazıyor. Açık kasa fiyatı ve tamamlanmış tahsilatın makbuzu, dört muhasebe hareketiyle diskten yükleniyor. Açık satın alma ve teklifi reddetme kararları ziyaretle eşleşiyor. Satışı tamamlayan müşterinin kararı kasa satırına bağlandı. [İlk satış kaydı](ADR-0086-GARAGE-FIRST-SALE-CONTINUE.md) on iki bölümü tek dosyada tutar. Müşteri çıktıktan sonra Esc ile duraklatıp Garajı kaydet eylemini kullan. Oyunu yeniden açtığında kasa ve raftaki satış ile on montaj parçasını kontrol et. İnsan rotası ve fiziksel Windows doğrulaması açık. [RAM yüklemesi](ADR-0085-DIMM-ASSEMBLY-RESTORE.md). [İlk satıştan sonra devam etme](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
 
+[Kayıt ve uygulama kanıtı](Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md) ile `bdbfe77` doğrulandı. macOS üzerinde ayrı kayıt yuvasında Esc ve F5 dosyayı yeniledi, önceki kopya korundu. Oyuncu ekranında uzun muhasebe satırı kesiliyor ve uzaktaki yazılar çakışıyor. Kayıt kontrollerini koruyarak görsel yönlendirmeyi iyileştir.
+
 ## 1. Önce okuyun
 
 Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [bulutta devam sözleşmesini](CLOUD-CONTINUITY.md) de okuyun. Bulut CI, özerk bulut kodlama görevi veya Unity/Windows kabulü ile aynı şey değildir.

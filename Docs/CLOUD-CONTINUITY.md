@@ -131,3 +131,7 @@ Raf etiketlerini ve fiyat sürümlerini kaydeden dört dosyalık öneri bağıms
 12 Aralık'ta saatlik denetimin kaydı yenilenip sunucudan etkin olarak geri okundu. Yerel saatle 03.14 kontrolünde otomatik zamanlama olayı henüz görünmüyordu. Yukarıdaki sonuçlar elle başlatılan kesinti tatbikatlarına aittir.
 
 Mac ana görevi iki yamayı birlikte aldı. Hedefli 40 Unity testi ve 595 taşınabilir test geçti. Dört raf testi ve sunucunun hazırladığı çift teslimat sahipliği testi Unity çıktısında isimleriyle doğrulandı.
+
+## İlk satıştan sonra devam
+
+`bdbfe77` için şifreli paketten 1.466 dosya ve 53 Git referansı geri okundu. [Kaynak yedeği](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/releases/tag/source-20261212T033621Z-015353aab2). Ubuntu, Windows ve Mac üzerinde aynı 202 kaynak dosyasıyla 616 test geçti. [Kayıt ve uygulama kanıtı](Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md).
