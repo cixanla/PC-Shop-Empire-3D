@@ -154,3 +154,5 @@ Mac ana görevi iki yamayı birlikte aldı. Hedefli 40 Unity testi ve 595 taşı
 [M.2 montaj geçmişi](Evidence/M2-STORAGE-HISTORY-2026-12-12.md) `645350e` sürümünde 619 taşınabilir testle doğrulandı. [Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48964801170) ile Mac’te 203 girdi özeti eşleşti. Şifreli kaynak yedeği 1.489 dosya ve 53 Git referansıyla geri okundu.
 
 [Garaj kaydı v5](Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) `97f2187` sürümünde 619 taşınabilir testle doğrulandı. [Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48968539895) ile Mac’te 203 girdi özeti eşleşti. Şifreli kaynak yedeği 1.491 dosya ve 53 Git referansıyla geri okundu. Mac yeniden bağlandığında yerel değişiklikleri koruyun.
+
+[Northstar N4 ve soğutucu geçmişi](Evidence/GARAGE-N4-GRIP-2026-12-12.md) `3d52b90` sürümünde 620 taşınabilir testle doğrulandı. [Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48976559353) ile Mac aynı 203 kaynak dosyasını kullandı. Şifreli yedek 1498 kaynak dosyası ve 53 Git referansı içeriyor. Tam Unity ve yerel uygulama sonuçları Mac üzerinde alındı.

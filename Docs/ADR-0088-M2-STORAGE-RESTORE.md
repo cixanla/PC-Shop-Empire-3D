@@ -19,3 +19,7 @@ Sahne açıldığında Unity, düzenleyicideki kurulum çağrısını yeniden ç
 [Garaj v5](Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) stok revizyonu ve dört uzunluklu bölümün ardından ortak işlem geçmişi v4’ü taşır. Bölümler sırasıyla anakart, işlemci, RAM ve M.2 yuvasıdır. Dördünün de geçerli sürümü v1’dir. Birleştirilmiş geçmiş ve envanter aynı parçayı aynı kapta göstermelidir. M.2 sürücüsü çıkarıldığında geçmiş korunduğu için yeniden takmak yeni bir işlemdir. Soğutucu veya sonraki montaj işlemlerini içeren geçmiş yazılmaz.
 
 Yükleme sırasında ilk serbest konum, diğer bileşenlerin açılış sırasından bağımsız olarak SSD yerleştirilmeden önce saklanır. Takılı sürücü doğrudan `SeatedPose` konumuna döner. Eğik önizleme kalıcı konum değildir. Vida açısı ve konumu, SSD ve yuva çarpışma bileşenleri, özgün kart bağlantıları ve seri kimliği doğrulanır. Geçersiz düzen son sağlam kaydı değiştirmez. Tamamlanmamış yüklemede taşınan parçalar ve görseller ilk durumlarına döner.
+
+## Elde tutuş ve hedef seçimi
+
+Küçük kart, geniş hedef yardımı alanına sığabiliyor. Elde parça yokken, araba ve kablo işlemleri ayrıldıktan sonra doğrudan görüş çizgisindeki ilk katı yüzey serbest M.2 diskiyse E bu diske gider. Yardım alanındaki yan parça öncelik alamaz. Önü kapalı diske erişim verilmez. Baskı mevcut yüzeyin materyalindedir. Kaydı veya çarpışma alanını değiştirmez. [Sahne ve oyun penceresi denemeleri](Evidence/GARAGE-N4-GRIP-2026-12-12.md).

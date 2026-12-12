@@ -4,6 +4,11 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ## Unreleased
 
+### Northstar N4 SSD ve işlemci mandalı
+
+- SSD’ye doğrudan baktığında yakındaki RAM veya ekran kartı yerine diski alırsın. N4 ve 1 TB baskıları eldivenlerin arasında görünür. [15 adımlı rehber ve Mac denemeleri](Docs/Evidence/GARAGE-N4-GRIP-2026-12-12.md).
+- Soğutucu takılıyken işlemci mandalının açıldığını gösteren tutarsız montaj geçmişi reddedilir.
+
 ### Takılı M.2 SSD ile oyuna dönme
 
 - İlk satıştan sonra M.2 SSD takılıyken garajı kaydedebilirsin. Vida gevşek veya sıkılı kaldığı yerden devam eder. Dört eski kayıt biçimi açılabilir. [Mac denemeleri](Docs/Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) ve [oyuncu rehberi](Docs/ADR-0087-GARAGE-PLAYER-GUIDE.md).

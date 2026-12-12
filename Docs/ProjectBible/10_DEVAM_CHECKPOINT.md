@@ -4,9 +4,15 @@
 
 Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-purchases` dalıdır. Bu dal `codex/issue159-processor-save` tabanına bağlıdır. [Steam 1.0 hedefi](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) geçerlidir.
 
+## N4 seçimi, tutuş ve fiziksel satış · 3d52b90
+
+[Son doğrulama](../Evidence/GARAGE-N4-GRIP-2026-12-12.md). Mac uygulaması ve 15 adımlı çevrimdışı rehber `../Builds/Local/Garage-3d52b90-N4/` altında. Kayıt biçimi v5. Son kaynakta 1.066 EditMode, 204 PlayMode ve her platformda 620 taşınabilir test geçti. Sonraki kayıtta soğutucu sökülse bile kullanılan termal macunun tüketimi korunmalı. İnsan, Windows oyuncu ve Steam kontrolleri bekliyor.
+
+[Önceki USB paketi](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162#issuecomment-7651296993) `8b298c8` için 1.574 yol, 198.737.299 bayt ve 1.492 kaynak dosyasıyla iki kez doğrulandı. Yeni paket [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) üzerinden izlenir.
+
 ## SSD takılı kaydı açma · 97f2187
 
-[Güncel kanıt](../Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) ve [oyuncu rehberi](../ADR-0087-GARAGE-PLAYER-GUIDE.md). `../Builds/Local/Garage-97f2187-M2/` altında Mac uygulaması ve 14 görselli adım var. Kayıt v5, v1–v4 dosyalarını okuyabiliyor. Son tam Mac taramasında 1.065 EditMode ve 203 PlayMode geçti. İnsan, fiziksel kumanda, Windows IL2CPP ve Steam doğrulamaları açık.
+[Önceki kanıt](../Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) ve [oyuncu rehberi](../ADR-0087-GARAGE-PLAYER-GUIDE.md). `../Builds/Local/Garage-97f2187-M2/` altında Mac uygulaması ve 14 görselli adım var. Kayıt v5, v1–v4 dosyalarını okuyabiliyor. Bu sürümde 1.065 EditMode ve 203 PlayMode geçti. İnsan, fiziksel kumanda, Windows IL2CPP ve Steam doğrulamaları açık.
 
 [Önceki USB kaydı](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162#issuecomment-7650555461) `c1be636` için 1.529 yol, 167.422.189 bayt ve 1.491 kaynak dosyasıyla iki kez doğrulandı. Yeni paket sonuçları Issue #162 üzerinde izlenir.
 

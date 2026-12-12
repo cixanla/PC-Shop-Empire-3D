@@ -5,9 +5,11 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 619 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 620 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
 
 ## Garaj kaydı ve montaja devam
+
+[Northstar N4 ve satıştan montaja dönüş](Docs/Evidence/GARAGE-N4-GRIP-2026-12-12.md) · `3d52b90`. SSD iki elin arasında tutulur. Üzerine doğrudan bakıldığında yan parçalar seçimi devralmaz. Aynı garaj kaydıyla 11 otomatik açılışta ödeme ve envanter denetlendi. Tam Mac taramasında 1.066 EditMode ve 204 PlayMode geçti. İnsan ve Windows oyuncu kabulü açık.
 
 [M.2 SSD ve vidası](Docs/ADR-0088-M2-STORAGE-RESTORE.md) garaj menüsünde kaydediliyor. [Mac uygulamasında](Docs/Evidence/GARAGE-STORAGE-RESUME-2026-12-12.md) SSD’nin takılı, vidası sıkılı ve sökülmüş durumları sınandı. Eski kayıtlar yalnız oyuncu açıkça kaydedince yeni biçime geçer. Soğutucu ve devamındaki montaj henüz bu yuvaya kaydedilmez.
 
