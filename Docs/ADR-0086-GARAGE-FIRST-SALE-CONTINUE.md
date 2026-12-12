@@ -6,15 +6,19 @@
 
 Teslimatı kabul et, koliyi aç, ürünü rafa koy ve fiyatı yayınla. Müşteriye danışmanlık ver, ürünü ayır ve kasada ödemeyi al. Müşteri çıktıktan sonra Esc veya Start ile oyunu duraklat. **Garajı kaydet** düğmesi, F5 ya da kumandanın üst yüz tuşu o anki satışı kaydeder. Oyunu kapatıp açtığında aynı garaj yüklenir. Yeni garaj iki adımlı onayla açılır ve eski kayıt yeni bir satış kaydedilene kadar durur.
 
-İlk biçim on montaj parçasının ilk konumlarında kalmasını gerektiriyordu. [İkinci montaj bölümü](Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) aynı ilk satışın ardından kasaya takılan anakartı da destekler. İşlemci ve devamındaki montaj, eldeki parça, serbest konumlar, devam eden müşteri ve özel PC işi henüz bu yuvaya yazılmaz. Oyuncunun bakış yönü ve dekoratif kutuların konumları kapsam dışıdır.
+İlk biçim on montaj parçasının ilk konumlarında kalmasını gerektiriyordu. [İkinci montaj bölümü](Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) aynı ilk satışın ardından kasaya takılan anakartı da destekler. Üçüncü sürüm işlemciyi ve mandalını da korur. RAM ve devamındaki montaj, eldeki parça, serbest konumlar, devam eden müşteri ve özel PC işi henüz bu yuvaya yazılmaz. Oyuncunun bakış yönü ve dekoratif kutuların konumları kapsam dışıdır.
 
 ## Montaj kaydı ve geriye uyumluluk
 
-Dosyanın on iki bölümü, kayıt yuvası ve katalog kimliği değişmedi. Yalnız `assembly` bölümü v2 oldu. İlk dört bayt anakart durumunun little-endian uzunluğudur. Ardından durum ve kalan tüm baytlarda sıralı işlem geçmişi bulunur. Durum veya geçmiş boşsa, sondaki veri artarsa ya da geçmişten hesaplanan durum kaydedilen durumla uyuşmazsa yükleme reddedilir. Envanter transferleri, montaj konumu, parça kimliği ve montaj işlem numaraları birlikte doğrulanır.
+Dosyanın on iki bölümü, kayıt yuvası ve katalog kimliği değişmedi. İkinci sürümde yalnız `assembly` bölümü değişti. Bu sürümde ilk dört bayt anakart durumunun little-endian uzunluğudur. Ardından durum ve kalan tüm baytlarda sıralı işlem geçmişi bulunur. Durum veya geçmiş boşsa, sondaki veri artarsa ya da geçmişten hesaplanan durum kaydedilen durumla uyuşmazsa yükleme reddedilir. Envanter transferleri, montaj konumu, parça kimliği ve montaj işlem numaraları birlikte doğrulanır.
 
-v1 yalnız hiç kullanılmamış montaj masasıyla okunur. Oyun açılışta kendiliğinden sürüm yükseltmez. Oyuncu yeni bir kayıt aldığında v2 yazılır ve eski dosya önceki kopya olarak korunur. Eski uygulamanın v2 açması desteklenmez.
+v1 yalnız hiç kullanılmamış montaj masasıyla okunur. Oyun açılışta kendiliğinden sürüm yükseltmez. Oyuncu yeni bir kayıt aldığında v3 yazılır ve önceki dosya korumaya alınır. Önceki uygulamaların v3 açması desteklenmez.
 
-Açılışta sahnedeki aynı anakart kasanın bağlantı noktasına taşınır. Fizik için güvenli konum, vida, soket, mandallar ve yuvalar yüklenen durumla eşleşir. Yeniden montaj işlemi yapılmaz. Aynı kimlikle ikinci nesne, yeri değişen başka parça, bozuk vida konumu veya desteklenmeyen işlem geçmişi bulunursa kayıt engellenir.
+v3 bölümü sırayla 64 bit stok revizyonu, 32 bit anakart uzunluğu ve anakart verisi, 32 bit soket uzunluğu ve soket verisi ile kalan baytlarda ortak işlem geçmişini içerir. Sayılar little-endian kodlanır. İki görünüm de v1, geçmiş v2 olmalıdır. Stok revizyonu kontrolü, parça sökülüp ilk yerine döndükten sonra farklı stok revizyonuna ait eski bir montajın yanlışlıkla eşlenmesini önler. Dosya sözleşmesi tek bölüm için sırayla belirtilen v2 ve v1 öncüllerine yalnız okuma izni verir. Daha eski bir biçime veya başka bir bölümün sürümüne örtülü izin verilmez.
+
+Soket boş, işlemci oturmuş ve mandal açık, ya da işlemci kilitli olabilir. İşlemci takılıyken kart vidasının sonradan gevşetilmesi eski kilitleme kaydını bozmaz. İşlemci sökülmüşse ancak ilk yerinde ve geçmişi tamken kaydedilebilir. Sonraki aşamalara ait geçmiş bulunduğunda kayıt engellenir. Bu sınır RAM söküldükten sonra da geçerlidir.
+
+Açılışta kayıtlı anakart ve işlemci sahnedeki özgün nesnelerden kurulur. Parçaların ilk konumları önceden saklanır. Yükleme reddedilirse taşınan parçalar, vida ve mandal başlangıç düzenine döner. Fizik için güvenli konum, vida, soket, mandallar ve yuvalar yüklenen durumla eşleşir. Yeniden montaj işlemi yapılmaz. Aynı kimlikle ikinci nesne, yeri değişen başka parça, bozuk vida konumu veya desteklenmeyen işlem geçmişi bulunursa kayıt engellenir.
 
 ## Dosya ve sahiplik
 
@@ -29,6 +33,8 @@ Müşterinin kabul ettiği fiyat ve teklif sürümü, müşteri kararının öze
 Yazmadan önce kaydın tamamı ayrı bir oturum olarak doğrulanır. Dosya mağazası beklenen sürümü kontrol eder ve yazılan dosyayı geri okur. Başka bir süreç aynı kaydı değiştirdiyse yeni yazma engellenir. Bozuk ana dosyadan önceki sağlam dosyaya dönüldüğünde iki dosya da korunur. Uyumsuz kayıt geçici bir garaj açar ve kayıt üzerine yazma kapalı kalır.
 
 Unity testleri kendi geçici dizinini kullanır. Geliştirme uygulamasında ilk çalıştırmada `-pse-garage-sale-smoke`, sonraki iki ayrı çalıştırmada `-pse-garage-resume-smoke` kullanılır. Üç çağrı aynı rastgele 32 haneli `-pse-garage-save-test=<guid>` değerini alır. Otomatik klavye ve fare girişi ile konumlandırma yardımı, insan oynanışı veya fiziksel kumanda kabulü sağlamaz.
+
+[İşlemci ve mandal denemesi](Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) ile ilk satış, iki vida ve iki mandal durumu farklı uygulama açılışlarında sınandı. [Etkileşim adımları](ADR-0087-GARAGE-PLAYER-GUIDE.md).
 
 ## Doğrulama
 

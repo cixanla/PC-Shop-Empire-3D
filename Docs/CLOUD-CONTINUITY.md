@@ -146,3 +146,5 @@ Mac ana görevi iki yamayı birlikte aldı. Hedefli 40 Unity testi ve 595 taşı
 `34d6802` için kayıt ve montaj kodu [aynı dalda](Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) yayımlandı. Şifreli yedekten 1.483 dosya ve 53 Git referansı doğrulandı. Windows ve Ubuntu işçilerinin 202 kaynak özeti Mac ile aynı. Her ortamda 616 taşınabilir test geçti. Oyuncu kayıtları ve geliştirme paketi kaynak yedeğinin dışında kalır.
 
 [2064159 aydınlatma değişikliği](Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md) aynı dalda yayımlandı. [GitHub Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48946962927) üzerinde 616 test geçti. 202 taşınabilir kaynak Mac ile eşleşti. Mac uygulaması, rehber ve görüntüler yerel prototip dizinindedir. Temiz Windows oyuncu denemesi ayrıca gereklidir.
+
+[İşlemci ve mandal kaydı](Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) için `f50ced6` şifreli kaynak yedeği 1.485 dosya ile 53 Git referansını içerir. [Windows ve Ubuntu testleri](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48951460540) ile Mac koşusunun her biri 616 test geçti. 202 taşınabilir kaynak özeti aynı. Gerçek Windows oyun testi ve insan kabulü açık.

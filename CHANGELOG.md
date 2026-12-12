@@ -4,6 +4,11 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ## Unreleased
 
+### İşlemci takılı garajı yeniden açma
+
+- İlk satıştan sonra işlemciyi oturtup açık ya da kapalı mandalla kaydedebilirsin. Oyunu açtığında aynı işlemci sokette kalır. Açılıştan sonra yerinden alınan işlemciyi kurtarırken tezgâhtaki ilk konumu korunur.
+- Önceki iki kayıt biçimi açılışta değiştirilmez. Oyuncu açıkça kaydettiğinde dosya yükseltilir. [Yedi açılış ve eski dosyaların kontrolü](Docs/Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md).
+
 ### Garaj aydınlatması
 
 - Anakart ve işlemci soketi artık kasa açıklığından ışık alıyor. Yeni ışık veya kamera eklenmedi. [Mac karşılaştırması ve sınamalar](Docs/Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md).

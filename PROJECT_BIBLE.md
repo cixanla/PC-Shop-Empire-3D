@@ -9,7 +9,7 @@ Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağım
 
 ## Garaj kaydı ve montaja devam
 
-RAM yuvası ve mandallar diskten yüklenebiliyor. Garaj siparişi yerleştirmeden fiziksel teslime kadar beş aşamada aynı kimlik ve geçmişle devam edebiliyor. Tüketilmiş parça stokta yeniden oluşmuyor. Raf etiketi ve fiyatın hangi sürümde olduğu kayıtla korunuyor. Aynı fiyata geri dönülse bile önceki müşteri kararı geçerli hale gelmiyor. Açık sepet yüklenince aynı ürün yeniden ayrılmıyor. İlk satışın kasa fişi ve dört muhasebe hareketi diskten dönüyor. İlk satıştan sonra müşteri ayrıldığında oyuncu duraklatma menüsünden garajını kaydedebilir. Kayıt, sonraki açılışta aynı siparişi, kasa fişini, müşteriyi ve on montaj parçasını geri getirir. Anakart ilk yerinde veya kasaya takılı olabilir. Diğer dokuz parça başlangıç yerlerinde kalmalıdır. İşlemci ve RAM için ayrı sınanan kayıt kodu henüz bu garaj menüsüne bağlanmadı. [Kayıt sınırları ve hata yönetimi](Docs/ADR-0086-GARAGE-FIRST-SALE-CONTINUE.md). [RAM kararı](Docs/ADR-0085-DIMM-ASSEMBLY-RESTORE.md). [Garaj kaydı #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
+RAM yuvası ve mandallar diskten yüklenebiliyor. Garaj siparişi yerleştirmeden fiziksel teslime kadar beş aşamada aynı kimlik ve geçmişle devam edebiliyor. Tüketilmiş parça stokta yeniden oluşmuyor. Raf etiketi ve fiyatın hangi sürümde olduğu kayıtla korunuyor. Aynı fiyata geri dönülse bile önceki müşteri kararı geçerli hale gelmiyor. Açık sepet yüklenince aynı ürün yeniden ayrılmıyor. İlk satışın kasa fişi ve dört muhasebe hareketi diskten dönüyor. İlk satıştan sonra müşteri ayrıldığında oyuncu duraklatma menüsünden garajını kaydedebilir. Kayıt, sonraki açılışta aynı siparişi, kasa fişini, müşteriyi ve on montaj parçasını geri getirir. Anakartın vidası, işlemcinin seri kimliği ve mandal durumu artık aynı garaj yuvasında korunur. Diğer sekiz parça başlangıç yerlerinde kalmalıdır. RAM kaydı henüz bu menüye bağlanmadı. [Kayıt sınırları ve hata yönetimi](Docs/ADR-0086-GARAGE-FIRST-SALE-CONTINUE.md). [RAM kararı](Docs/ADR-0085-DIMM-ASSEMBLY-RESTORE.md). [Garaj kaydı #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
 
 İlk satıştan devam eden `bdbfe77` sürümünde 1.043 EditMode ve 199 PlayMode testi geçti. Bir Mac uygulama oturumunda satış yapıldı, sonraki iki açılışta kasa ve kalan parçalar doğrulandı. [Kayıt ve uygulama kanıtı](Docs/Evidence/GARAGE-FIRST-SALE-CONTINUE-2026-12-12.md).
 
@@ -23,7 +23,9 @@ Sıradaki iş, yatay mesafe ve kameraya göre yön fiziksel satış boyunca gün
 
 [`34d6802` sürümünde](Docs/Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) müşteri çıktıktan sonra kasaya takılan anakart ve vidası kaydedilebilir. Gevşek ve sıkılı durumlar ayrı açılışlarda doğrulandı. Diğer dokuz parça ilk yerlerinde kalmalıdır. [Güncel devam kaydı](Docs/ProjectBible/10_DEVAM_CHECKPOINT.md).
 
-[Tezgâh ışığı 2064159](Docs/Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md) ile satıştan sonra geri yüklenen kartın soketi, mandalı ve bağlantıları kasa açıklığından aydınlanır. Altı montaj noktasına ulaşan ışık, satışı ve vida durumlarını içeren Mac rotasında sınandı. Garaj kaydının sınırı anakart ve vidası olmaya devam ediyor.
+[Tezgâh ışığı 2064159](Docs/Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md) ile satıştan sonra geri yüklenen kartın soketi, mandalı ve bağlantıları kasa açıklığından aydınlanır. Altı montaj noktasına ulaşan ışık, satışı ve vida durumlarını içeren Mac rotasında sınandı. Bu sürümde garaj kaydı anakart ve vidasına kadar ilerliyordu.
+
+[`f50ced6` işlemci kaydı](Docs/Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) satış, anakart, vida, işlemci ve mandalı yedi Mac açılışında aynı garajda korudu. Önceki iki dosya biçimi açıkça kaydedilene kadar değişmeden kaldı. 1.055 EditMode ve 201 PlayMode testi geçti. Sonraki montaj adımı RAM yuvasını ve mandallarını aynı kayda bağlamak.
 
 ## Issue #159 — İşlemci yuvasının kaydı
 

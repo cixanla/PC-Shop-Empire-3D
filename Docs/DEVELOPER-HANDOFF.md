@@ -18,6 +18,8 @@ Issue #155 ile gerçek dosyadan iş fişine bağlı montaj kiti geri getiriliyor
 
 Mac prototipi `34d6802` ilk satıştan sonra anakartı ve vida durumunu da kaydeder. `python3 Tools/check-garage-sale-macos.py --resume-mount` satış ve iki vida durumu için aynı geçici yuvayı beş ayrı uygulama işleminde sınar. [Test sonuçları](Evidence/GARAGE-MOUNT-RESUME-2026-12-12.md) ve [sonraki çalışma](ProjectBible/10_DEVAM_CHECKPOINT.md) kayıt biçimini, eski sürüm uyumluluğunu ve kalan işleri açıklar.
 
+[İşlemci ve mandal kaydı](Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) `f50ced6` sürümünde menüye bağlandı. `python3 Tools/check-garage-sale-macos.py --resume-processor` tek geçici yuvada yedi ayrı açılışı denetler. Eski v1 ve v2 dosyaları F5 öncesinde değiştirilmez. Sonraki iş RAM kaydını bu akışa bağlamak. Windows oyuncu derlemesi ve insan kabulü açık.
+
 ## 1. Önce okuyun
 
 Bulut/yerel devam için tam güncel [Steam 1.0 hedefini](GOAL-OBJECTIVE.md) ve [bulutta devam sözleşmesini](CLOUD-CONTINUITY.md) de okuyun. Bulut CI, özerk bulut kodlama görevi veya Unity/Windows kabulü ile aynı şey değildir.

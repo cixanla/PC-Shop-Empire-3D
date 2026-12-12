@@ -4,6 +4,18 @@
 
 Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-purchases` dalıdır. Bu dal `codex/issue159-processor-save` tabanına bağlıdır. [Steam 1.0 hedefi](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) geçerlidir.
 
+## Kayıtlı işlemciyle devam · f50ced6
+
+[Uygulama ve test kanıtı](../Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) ile 1.055 EditMode ve 201 PlayMode geçti. Mac uygulaması yedi ayrı açılışta aynı satıştan işlemciyi takmaya, kilitlemeye ve çıkarmaya kadar ilerledi. İki eski biçim F5 öncesinde değişmedi. Serbest konumlar, RAM montajı ve özel siparişler hâlâ bu yuvaya yazılmaz.
+
+- Mac paketi `../Builds/Local/Garage-f50ced6/` dizinindedir. Dokuz görüntülü çevrimdışı rehber, uygulama ve SHA-256 dökümü bulunur. Kayıtları oyuncu dizinine kopyalamayın.
+- `5cddabb` USB yedeğinin iki okumasında 1.518 yol ve 166.399.486 bayt eşleşti. Yeni yedeğin sonuçlarını [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) üzerinde kontrol edin. Oyuncu kabulü, fiziksel kumanda ve temiz Windows x64 doğrulaması açık.
+
+## Sonraki çalışma
+
+1. [RAM yuvası ve iki mandal](../ADR-0085-DIMM-ASSEMBLY-RESTORE.md) için ayrı sınanan yükleyiciyi aynı garaj kaydına bağlayın. Önce v1, v2 ve v3 gerçek dosyalarının yalnız okumayla değişmediğini doğrulayın. İşlemci takılıyken açılmış v3 dosyasını yükseltin ve önceki baytları koruyun.
+2. RAM takma, yanlış yön, mandal, yeniden açma, sökme ve kurtarmayı aynı seri parçayla sınayın. Kasa, stok, işlem kimlikleri ve tezgâhta kalan yedi parçayı eşleyin. Daha ileri geçmişi bu akışa eklemeden önce sınırları görünür tutun.
+
 ## Tezgâh ışığı · 2064159
 
 [Görsel karşılaştırma ve doğrulama](../Evidence/GARAGE-BENCH-LIGHT-2026-12-12.md) satıştan dönüldüğünde kartın ve soketin nasıl göründüğünü kaydeder. Kasa içindeki parlaklık örneği 5’ten 50’ye çıktı. Satış ve tezgâh görüntülerinde parlama sınırları korundu. Yeni Mac prototipi `../Builds/Local/Garage-2064159` altında. Aynı dizinde iki görünüm arasında geçiş yapan `Tezgah-Isigi.html` bulunur.
@@ -15,11 +27,6 @@ Teknik sürüm `34d6802f7ec4e4d329aff98fb8b87b5b9a768a34`. [Mac uygulaması ve t
 - İlk raf satışından sonra müşterinin çıkmasını bekleyin. Eller boşken ve diğer dokuz parça başlangıç yerlerindeyken Esc ve F5 kullanın. Anakart yerinde veya kasada olabilir. Takılı kartın gevşek ya da sıkılı vidası, seri kimliği ve işlem geçmişi geri gelir.
 - Gerçek bir eski satış kaydı yeni uygulamada dosyayı değiştirmeden açıldı. F5 ile yeni biçime geçildi. Bozuk ana kopya ile sıkılı kartın sağlam yedeği açıldığında yazma engellendi.
 - Önceki `db340b9` sürümünün USB yedeği iki okumada doğrulandı. Yeni yedeklerin kapsamını [Issue #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162) kayıtlarından kontrol edin. İnsan oynanışı, fiziksel kumanda ve temiz ThinkPad üzerinde Windows IL2CPP/D3D11 açık. GitHub Windows işçisi yalnız taşınabilir testleri çalıştırdı. ProBuilder kullanıcı ayarını ve yerel test çıktılarını koruyun.
-
-## Sonraki çalışma
-
-1. Sonraki kayıt adımı için [işlemci soketi ve mandalını](../ADR-0084-PROCESSOR-SOCKET-RESTORE.md) garaj oturumuna bağlayın. Şu an `SaveContract` yalnız doğrudan önceki bölüm sürümünü kabul eder. Yeni bir biçime geçmeden önce v1 ve v2 dosyalarını ayrı ayrı açıp yazmadan koruyan testler ekleyin. Eski kayıtları sessizce geçersiz kılmayın.
-2. İşlemci yerleşince stoktaki sekiz serbest parçayı, işlemci ve anakart kimliklerini, ortak geçmişi, soketi ve mandalı kontrol edin. Elde parça, eksik geçmiş, hareket etmiş başka parça veya özel iş fişi mevcut iyi kaydın üzerine yazamamalı.
 
 ## Önceki teknik checkpoint — Issue #143 / Epic #10
 
