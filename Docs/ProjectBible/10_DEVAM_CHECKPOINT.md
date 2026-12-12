@@ -4,6 +4,10 @@
 
 Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-purchases` dalıdır. Bu dal `codex/issue159-processor-save` tabanına bağlıdır. [Steam 1.0 hedefi](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) geçerlidir.
 
+## T-90 soğutucu kaydı ve dört vida · dc5b153
+
+[Sonuçlar](../Evidence/GARAGE-COOLER-RESUME-2026-12-12.md) ve [ADR-0089](../ADR-0089-GARAGE-COOLER-RESTORE.md). Mac prototipi ve 18 adımlı rehber `../Builds/Local/Garage-dc5b153-T90` dizininde. Soğutucu yönü, sabitleme durumu ve kullanılmış macun korunuyor. Oyun penceresindeki son iki kaydın tahsilat ve stok bilgileri aynı. Eski kayıtların beş sürümüyle geçiş doğrulandı. T-90 elde uzak görünüyor. Yeni macun, ekran kartı montajının kaydı, fiziksel oyuncu ve Windows denemeleri açık.
+
 ## N4 seçimi, tutuş ve fiziksel satış · 3d52b90
 
 [Son doğrulama](../Evidence/GARAGE-N4-GRIP-2026-12-12.md). Mac uygulaması ve 15 adımlı çevrimdışı rehber `../Builds/Local/Garage-3d52b90-N4/` altında. Kayıt biçimi v5. Son kaynakta 1.066 EditMode, 204 PlayMode ve her platformda 620 taşınabilir test geçti. Sonraki kayıtta soğutucu sökülse bile kullanılan termal macunun tüketimi korunmalı. İnsan, Windows oyuncu ve Steam kontrolleri bekliyor.

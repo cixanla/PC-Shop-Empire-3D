@@ -4,6 +4,10 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ## Unreleased
 
+### T-90 işlemci soğutucusuyla oyuna dönme
+
+- Soğutucu 0° veya 180° yönünde gevşek ya da sabit kaydedilebilir. Dört vida artık tek noktada üst üste binmiyor. Soğutucuyu söksen de kullanılmış termal macun bilgisi kalıyor. [Kayıt ve Mac denemeleri](Docs/Evidence/GARAGE-COOLER-RESUME-2026-12-12.md).
+
 ### Northstar N4 SSD ve işlemci mandalı
 
 - SSD’ye doğrudan baktığında yakındaki RAM veya ekran kartı yerine diski alırsın. N4 ve 1 TB baskıları eldivenlerin arasında görünür. [15 adımlı rehber ve Mac denemeleri](Docs/Evidence/GARAGE-N4-GRIP-2026-12-12.md).
