@@ -47,6 +47,7 @@
     "Assets/Tests/EditMode/Orders/CustomPcWorkOrderSnapshotTests.cs",
     "Assets/Tests/EditMode/Orders/PurchaseOrderAuthorityTests.cs",
     "Assets/Tests/EditMode/Retail/CustomPcRequestSnapshotTests.cs",
+    "Assets/Tests/EditMode/Retail/CustomerOfferDecisionActionSnapshotTests.cs",
     "Assets/Tests/EditMode/Retail/CustomerOfferDecisionEvaluatorTests.cs",
     "Assets/Tests/EditMode/Retail/RetailBasketAuthorityTests.cs",
     "Assets/Tests/EditMode/Retail/RetailCheckoutAuthorityTests.cs",
@@ -55,5 +56,5 @@
     "Assets/Tests/EditMode/Save/SaveSnapshotCodecTests.cs",
     "Assets/Tests/EditMode/Save/SaveTestData.cs"
   ],
-  "minimum_test_count": 600
+  "minimum_test_count": 614
 }

@@ -2855,9 +2855,9 @@ namespace PCShopEmpire3D.Inventory
         }
 
         internal OperationResult CommitPreparedCheckoutReservationConsumption(
-            InventoryCheckoutConsumptionPlan plan)
+            InventoryCheckoutConsumptionPlan plan, string receipt = null)
         {
-            if (plan == null ||
+            if (HasCheckoutReceipt(receipt) || plan == null ||
                 !ReferenceEquals(plan.Owner, this) ||
                 plan.ReservationIds == null ||
                 plan.ReservationIds.Count == 0)
@@ -2872,7 +2872,9 @@ namespace PCShopEmpire3D.Inventory
                     InventoryFailures.CheckoutConsumptionPlanStale);
             }
 
-            return ConsumeReservations(plan.ReservationIds, true);
+            var result = ConsumeReservations(plan.ReservationIds, true);
+            if (result.IsSuccess && receipt != null) _checkoutReceipts.Add(receipt);
+            return result;
         }
 
         private OperationResult ConsumeReservations(

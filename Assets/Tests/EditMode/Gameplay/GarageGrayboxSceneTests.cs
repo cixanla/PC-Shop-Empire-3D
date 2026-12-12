@@ -2765,6 +2765,8 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 TextMesh checkoutStatus = transforms.Single(transform =>
                         transform.name == "CheckoutStationStatusText")
                     .GetComponent<TextMesh>();
+                Assert.That(checkoutStatus.fontStyle, Is.EqualTo(FontStyle.Bold));
+                Assert.That((Color32)checkoutStatus.color, Is.EqualTo(new Color32(0, 0, 0, 255)));
                 Assert.That(checkoutStatus.transform.parent,
                     Is.SameAs(checkoutStation));
                 Assert.That(Vector3.Distance(

@@ -1,5 +1,11 @@
+using System;
+using System.IO;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
+using PCShopEmpire3D.Economy;
+using PCShopEmpire3D.Save;
+using PCShopEmpire3D.Tests.EditMode.Assembly;
 using PCShopEmpire3D.Catalog;
 using PCShopEmpire3D.Core.Primitives;
 using PCShopEmpire3D.Core.Time;
@@ -684,6 +690,290 @@ namespace PCShopEmpire3D.Tests.EditMode.Retail
             Assert.That(fixture.Checkouts.ValidateInvariants().IsSuccess, Is.True);
         }
 
+        [Test]
+        public void ReceiptMatchesCanonicalV1RecordAfterSectionHeader()
+        {
+            var f = CreateFixture(true);
+            Assert.That(Begin(f).IsSuccess && Complete(f).IsSuccess, Is.True);
+            var bytes = f.Checkouts.CaptureSnapshot().Value;
+            const int header = 2 * sizeof(int) + 4 * sizeof(long);
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            var hash = sha.ComputeHash(bytes, header, bytes.Length - header);
+            Assert.That(f.Inventory.HasCheckoutReceipt(System.BitConverter.ToString(hash).Replace("-", "")), Is.True);
+        }
+
+        [Test]
+        public void OversizedCheckoutCanSellEvenWhenSectionCannotBeSaved()
+        {
+            // Seven 128-byte ids, seven length prefixes and three longs per line.
+            const int count = 4430;
+            StableId<T> Id<T>(int n) where T : IStableIdScope =>
+                StableId<T>.Parse(n.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(128, 'a'));
+            var product = Id<ProductDefinitionIdScope>(1);
+            var shelf = Id<ContainerIdScope>(2);
+            var offer = Id<ShelfOfferIdScope>(3);
+            var catalog = ProductCatalog.Create(new[] { CreateProduct(product, "Large") }).Value;
+            var stock = InventoryAuthority.Create(catalog).Value;
+            var offers = ShelfOfferAuthority.Create(catalog, stock).Value;
+            var baskets = RetailBasketAuthority.Create(offers, stock).Value;
+            var checkout = RetailCheckoutAuthority.Create(offers, baskets, stock).Value;
+            Assert.That(stock.RegisterContainer(InventoryContainerDefinition.Create(
+                shelf, InventoryContainerKind.Shelf, count).Value).IsSuccess, Is.True);
+            Assert.That(offers.SetOffer(offer, product, shelf, "EUR", 2).IsSuccess, Is.True);
+            var cost = InventoryUnitCost.Create("EUR", 1).Value;
+            for (int i = 0; i < count; i++)
+            {
+                var item = Id<ItemInstanceIdScope>(i);
+                Assert.That(stock.ReceiveSerializedItem(item, product, shelf, InventoryCondition.New, cost).IsSuccess, Is.True);
+                Assert.That(baskets.ReserveSerializedOffer(Id<RetailBasketLineIdScope>(i), Basket, Customer,
+                    offer, item, Id<ReservationIdScope>(i), Id<InventoryClaimIdScope>(i)).IsSuccess, Is.True);
+            }
+            Assert.That(checkout.BeginCheckout(Checkout, Basket, Customer, StartedAt).IsSuccess, Is.True);
+            Assert.That(checkout.CaptureSnapshot().IsFailure, Is.True);
+            var cash = CheckoutSettlementAuthority.Create(checkout).Value;
+            Assert.That(cash.SettleCashCheckout(StableId<EconomyCheckoutSettlementIdScope>.Parse("big"),
+                StableId<EconomyLedgerTransactionIdScope>.Parse("ledger"), Completion, Checkout,
+                "EUR", 2 * count, CompletedAt).IsSuccess, Is.True);
+            Assert.That(stock.SerializedItemCount, Is.Zero);
+            Assert.That(stock.CheckoutReceiptCount, Is.EqualTo(1));
+            Assert.That(checkout.CaptureSnapshot().IsFailure, Is.True);
+        }
+
+        [Test]
+        public void DiskResumeChargesFrozenTwoLinePriceOnceAndPreservesFulfillment()
+        {
+            var f = CreateFixture(true);
+            Assert.That(Begin(f).IsSuccess, Is.True);
+            Assert.That(f.Offers.SetOffer(OfferA, ProductA, Shelf, "EUR", 59_999).IsSuccess, Is.True);
+            f = Reload(f);
+            Assert.That(Begin(f).IsSuccess, Is.True);
+            Assert.That(f.Checkouts.Revision, Is.EqualTo(1));
+            Assert.That(f.Checkouts.TryGetCheckout(Checkout, out var c), Is.True);
+            Assert.That(c.StartedAt, Is.EqualTo(StartedAt));
+            Assert.That(c.Lines[0].UnitPrice.MinorUnits, Is.EqualTo(54_999));
+            Assert.That(c.Lines[0].SourceOfferRevision, Is.EqualTo(1));
+            Assert.That(f.Inventory.ReservationCount, Is.EqualTo(2));
+            long before = f.Inventory.Revision;
+            var cash = CheckoutSettlementAuthority.Create(f.Checkouts).Value;
+            OperationResult Pay() => cash.SettleCashCheckout(
+                StableId<EconomyCheckoutSettlementIdScope>.Parse("sale"),
+                StableId<EconomyLedgerTransactionIdScope>.Parse("ledger"),
+                Completion, Checkout, "EUR", 119_998, CompletedAt);
+            Assert.That(Pay().IsSuccess, Is.True);
+            Assert.That(Pay().IsSuccess, Is.True);
+            Assert.That(cash.TransactionCount, Is.EqualTo(1));
+            f = Reload(f);
+            Assert.That(f.Inventory.RequiresSettlementOwnerRebind, Is.True);
+            Assert.That(f.Checkouts.TryGetCompletion(Completion, out var done), Is.True);
+            Assert.That(done.CompletedAt, Is.EqualTo(CompletedAt));
+            Assert.That(done.CheckoutId, Is.EqualTo(Checkout));
+            Assert.That(done.TotalMinorUnits, Is.EqualTo(119_998));
+            Assert.That(done.Lines[1].InventoryReservationId, Is.EqualTo(ReservationB));
+            Assert.That(Complete(f).IsSuccess, Is.True);
+            Assert.That(Begin(f).IsSuccess, Is.True);
+            Assert.That(f.Checkouts.Revision, Is.EqualTo(2));
+            Assert.That(f.Inventory.Revision, Is.EqualTo(before + 1));
+            Assert.That(f.Inventory.SerializedItemCount, Is.Zero);
+        }
+
+        [Test]
+        public void EqualRevisionsAndAbsentItemsCannotProveAnotherCompletion()
+        {
+            var f = CreateFixture(true);
+            var other = CreateFixture(true);
+            Assert.That(Begin(f).IsSuccess && Begin(other).IsSuccess, Is.True);
+            Assert.That(Complete(f).IsSuccess, Is.True);
+            Assert.That(other.Checkouts.CompleteCheckout(Completion, Checkout,
+                SimulationTimestamp.Create(12, 12_000)).IsSuccess, Is.True);
+            f = Reload(f);
+            Assert.That(f.Inventory.RequiresSettlementOwnerRebind, Is.False);
+            Assert.That(f.Inventory.Revision, Is.EqualTo(other.Inventory.Revision));
+            var before = Capture(f);
+            Assert.That(RetailCheckoutAuthority.RestoreSnapshot(f.Baskets,
+                other.Checkouts.CaptureSnapshot().Value).IsFailure, Is.True);
+            AssertAllAuthoritiesUnchanged(f, before);
+            Assert.That(RetailCheckoutAuthority.RestoreSnapshot(f.Baskets,
+                f.Checkouts.CaptureSnapshot().Value).IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void LegacyStockLoadsWithoutInventingCheckoutEvidence()
+        {
+            var f = CreateFixture(true);
+            Assert.That(Begin(f).IsSuccess && Complete(f).IsSuccess, Is.True);
+            // v1 ends before the receipt count and one length-prefixed SHA-256 hex string.
+            var stock = f.Inventory.CaptureSnapshot().Value.CopyBytes();
+            var legacy = stock.Take(stock.Length - 72).ToArray();
+            legacy[0] = 1;
+            var inventory = InventoryAuthority.RestoreSnapshot(f.Catalog, new InventorySnapshot(legacy)).Value;
+            var baskets = RetailBasketAuthority.RestoreSnapshot(f.Catalog, inventory,
+                f.Offers.CaptureSnapshot().Value, f.Baskets.CaptureSnapshot().Value).Value;
+            Assert.That(RetailCheckoutAuthority.RestoreSnapshot(baskets,
+                f.Checkouts.CaptureSnapshot().Value).IsFailure, Is.True);
+        }
+
+        [Test]
+        public void SameOfferRevisionRequiresSamePrice()
+        {
+            var f = CreateFixture();
+            Assert.That(Begin(f).IsSuccess, Is.True);
+            var other = Reload(CreateFixture(firstPrice: 55_000));
+            Assert.That(RetailCheckoutAuthority.RestoreSnapshot(other.Baskets,
+                f.Checkouts.CaptureSnapshot().Value).IsFailure, Is.True);
+        }
+
+        [Test]
+        public void RejectsWrongLiveBasketAndCorruptRevisionsBeforeCleanRetry()
+        {
+            var f = CreateFixture();
+            Assert.That(Begin(f).IsSuccess, Is.True);
+            var bytes = f.Checkouts.CaptureSnapshot().Value;
+            Assert.That(RetailCheckoutAuthority.RestoreSnapshot(f.Baskets, bytes).IsFailure, Is.True);
+            f = Reload(f);
+            var other = Reload(CreateFixture());
+            Assert.That(other.Baskets.ReleaseLine(LineA).IsSuccess, Is.True);
+            Assert.That(RetailCheckoutAuthority.RestoreSnapshot(other.Baskets, bytes).IsFailure, Is.True);
+            foreach (int offset in new[] { 0, 4, 12, 20, 28, bytes.Length - 1 })
+            {
+                var bad = (byte[])bytes.Clone();
+                bad[offset] ^= 1;
+                Assert.That(RetailCheckoutAuthority.RestoreSnapshot(f.Baskets, bad).IsFailure, Is.True);
+            }
+            Assert.That(RetailCheckoutAuthority.RestoreSnapshot(f.Baskets, bytes).IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void SameCashFileOpensTwiceWithOneSaleAndOneOwnerPerStock()
+        {
+            var s = CreateFixture(true);
+            Assert.That(Begin(s).IsSuccess, Is.True);
+            var original = CheckoutSettlementAuthority.Create(s.Checkouts).Value;
+            var sale = StableId<EconomyCheckoutSettlementIdScope>.Parse("sale");
+            var txId = StableId<EconomyLedgerTransactionIdScope>.Parse("ledger");
+            OperationResult Pay(CheckoutSettlementAuthority owner) =>
+                owner.SettleCashCheckout(sale, txId, Completion, Checkout, "EUR", 119_998, CompletedAt);
+            Assert.That(Pay(original).IsSuccess, Is.True);
+            var parts = new[]
+            {
+                new SaveSection("inventory", InventorySnapshot.SchemaVersion, s.Inventory.CaptureSnapshot().Value.CopyBytes()),
+                new SaveSection("offers", ShelfOfferAuthority.SnapshotVersion, s.Offers.CaptureSnapshot().Value),
+                new SaveSection("basket", RetailBasketAuthority.SnapshotVersion, s.Baskets.CaptureSnapshot().Value),
+                new SaveSection("checkout", RetailCheckoutAuthority.SnapshotVersion, s.Checkouts.CaptureSnapshot().Value),
+                new SaveSection("cash", CheckoutSettlementAuthority.SnapshotVersion, original.CaptureSnapshot().Value)
+            };
+            var contract = new SaveContract(1, new string('a', 64), new string('b', 64), parts.Select(x => x.Schema).ToArray());
+            var slot = Guid.NewGuid();
+            var dir = Path.Combine(Path.GetTempPath(), slot.ToString("N"));
+            try
+            {
+                var save = new SaveSnapshot(slot, Guid.NewGuid(), 1, 1, contract.BuildFingerprint, contract.CatalogFingerprint, parts);
+                Assert.That(new AtomicSaveStore(dir, contract).Write(save, default).IsSuccess, Is.True);
+                for (int i = 0; i < 2; i++)
+                {
+                    var bytes = new AtomicSaveStore(dir, contract).Read(slot).Value.Snapshot.Sections
+                        .ToDictionary(x => x.Schema.Id, x => x.CopyPayload());
+                    var stock = InventoryAuthority.RestoreSnapshot(s.Catalog, new InventorySnapshot(bytes["inventory"])).Value;
+                    var basket = RetailBasketAuthority.RestoreSnapshot(s.Catalog, stock, bytes["offers"], bytes["basket"]).Value;
+                    var checkout = RetailCheckoutAuthority.RestoreSnapshot(basket, bytes["checkout"]).Value;
+                    var payload = bytes["cash"];
+                    Assert.That(CheckoutSettlementAuthority.Create(checkout).IsFailure, Is.True);
+                    var changed = (byte[])payload.Clone();
+                    changed[24] = (byte)'z'; // first settlement id, still syntactically valid
+                    var empty = payload.Take(20).ToArray();
+                    empty[16] = 0;
+                    foreach (var bad in new[] { null, changed, empty, payload.Concat(new byte[] { 0 }).ToArray() })
+                    {
+                        Assert.That(CheckoutSettlementAuthority.RestoreSnapshot(checkout, bad).IsFailure, Is.True);
+                        Assert.That(stock.SettlementOwner, Is.Null);
+                    }
+                    var cash = CheckoutSettlementAuthority.RestoreSnapshot(checkout, payload).Value;
+                    Assert.That(CheckoutSettlementAuthority.Create(checkout).Value, Is.SameAs(cash));
+                    Assert.That(CheckoutSettlementAuthority.RestoreSnapshot(checkout, payload).IsFailure, Is.True);
+                    Assert.That(Pay(cash).IsSuccess, Is.True);
+                    Assert.That(cash.SettleCashCheckout(StableId<EconomyCheckoutSettlementIdScope>.Parse("another"),
+                        StableId<EconomyLedgerTransactionIdScope>.Parse("other"),
+                        Completion, Checkout, "EUR", 119_998, CompletedAt).Error,
+                        Is.EqualTo(CheckoutSettlementFailures.CheckoutAlreadySettled));
+                    Assert.That(cash.GetAccountDelta(EconomyAccountKind.Cash, CurrencyCode.Create("EUR").Value).Value,
+                        Is.EqualTo(119_998));
+                    var tx = cash.GetTransactions().Single();
+                    Assert.That(tx.AppliedRevision, Is.EqualTo(1));
+                    Assert.That(tx.Entries.Count, Is.EqualTo(4));
+                    for (int j = 0; j < 4; j++)
+                    {
+                        var entry = original.GetTransactions().Single().Entries[j];
+                        Assert.That(tx.Entries[j].Account, Is.EqualTo(entry.Account));
+                        Assert.That(tx.Entries[j].Direction, Is.EqualTo(entry.Direction));
+                        Assert.That(tx.Entries[j].MinorUnits, Is.EqualTo(entry.MinorUnits));
+                    }
+                    Assert.That(cash.CaptureSnapshot().Value, Is.EqualTo(payload));
+                    Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(bytes["inventory"]));
+                    Assert.That(stock.SerializedItemCount, Is.Zero);
+                }
+            }
+            finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        }
+
+        [Test]
+        public void IdenticalFulfillmentWithoutPaymentCannotAdoptPaidHistory()
+        {
+            var f = CreateFixture();
+            var paid = CreateFixture();
+            var cash = CheckoutSettlementAuthority.Create(paid.Checkouts).Value;
+            Assert.That(CheckoutSettlementAuthority.Create(f.Checkouts).IsSuccess, Is.True);
+            Assert.That(Begin(f).IsSuccess && Begin(paid).IsSuccess && Complete(f).IsSuccess, Is.True);
+            Assert.That(cash.SettleCashCheckout(StableId<EconomyCheckoutSettlementIdScope>.Parse("sale"),
+                StableId<EconomyLedgerTransactionIdScope>.Parse("ledger"), Completion, Checkout,
+                "EUR", 54_999, CompletedAt).IsSuccess, Is.True);
+            Assert.That(f.Checkouts.CaptureSnapshot().Value, Is.EqualTo(paid.Checkouts.CaptureSnapshot().Value));
+            var loaded = Reload(f);
+            Assert.That(CheckoutSettlementAuthority.RestoreSnapshot(loaded.Checkouts,
+                cash.CaptureSnapshot().Value).IsFailure, Is.True);
+            Assert.That(loaded.Inventory.SettlementOwner, Is.Null);
+        }
+
+        [Test]
+        public void EmptyLedgerResumesAndPostingOrderSurvivesReverseIdSort()
+        {
+            var f = CreateFixture();
+            Assert.That(Begin(f).IsSuccess, Is.True);
+            var empty = CheckoutSettlementAuthority.Create(f.Checkouts).Value.CaptureSnapshot().Value;
+            f = Reload(f);
+            var cash = CheckoutSettlementAuthority.RestoreSnapshot(f.Checkouts, empty).Value;
+            Assert.That(cash.SettleCashCheckout(StableId<EconomyCheckoutSettlementIdScope>.Parse("z"),
+                StableId<EconomyLedgerTransactionIdScope>.Parse("z"), Completion, Checkout,
+                "EUR", 54_999, CompletedAt).IsSuccess, Is.True);
+            var basket = StableId<RetailBasketIdScope>.Parse("second");
+            var id = StableId<RetailCheckoutIdScope>.Parse("second");
+            Assert.That(ReserveSecondLine(f, basket, Customer).IsSuccess, Is.True);
+            Assert.That(f.Checkouts.BeginCheckout(id, basket, Customer, StartedAt).IsSuccess, Is.True);
+            Assert.That(cash.SettleCashCheckout(StableId<EconomyCheckoutSettlementIdScope>.Parse("a"),
+                StableId<EconomyLedgerTransactionIdScope>.Parse("a"), StableId<RetailCheckoutCompletionIdScope>.Parse("second"),
+                id, "EUR", 64_999, CompletedAt).IsSuccess, Is.True);
+            var data = cash.CaptureSnapshot().Value;
+            var restored = CheckoutSettlementAuthority.RestoreSnapshot(Reload(f).Checkouts, data).Value;
+            Assert.That(restored.GetTransactions().First().AppliedRevision, Is.EqualTo(2));
+            Assert.That(restored.CaptureSnapshot().Value, Is.EqualTo(data));
+        }
+
+        private static Fixture Reload(Fixture f)
+        {
+            var bytes = AssemblyBuildAuthorityTests.ReadFromSaveFile(new[]
+            {
+                new SaveSection("inventory", InventorySnapshot.SchemaVersion, f.Inventory.CaptureSnapshot().Value.CopyBytes()),
+                new SaveSection("offers", ShelfOfferAuthority.SnapshotVersion, f.Offers.CaptureSnapshot().Value),
+                new SaveSection("basket", RetailBasketAuthority.SnapshotVersion, f.Baskets.CaptureSnapshot().Value),
+                new SaveSection("checkout", RetailCheckoutAuthority.SnapshotVersion, f.Checkouts.CaptureSnapshot().Value)
+            });
+            var stock = InventoryAuthority.RestoreSnapshot(f.Catalog, new InventorySnapshot(bytes["inventory"])).Value;
+            var baskets = RetailBasketAuthority.RestoreSnapshot(f.Catalog, stock, bytes["offers"], bytes["basket"]).Value;
+            var loaded = RetailCheckoutAuthority.RestoreSnapshot(baskets, bytes["checkout"]).Value;
+            Assert.That(loaded.CaptureSnapshot().Value, Is.EqualTo(bytes["checkout"]));
+            Assert.That(stock.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(bytes["inventory"]));
+            Assert.That(baskets.CaptureSnapshot().Value, Is.EqualTo(bytes["basket"]));
+            return new Fixture(f.Catalog, stock, baskets.OfferAuthority, baskets, loaded);
+        }
+
         private static OperationResult Begin(Fixture fixture)
         {
             return fixture.Checkouts.BeginCheckout(Checkout, Basket, Customer, StartedAt);
@@ -804,7 +1094,8 @@ namespace PCShopEmpire3D.Tests.EditMode.Retail
         private static Fixture CreateFixture(
             bool includeSecondLine = false,
             string secondCurrency = "EUR",
-            string firstCostCurrency = "EUR")
+            string firstCostCurrency = "EUR",
+            long firstPrice = 54_999)
         {
             ProductDefinition productA = CreateProduct(ProductA, "Checkout A60");
             ProductDefinition productB = CreateProduct(ProductB, "Checkout B70");
@@ -826,7 +1117,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Retail
                 InventoryUnitCost.Create(secondCurrency, 48_000).Value).IsSuccess, Is.True);
 
             ShelfOfferAuthority offers = ShelfOfferAuthority.Create(catalog, inventory).Value;
-            Assert.That(offers.SetOffer(OfferA, ProductA, Shelf, "EUR", 54_999).IsSuccess,
+            Assert.That(offers.SetOffer(OfferA, ProductA, Shelf, "EUR", firstPrice).IsSuccess,
                 Is.True);
             Assert.That(offers.SetOffer(OfferB, ProductB, Shelf, secondCurrency, 64_999).IsSuccess,
                 Is.True);
@@ -840,7 +1131,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Retail
                 ReservationA,
                 ClaimA).IsSuccess, Is.True);
             var fixture = new Fixture(
-                inventory,
+                catalog, inventory,
                 offers,
                 baskets,
                 RetailCheckoutAuthority.Create(offers, baskets, inventory).Value);
@@ -959,17 +1250,20 @@ namespace PCShopEmpire3D.Tests.EditMode.Retail
         private readonly struct Fixture
         {
             public Fixture(
+                ProductCatalog catalog,
                 InventoryAuthority inventory,
                 ShelfOfferAuthority offers,
                 RetailBasketAuthority baskets,
                 RetailCheckoutAuthority checkouts)
             {
+                Catalog = catalog;
                 Inventory = inventory;
                 Offers = offers;
                 Baskets = baskets;
                 Checkouts = checkouts;
             }
 
+            public ProductCatalog Catalog { get; }
             public InventoryAuthority Inventory { get; }
 
             public ShelfOfferAuthority Offers { get; }

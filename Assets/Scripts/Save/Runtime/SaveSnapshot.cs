@@ -118,8 +118,10 @@ namespace PCShopEmpire3D.Save
     {
         private readonly Dictionary<string, int> _sections = new Dictionary<string, int>(StringComparer.Ordinal);
 
+        private readonly SaveSectionSchema _previous;
+
         public SaveContract(int schemaVersion, string buildFingerprint, string catalogFingerprint,
-            IReadOnlyList<SaveSectionSchema> sections)
+            IReadOnlyList<SaveSectionSchema> sections, SaveSectionSchema readablePrevious = null)
         {
             if (schemaVersion < 1 || !SaveSnapshot.IsFingerprint(buildFingerprint) ||
                 !SaveSnapshot.IsFingerprint(catalogFingerprint)) throw new ArgumentException("Invalid save contract.");
@@ -131,6 +133,11 @@ namespace PCShopEmpire3D.Save
                     throw new ArgumentException("Duplicate or missing section contract.", nameof(sections));
                 _sections.Add(section.Id, section.Version);
             }
+            if (readablePrevious != null &&
+                (!_sections.TryGetValue(readablePrevious.Id, out int current) ||
+                 readablePrevious.Version != current - 1))
+                throw new ArgumentException("Expected a declared predecessor.", nameof(readablePrevious));
+            _previous = readablePrevious;
             SchemaVersion = schemaVersion;
             BuildFingerprint = buildFingerprint;
             CatalogFingerprint = catalogFingerprint;
@@ -140,7 +147,11 @@ namespace PCShopEmpire3D.Save
         public string BuildFingerprint { get; }
         public string CatalogFingerprint { get; }
 
-        public OperationResult Validate(SaveSnapshot snapshot)
+        public OperationResult Validate(SaveSnapshot snapshot) => Validate(snapshot, false);
+
+        internal OperationResult ValidateForRead(SaveSnapshot snapshot) => Validate(snapshot, true);
+
+        private OperationResult Validate(SaveSnapshot snapshot, bool reading)
         {
             if (snapshot == null) return OperationResult.Fail(SaveFailures.Corrupt);
             if (snapshot.SchemaVersion != SchemaVersion) return OperationResult.Fail(SaveFailures.UnsupportedSchema);
@@ -148,7 +159,10 @@ namespace PCShopEmpire3D.Save
                 return OperationResult.Fail(SaveFailures.ContentMismatch);
             if (snapshot.Sections.Count != _sections.Count) return OperationResult.Fail(SaveFailures.SectionMismatch);
             foreach (SaveSection section in snapshot.Sections)
-                if (!_sections.TryGetValue(section.Schema.Id, out int version) || version != section.Schema.Version)
+                if (!_sections.TryGetValue(section.Schema.Id, out int version) ||
+                    (version != section.Schema.Version &&
+                     !(reading && _previous != null && _previous.Id == section.Schema.Id &&
+                       _previous.Version == section.Schema.Version)))
                     return OperationResult.Fail(SaveFailures.SectionMismatch);
             return OperationResult.Success();
         }

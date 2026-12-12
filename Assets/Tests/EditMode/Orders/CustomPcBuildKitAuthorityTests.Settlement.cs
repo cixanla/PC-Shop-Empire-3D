@@ -25,6 +25,8 @@ namespace PCShopEmpire3D.Tests.EditMode.Orders
             Assert.That(paid.IsSuccess, Is.True, paid.Error.Code);
             Assert.That(session.Inventory.Revision, Is.EqualTo(stock + 1));
             Assert.That(session.Inventory.SerializedItemCount, Is.EqualTo(count - 10));
+            Assert.That(session.CheckoutSettlements.CaptureSnapshot().Error.Code,
+                Is.EqualTo("economy.cash.custom-pc-unsupported"));
             Assert.That(session.CheckoutSettlements.CustomPcSettlementCount, Is.EqualTo(1));
             Assert.That(session.CheckoutSettlements.SettlementCount, Is.Zero);
             Assert.That(session.CheckoutSettlements.TransactionCount, Is.EqualTo(1));

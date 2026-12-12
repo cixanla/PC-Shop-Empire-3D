@@ -48,6 +48,13 @@ namespace PCShopEmpire3D.Economy
                 return ReferenceEquals(existing._checkouts, checkouts)
                     ? OperationResult<CheckoutSettlementAuthority>.Success(existing)
                     : OperationResult<CheckoutSettlementAuthority>.Fail(CheckoutSettlementFailures.OwnerAlreadyBound);
+            if (checkouts.Inventory.RequiresSettlementOwnerRebind)
+            {
+                if (checkouts.Inventory.HasTerminalWorkOrders)
+                    return OperationResult<CheckoutSettlementAuthority>.Fail(UnsupportedCustomPc);
+                if (checkouts.Inventory.CheckoutReceiptCount != 0)
+                    return OperationResult<CheckoutSettlementAuthority>.Fail(InvalidSnapshot);
+            }
             var authority = new CheckoutSettlementAuthority(checkouts);
             return checkouts.Inventory.TryBindSettlementOwner(authority)
                 ? OperationResult<CheckoutSettlementAuthority>.Success(authority)
@@ -214,6 +221,8 @@ namespace PCShopEmpire3D.Economy
                 return OperationResult.Fail(preparedFailure);
             }
 
+            var stock = RetailCheckoutAuthority.Receipt(checkout, checkoutPlan.Value.Completion);
+            var payment = PaymentDigest(stock, transaction);
             OperationResult completion =
                 _checkouts.CommitPreparedCheckoutCompletion(checkoutPlan.Value);
             if (completion.IsFailure)
@@ -221,12 +230,18 @@ namespace PCShopEmpire3D.Economy
                 return completion;
             }
 
+            _checkouts.Inventory.RecordPayment(stock, payment);
+            Post(transaction, receipt);
+            return OperationResult.Success();
+        }
+
+        private void Post(EconomyLedgerTransactionRecord transaction, CheckoutSettlementReceipt receipt)
+        {
             _transactions.Add(transaction.Id, transaction);
             _postingOrder.Add(transaction);
             _settlements.Add(receipt.Id, receipt);
             _settlementByCheckout.Add(receipt.CheckoutId, receipt.Id);
             Revision++;
-            return OperationResult.Success();
         }
 
         public bool TryGetSettlement(
@@ -323,8 +338,13 @@ namespace PCShopEmpire3D.Economy
 
         public OperationResult ValidateInvariants()
         {
-            if (!ReferenceEquals(_checkouts.Inventory.SettlementOwner, this) ||
-                _postingOrder.Count != _transactions.Count ||
+            return ReferenceEquals(_checkouts.Inventory.SettlementOwner, this)
+                ? ValidateLedger() : OperationResult.Fail(CheckoutSettlementFailures.InvariantViolation);
+        }
+
+        private OperationResult ValidateLedger()
+        {
+            if (_postingOrder.Count != _transactions.Count ||
                 Revision != (long)_settlements.Count + _customPcSettlements.Count ||
                 _transactions.Count != (long)_settlements.Count + _customPcSettlements.Count ||
                 _settlements.Count != _settlementByCheckout.Count)

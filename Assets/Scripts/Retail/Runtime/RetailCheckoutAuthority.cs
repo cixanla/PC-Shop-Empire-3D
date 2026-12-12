@@ -14,7 +14,7 @@ namespace PCShopEmpire3D.Retail
     /// snapshot through the preflighted Basket/Inventory commit boundary. Beginning checkout
     /// never consumes stock; completion deliberately does not claim payment settlement.
     /// </summary>
-    public sealed class RetailCheckoutAuthority
+    public sealed partial class RetailCheckoutAuthority
     {
         private readonly ShelfOfferAuthority _offers;
         private readonly RetailBasketAuthority _baskets;
@@ -276,13 +276,15 @@ namespace PCShopEmpire3D.Retail
                 return OperationResult.Fail(RetailCheckoutFailures.CompletionPlanStale);
             }
 
-            if (plan.BasketPlan == null)
+            if (plan.BasketPlan == null || plan.BasketPlan.CheckoutId != plan.Completion.CheckoutId ||
+                !_checkouts.TryGetValue(plan.Completion.CheckoutId, out var source))
             {
                 return OperationResult.Fail(RetailCheckoutFailures.CompletionPlanInvalid);
             }
 
+            string receipt = Receipt(source, plan.Completion);
             OperationResult consume =
-                _baskets.CommitPreparedCheckoutConsumption(plan.BasketPlan);
+                _baskets.CommitPreparedCheckoutConsumption(plan.BasketPlan, receipt);
             if (consume.IsFailure)
             {
                 return consume;

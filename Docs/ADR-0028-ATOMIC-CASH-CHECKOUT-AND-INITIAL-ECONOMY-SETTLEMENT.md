@@ -61,3 +61,10 @@ Issue #50 bu boşluğu bounded bir ilk Economy dilimiyle kapatır. Amaç tam muh
 - Issue #50 acceptance `18/18`; Issue kapalı, Roadmap `Done`, parent Epic #9 açık/`In Progress`
 - USB milestone: `2026-08-15_STAGE_B_ATOMIC_CASH_CHECKOUT_AND_INITIAL_ECONOMY_SETTLEMENT`; manifest SHA-256 `b31681628aa2da3e2dc1899f5f728bc28bf8425838d2178579a45d7b15ccecf8`; 572/572 readback, 566/566 Git-blob ve 5/5 evidence eşliği
 - Ayrıntı: `Docs/Evidence/ATOMIC-CASH-CHECKOUT-AND-INITIAL-ECONOMY-SETTLEMENT-CHECKPOINT-2026-08-15.md`
+
+
+## Perakende satıştan sonra diskteki tahsilatı açma
+
+İlk garaj satışı için stok, kasa ve muhasebe ayrı kayıtlar tutar. Stok düşerken kasa satırlarının ve tamamlanma zamanının SHA-256 özeti alınır. Nakit gerçekten alındığında buna makbuz, defter işlemi ve işlem sırası bağlanır. Kaydı açarken kasa tutarı ve maliyet ilk fiyat üzerinden okunur, muhasebe dört kaydı oluşturur ve bunları satışın ödeme özetiyle karşılaştırır. Bütün ödemeler doğrulanınca yeni defter o stok oturumuna bağlanır. Başarısız bir denemeden sonra doğru kayıt aynı stokla tekrar açılabilir.
+
+Bu perakende kaydı özel PC teslimatları içeren bir defteri yüklemeye çalışırsa işlem açık hata verir. Deneme kapsamı ilk garaj satışıyla sınırlıdır. Yeni stok biçimi eski stok bölümünü okuyabilir. Kayıt sözleşmesinde yalnız açıkça tanımlanan önceki bölüm sürümü okumaya kabul edilir, yeni yazım güncel bölüm sürümünü gerektirir.

@@ -1,3 +1,4 @@
+using PCShopEmpire3D.Inventory;
 using NUnit.Framework;
 using PCShopEmpire3D.Core.Primitives;
 using PCShopEmpire3D.Core.Time;
@@ -280,6 +281,26 @@ namespace PCShopEmpire3D.Tests.EditMode.Economy
                 Is.EqualTo(CheckoutSettlementFailures.CheckoutAlreadySettled));
             settled.AssertUnchanged(session);
             AssertInvariants(session);
+        }
+
+        [Test]
+        public void GarageSaleRestoresExactCashLedger()
+        {
+            var s = CreateSettledCheckout();
+            var checkout = ReloadCheckout(s);
+            var data = s.CheckoutSettlements.CaptureSnapshot().Value;
+            var cash = CheckoutSettlementAuthority.RestoreSnapshot(checkout, data).Value;
+            Assert.That(cash.SettleCashCheckout(s.PrototypeCheckoutSettlementId, s.PrototypeLedgerTransactionId,
+                s.PrototypeCheckoutCompletionId, s.PrototypeCheckoutId, "EUR", 54_999, PaidAt).IsSuccess, Is.True);
+            Assert.That(cash.CaptureSnapshot().Value, Is.EqualTo(data));
+        }
+
+        private static RetailCheckoutAuthority ReloadCheckout(GarageStockFlowSession s)
+        {
+            var stock = InventoryAuthority.RestoreSnapshot(s.Catalog, s.Inventory.CaptureSnapshot().Value).Value;
+            var basket = RetailBasketAuthority.RestoreSnapshot(s.Catalog, stock,
+                s.RetailOffers.CaptureSnapshot().Value, s.RetailBaskets.CaptureSnapshot().Value).Value;
+            return RetailCheckoutAuthority.RestoreSnapshot(basket, s.RetailCheckouts.CaptureSnapshot().Value).Value;
         }
 
         private static GarageStockFlowSession CreateReadyCheckout()

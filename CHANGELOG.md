@@ -6,6 +6,10 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ### Added
 
+- Garaj kasasının turkuaz ekranında ödeme durumu kalın siyah yazıyla gösteriliyor.
+
+- Garaj kaydında açık kasanın satış fiyatı, tamamlanan nakit satışın fişi ve dört muhasebe hareketi geri yüklenebiliyor. Aynı kayıt tekrar açıldığında kasaya ikinci kez para girmiyor. Eski stok dosyası aynı kayıt yuvasında güncellenebiliyor.
+
 - Garaj sepetinin kayıt bölümü, müşteri için ayrılan seri parçaları ve rezervasyonları diskten yükler. İki ürünlü sepet yüklenip ödendiğinde stok bir kez kapanır ve kasa bir kez tahsilat yapar.
 
 - Raf etiketleri, raf boşaldıktan sonra da fiyat ve teklif sürümüyle yükleniyor. İki sipariş aynı teslimata bağlanmışsa yükleme reddediliyor.

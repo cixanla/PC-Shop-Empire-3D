@@ -3283,7 +3283,8 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             checkoutStatusText.characterSize = 0.015f;
             checkoutStatusText.fontSize = 42;
             checkoutStatusText.lineSpacing = 0.88f;
-            checkoutStatusText.color = new Color(0.88f, 0.96f, 0.98f);
+            checkoutStatusText.fontStyle = FontStyle.Bold;
+            checkoutStatusText.color = new Color32(0, 0, 0, 255);
             checkoutStatusText.text = "KASA İSTASYONU\nMÜŞTERİYİ BEKLİYOR";
             CheckoutStationProjection checkoutProjection =
                 checkoutStation.gameObject.AddComponent<CheckoutStationProjection>();

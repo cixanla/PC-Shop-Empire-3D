@@ -165,7 +165,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
             {
                 var bytes = AssemblyBuildAuthorityTests.ReadFromSaveFile(new[]
                 {
-                    new SaveSection("inventory", 1, stock.CaptureSnapshot().Value.CopyBytes()),
+                    new SaveSection("inventory", InventorySnapshot.SchemaVersion, stock.CaptureSnapshot().Value.CopyBytes()),
                     new SaveSection("motherboard", 1, build.CaptureMotherboardSnapshot().Value),
                     new SaveSection("processor", 1, build.CaptureProcessorSocketSnapshot().Value),
                     new SaveSection("memory", 1, build.CaptureMemorySlotSnapshot().Value),

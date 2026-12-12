@@ -29,6 +29,8 @@ namespace PCShopEmpire3D.Retail
 
         public int Count => _lines.Count;
 
+        internal InventoryAuthority Inventory => _inventory;
+
         public ShelfOfferAuthority OfferAuthority => _offers;
 
         public static OperationResult<RetailBasketAuthority> Create(
@@ -443,7 +445,7 @@ namespace PCShopEmpire3D.Retail
         }
 
         internal OperationResult CommitPreparedCheckoutConsumption(
-            RetailCheckoutConsumptionPlan plan)
+            RetailCheckoutConsumptionPlan plan, string receipt = null)
         {
             if (plan == null ||
                 !ReferenceEquals(plan.Owner, this) ||
@@ -462,7 +464,7 @@ namespace PCShopEmpire3D.Retail
             }
 
             OperationResult consume =
-                _inventory.CommitPreparedCheckoutReservationConsumption(plan.InventoryPlan);
+                _inventory.CommitPreparedCheckoutReservationConsumption(plan.InventoryPlan, receipt);
             if (consume.IsFailure)
             {
                 return consume;
