@@ -15,6 +15,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
         private GarageSaveSlot _slot;
         private readonly Dictionary<PhysicalItemProjection, (string Id, Pose Pose)> _startingParts = new();
         private MotherboardAssemblyItemBinding _board;
+        private ProcessorAssemblyItemBinding _processor;
         private static string _freshFromHash;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -60,6 +61,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             _slot = null;
             _startingParts.Clear();
             _board = null;
+            _processor = null;
             ResumedPaidGarage = false;
             _saveAvailable = false;
             SaveMessage = null;
@@ -110,7 +112,13 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 AssemblySeatState.SeatedUnsecured => "Anakart kasada, vidası gevşek.",
                 _ => fallback
             };
-            return prefix + " " + detail;
+            string latch = Session.AssemblyBuild.ProcessorSocketState switch
+            {
+                ProcessorSocketState.ProcessorSeatedOpen => " İşlemci mandalı açık.",
+                ProcessorSocketState.ProcessorRetained => " İşlemci mandalı kapalı.",
+                _ => string.Empty
+            };
+            return prefix + " " + detail + latch;
         }
 
         // Retain every authored pose, including the board's loose pose when reopening a mount.
@@ -118,9 +126,11 @@ namespace PCShopEmpire3D.Presentation.Interaction
         {
             _startingParts.Clear();
             _board = null;
+            _processor = null;
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var item in session.Inventory.GetSerializedItems())
-                if (item.ContainerId == session.WorldFloorContainerId || item.Id == session.MotherboardItemId)
+                if (item.ContainerId == session.WorldFloorContainerId ||
+                    item.Id == session.MotherboardItemId || item.Id == session.ProcessorItemId)
                     ids.Add(item.Id.Value);
             foreach (var projection in FindObjectsByType<PhysicalItemProjection>(
                          FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -140,10 +150,19 @@ namespace PCShopEmpire3D.Presentation.Interaction
                         _board.Fastener.FastenerIdValue != session.MotherboardFastenerId.Value)
                         return false;
                 }
+                else if (id == session.ProcessorItemId.Value)
+                {
+                    _processor = projection.GetComponent<ProcessorAssemblyItemBinding>();
+                    if (_processor == null || _processor.Runtime != this || _processor.PhysicalItem != projection ||
+                        _processor.InventoryItemIdValue != id || _processor.Socket == null ||
+                        !_processor.Socket.IsConfigured || _processor.Socket.SlotIdValue != session.ProcessorSlotId.Value ||
+                        _processor.Socket.RetentionIdValue != session.ProcessorRetentionId.Value)
+                        return false;
+                }
             }
             foreach (var part in _startingParts.Values)
                 if (!ids.Remove(part.Id)) return false;
-            return _board != null && ids.Count == 0;
+            return _board != null && _processor != null && ids.Count == 0;
         }
 
         private bool HasSupportedLayout()
@@ -151,9 +170,13 @@ namespace PCShopEmpire3D.Presentation.Interaction
             if (itemBinding == null || itemBinding.Projection == null ||
                 itemBinding.Projection.gameObject.activeSelf || itemBinding.HasPreparedTransfer ||
                 Parcel == null || !Parcel.IsOpened || _board == null || _board.PhysicalItem == null ||
-                _board.Runtime != this || _board.Seat == null || _board.Fastener == null) return false;
+                _board.Runtime != this || _board.Seat == null || _board.Fastener == null ||
+                _processor == null || _processor.Runtime != this || _processor.PhysicalItem == null ||
+                _processor.Socket == null || !_processor.Socket.IsConfigured) return false;
             var state = Session.AssemblyBuild.MotherboardSeatState;
-            if (!_board.Fastener.MatchesAuthorityState(state)) return false;
+            var socket = Session.AssemblyBuild.ProcessorSocketState;
+            if (!_board.Fastener.MatchesAuthorityState(state) ||
+                !_processor.Socket.MatchesAuthorityState(state, socket)) return false;
             foreach (var pair in _startingParts)
             {
                 var item = pair.Key;
@@ -161,8 +184,9 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     item.gameObject.scene != gameObject.scene || item.Ownership != PhysicalItemOwnership.World)
                     return false;
                 bool mounted = item == _board.PhysicalItem && state != AssemblySeatState.Empty;
-                Pose pose = mounted ? _board.Seat.SnapPose : pair.Value.Pose;
-                if ((mounted && !item.IsStablePlacement) || item.transform.position != pose.position ||
+                bool seated = item == _processor.PhysicalItem && socket != ProcessorSocketState.EmptyOpen;
+                Pose pose = mounted ? _board.Seat.SnapPose : seated ? _processor.Socket.SnapPose : pair.Value.Pose;
+                if (((mounted || seated) && !item.IsStablePlacement) || item.transform.position != pose.position ||
                     item.transform.rotation != pose.rotation) return false;
             }
             return true;
@@ -191,20 +215,31 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 return false;
 
             var state = candidate.AssemblyBuild.MotherboardSeatState;
+            var socket = candidate.AssemblyBuild.ProcessorSocketState;
             var board = _board.PhysicalItem;
+            var processor = _processor.PhysicalItem;
+            // The runtime can initialize before the part binding's Awake.
+            _processor.CaptureInitialLoosePose();
             if (state != AssemblySeatState.Empty &&
                 board.SynchronizeStableWorldPose(_board.Seat.SnapPose).IsFailure) return false;
 
-            // Binding validation consults EnsureInitialized. Publish the candidate only to this
-            // synchronous check, and roll the pose back before falling back to a fresh garage.
+            // Both bindings consult EnsureInitialized. Publish only for synchronous validation
+            // and undo the complete mount before falling back to the authored garage.
             Session = candidate;
             _board.Fastener.ApplyAuthoritativeState(state);
-            if (_board.ValidateProjectionInvariant().IsFailure || Parcel.TryOpen().IsFailure)
+            _processor.Socket.ApplyAuthoritativeState(state, socket);
+            bool seated = socket != ProcessorSocketState.EmptyOpen;
+            bool placed = seated && processor.SynchronizeStableWorldPose(_processor.Socket.SnapPose).IsSuccess;
+            if ((seated && !placed) || _board.ValidateProjectionInvariant().IsFailure ||
+                _processor.ValidateProjectionInvariant().IsFailure || Parcel.TryOpen().IsFailure)
             {
                 Session = null;
+                if (placed) processor.SynchronizeStableWorldPose(_startingParts[processor].Pose);
                 if (state != AssemblySeatState.Empty)
                     board.SynchronizeStableWorldPose(_startingParts[board].Pose);
                 _board.Fastener.ApplyAuthoritativeState(AssemblySeatState.Empty);
+                _processor.Socket.ApplyAuthoritativeState(AssemblySeatState.Empty, ProcessorSocketState.EmptyOpen);
+                Physics.SyncTransforms();
                 return false;
             }
             ResumedPaidGarage = true;
@@ -217,7 +252,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
         internal bool SavePaidGarage()
         {
             if (!CanSave) return false;
-            if (!HasUniqueParts() || _board.ValidateProjectionInvariant().IsFailure)
+            if (!HasUniqueParts() || _board.ValidateProjectionInvariant().IsFailure ||
+                _processor.ValidateProjectionInvariant().IsFailure)
             {
                 SaveMessage = "Parça düzeni doğrulanamadı. Mevcut kayıt korundu.";
                 return false;

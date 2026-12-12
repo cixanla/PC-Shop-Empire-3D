@@ -576,7 +576,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             return OperationResult.Success();
         }
 
-        private void CaptureInitialLoosePose()
+        internal void CaptureInitialLoosePose()
         {
             if (_hasInitialLoosePose || physicalItem == null)
             {

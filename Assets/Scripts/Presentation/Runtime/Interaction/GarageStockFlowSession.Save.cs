@@ -60,7 +60,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
         internal static readonly Guid GarageSlotId = new Guid("3e499706-139f-405f-b855-8857dcf2d753");
         internal static readonly Failure OutsideSaveStage = Failure.FromCode("garage.save-stage-unsupported");
 
-        private const int GarageAssemblyVersion = 2;
+        private const int GarageAssemblyVersion = 3;
 
         private static readonly SaveSectionSchema[] GarageSections =
         {
@@ -90,7 +90,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 catalog.Append('|').Append(part.Item.Value).Append('|').Append(part.Product.Value)
                     .Append('|').Append(part.Cost.ToString(CultureInfo.InvariantCulture));
             return new SaveContract(1, Hash("garage-first-retail-sale-v1"), Hash(catalog.ToString()),
-                GarageSections, new SaveSectionSchema("assembly", 1));
+                GarageSections, new SaveSectionSchema("assembly", 2), new SaveSectionSchema("assembly", 1));
         }
 
         private static string Hash(string value)
@@ -135,14 +135,27 @@ namespace PCShopEmpire3D.Presentation.Interaction
                      AssemblyBuild.MotherboardSeatState != AssemblySeatState.SeatedSecured) ||
                     AssemblyBuild.MotherboardItemId != MotherboardItemId ||
                     AssemblyBuild.MotherboardProductId != MotherboardProductId ||
-                    !AssemblyBuild.HasOnlyMotherboardOperations())
+                    !AssemblyBuild.HasOnlyMotherboardAndProcessorOperations())
                     return false;
             }
             else if (AssemblyBuild.Revision != 0) return false;
 
+            var socket = AssemblyBuild.ProcessorSocketState;
+            bool seated = socket == ProcessorSocketState.ProcessorSeatedOpen ||
+                          socket == ProcessorSocketState.ProcessorRetained;
+            if (seated)
+            {
+                if (!mounted || AssemblyBuild.ProcessorItemId != ProcessorItemId ||
+                    AssemblyBuild.ProcessorProductId != ProcessorProductId ||
+                    AssemblyBuild.ProcessorSocketContainerId != ProcessorSocketContainerId)
+                    return false;
+            }
+            else if (socket != ProcessorSocketState.EmptyOpen) return false;
+
             foreach (var part in StarterParts)
             {
-                var location = mounted && part.Item == MotherboardItemId ? WorkbenchContainerId : WorldFloorContainerId;
+                var location = mounted && part.Item == MotherboardItemId ? WorkbenchContainerId :
+                    seated && part.Item == ProcessorItemId ? ProcessorSocketContainerId : WorldFloorContainerId;
                 if (!Inventory.TryGetSerializedItem(part.Item, out var item) || item.ProductId != part.Product ||
                     item.ContainerId != location || item.Condition != InventoryCondition.New ||
                     item.StateFlags != InventorySerializedItemStateFlags.None ||
@@ -188,23 +201,44 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 GarageContract.BuildFingerprint, GarageContract.CatalogFingerprint, sections));
         }
 
-        // v2 contains a length-prefixed projection followed by the entire receipt journal.
-        // Neither the projection nor the journal alone can authorize an installed item.
+        // A loose starter part has no reservation journal. Bind the projections and the shared
+        // assembly journal to this stock revision even after a part has returned to the bench.
         private OperationResult<byte[]> CaptureGarageAssembly()
         {
-            var state = AssemblyBuild.CaptureMotherboardSnapshot();
-            if (state.IsFailure) return state;
-            var history = AssemblyBuild.CaptureMotherboardHistory();
+            var board = AssemblyBuild.CaptureMotherboardSnapshot();
+            if (board.IsFailure) return board;
+            var socket = AssemblyBuild.CaptureProcessorSocketSnapshot();
+            if (socket.IsFailure) return socket;
+            var history = AssemblyBuild.CaptureProcessorAssemblyHistory();
             if (history.IsFailure) return history;
-            int length = sizeof(int) + state.Value.Length + history.Value.Length;
+            int length = sizeof(long) + 2 * sizeof(int) + board.Value.Length + socket.Value.Length +
+                         history.Value.Length;
             if (length > SaveSnapshotCodec.MaximumSectionBytes)
                 return OperationResult<byte[]>.Fail(SaveFailures.LimitExceeded);
 
             var frame = new byte[length];
-            BinaryPrimitives.WriteInt32LittleEndian(frame, state.Value.Length);
-            state.Value.CopyTo(frame, sizeof(int));
-            history.Value.CopyTo(frame, sizeof(int) + state.Value.Length);
+            BinaryPrimitives.WriteInt64LittleEndian(frame, Inventory.Revision);
+            int offset = sizeof(long);
+            foreach (var projection in new[] { board.Value, socket.Value })
+            {
+                BinaryPrimitives.WriteInt32LittleEndian(frame.AsSpan(offset), projection.Length);
+                projection.CopyTo(frame, offset + sizeof(int));
+                offset += sizeof(int) + projection.Length;
+            }
+            history.Value.CopyTo(frame, offset);
             return OperationResult<byte[]>.Success(frame);
+        }
+
+        private static bool TakeProjection(ref ReadOnlySpan<byte> remaining, out byte[] projection)
+        {
+            projection = null;
+            if (remaining.Length <= sizeof(int)) return false;
+            int length = BinaryPrimitives.ReadInt32LittleEndian(remaining);
+            remaining = remaining.Slice(sizeof(int));
+            if (length <= 0 || length >= remaining.Length) return false;
+            projection = remaining.Slice(0, length).ToArray();
+            remaining = remaining.Slice(length);
+            return true;
         }
 
         private static OperationResult<AssemblyBuildAuthority> RestoreGarageAssembly(
@@ -215,13 +249,21 @@ namespace PCShopEmpire3D.Presentation.Interaction
             if (section.Schema.Version == 1)
                 return bench.RestoreMotherboardSnapshot(inventory, frame, null);
 
-            if (section.Schema.Version != GarageAssemblyVersion || frame.Length <= sizeof(int))
-                return OperationResult<AssemblyBuildAuthority>.Fail(SaveFailures.Corrupt);
-            int length = BinaryPrimitives.ReadInt32LittleEndian(frame);
-            if (length <= 0 || length >= frame.Length - sizeof(int))
-                return OperationResult<AssemblyBuildAuthority>.Fail(SaveFailures.Corrupt);
-            return bench.RestoreMotherboardSnapshot(inventory,
-                frame.AsSpan(sizeof(int), length).ToArray(), frame.AsSpan(sizeof(int) + length).ToArray());
+            var invalid = OperationResult<AssemblyBuildAuthority>.Fail(SaveFailures.Corrupt);
+            ReadOnlySpan<byte> remaining = frame;
+            if (section.Schema.Version == 2)
+                return TakeProjection(ref remaining, out var previousBoard)
+                    ? bench.RestoreMotherboardSnapshot(inventory, previousBoard, remaining.ToArray())
+                    : invalid;
+
+            if (section.Schema.Version != GarageAssemblyVersion || remaining.Length <= sizeof(long) ||
+                BinaryPrimitives.ReadInt64LittleEndian(remaining) != inventory.Revision) return invalid;
+            remaining = remaining.Slice(sizeof(long));
+            if (!TakeProjection(ref remaining, out var board) || !TakeProjection(ref remaining, out var socket) ||
+                remaining.Length < sizeof(int) ||
+                BinaryPrimitives.ReadInt32LittleEndian(remaining) != AssemblyBuildAuthority.ProcessorHistoryVersion)
+                return invalid;
+            return bench.RestoreProcessorSocketSnapshot(inventory, board, socket, remaining.ToArray());
         }
 
         internal static OperationResult<GarageStockFlowSession> RestorePaidGarage(SaveSnapshot snapshot)

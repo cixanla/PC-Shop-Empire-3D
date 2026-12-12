@@ -146,19 +146,23 @@ namespace PCShopEmpire3D.Presentation
                     customerFlow.CustomerVisible || customerFlow.HasAssignedRoute ||
                     !stockFlow.CanSave || session.ValidateInvariants().IsFailure) yield break;
 
+                string pickup = "pending";
                 if (resume)
                 {
                     stage = "remaining-stock";
-                    var board = motherboardBinding.PhysicalItem;
-                    MovePlayerToPhysicalItem(board, -Vector3.forward, 1.25f);
+                    bool mounted = motherboardBinding.IsSeated;
+                    var loosePart = mounted ? dimmBinding.PhysicalItem : motherboardBinding.PhysicalItem;
+                    pickup = mounted ? "memory" : "motherboard";
+                    MovePlayerToPhysicalItem(loosePart, -Vector3.forward, 1.25f);
                     yield return Press(Key.E);
-                    if (playerCarry.HeldItem != board || !motherboardBinding.IsAuthorityInHands ||
+                    if (playerCarry.HeldItem != loosePart ||
+                        !(mounted ? dimmBinding.IsAuthorityInHands : motherboardBinding.IsAuthorityInHands) ||
                         stockFlow.CanSave || session.ValidateInvariants().IsFailure) yield break;
                 }
                 passed = true;
                 Debug.Log($"GARAGE_SAVE_SMOKE result=ok phase={(resume ? "resume" : "sale")} " +
                     $"cash={paid.GrossMinorUnits} transactions=1 stock=10 customer=fulfilled " +
-                    $"pickup={(resume ? "motherboard" : "pending")} input=keyboard+mouse assisted=true human=false");
+                    $"pickup={pickup} input=keyboard+mouse assisted=true human=false");
             }
             finally
             {

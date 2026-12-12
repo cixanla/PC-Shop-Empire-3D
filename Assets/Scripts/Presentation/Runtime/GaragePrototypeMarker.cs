@@ -715,6 +715,9 @@ namespace PCShopEmpire3D.Presentation
             GarageStockFlowSession assemblySession = stockFlow?.Session;
             var initialBoard = assemblySession?.AssemblyBuild?.MotherboardSeatState ?? AssemblySeatState.Empty;
             bool resumedBoard = continued && initialBoard != AssemblySeatState.Empty;
+            var initialSocket = assemblySession?.AssemblyBuild?.ProcessorSocketState ?? ProcessorSocketState.EmptyOpen;
+            bool resumedProcessor = resumedBoard && (initialSocket == ProcessorSocketState.ProcessorSeatedOpen ||
+                                                    initialSocket == ProcessorSocketState.ProcessorRetained);
             if (resumedBoard) playerCarry?.SyncAssemblyProjections();
             bool hasMotherboardSeat = motherboardSeat != null &&
                                       motherboardSeat.IsConfigured;
@@ -767,9 +770,7 @@ namespace PCShopEmpire3D.Presentation
                                           GarageStockFlowSession.ProcessorSlotIdValue &&
                                       processorSocket.RetentionIdValue ==
                                           GarageStockFlowSession.ProcessorRetentionIdValue &&
-                                      processorSocket.MatchesAuthorityState(
-                                          initialBoard,
-                                          ProcessorSocketState.EmptyOpen);
+                                      processorSocket.MatchesAuthorityState(initialBoard, initialSocket);
             bool hasProcessorIdentity = assemblySession != null &&
                                         processorBinding != null &&
                                         processor != null &&
@@ -783,8 +784,9 @@ namespace PCShopEmpire3D.Presentation
                                         processorItem.Id == assemblySession.ProcessorItemId &&
                                         processorItem.ProductId ==
                                             assemblySession.ProcessorProductId &&
-                                        processorItem.ContainerId ==
-                                            assemblySession.WorldFloorContainerId &&
+                                        processorItem.ContainerId == (resumedProcessor
+                                            ? assemblySession.ProcessorSocketContainerId
+                                            : assemblySession.WorldFloorContainerId) &&
                                         CountCanonicalProcessorProjections(
                                             assemblySession.ProcessorItemId.Value) == 1 &&
                                         processorBinding.ValidateProjectionInvariant().IsSuccess;
@@ -796,8 +798,7 @@ namespace PCShopEmpire3D.Presentation
                                             PhysicalCarryProfile.PcComponent &&
                                         assemblySession != null &&
                                         assemblySession.AssemblyBuild.HasProcessorSocket &&
-                                        assemblySession.AssemblyBuild.ProcessorSocketState ==
-                                            ProcessorSocketState.EmptyOpen;
+                                        (resumedProcessor || initialSocket == ProcessorSocketState.EmptyOpen);
             bool hasDimmSlot = assemblySession != null &&
                                dimmSlot != null &&
                                dimmSlot.IsConfigured &&
@@ -1306,6 +1307,7 @@ namespace PCShopEmpire3D.Presentation
                 $"motherboard-fastener={(hasMotherboardFastener ? "ready" : "missing")} " +
                 $"screwdriver={(hasMotherboardFastener ? "ready" : "missing")} " +
                 $"motherboard-identity={(hasMotherboardIdentity ? "stable" : "missing")} " +
+                $"processor-state={initialSocket} " +
                 $"processor-socket={(hasProcessorSocket ? "ready" : "missing")} " +
                 $"processor-retention={(hasProcessorAssembly ? "ready" : "missing")} " +
                 $"processor-identity={(hasProcessorIdentity ? "stable" : "missing")} " +

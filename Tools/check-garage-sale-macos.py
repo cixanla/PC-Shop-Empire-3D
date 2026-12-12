@@ -77,10 +77,20 @@ def validate_save(path, expected_revision=None):
         require(version > 0, expected)
         payload = blob()
         if expected == "assembly" and expected_revision is not None:
-            require(version == 2 and len(payload) >= 16, "Montaj bölümü")
-            length, schema, revision = struct.unpack_from("<IIq", payload)
-            require(schema == 1 and 12 <= length < len(payload) - 4, "Montaj geçmişi eksik")
-            require(revision == expected_revision, "Montaj işlem sırası")
+            require(version == 3 and len(payload) >= 48, "Montaj bölümü")
+            stock_revision, = struct.unpack_from("<q", payload)
+            cursor = 8
+            for part in ("Anakart", "İşlemci"):
+                require(cursor + 16 <= len(payload), part + " eksik")
+                length, schema, revision = struct.unpack_from("<IIq", payload, cursor)
+                cursor += 4
+                require(schema == 1 and 12 <= length < len(payload) - cursor, part + " uzunluğu")
+                require(revision == expected_revision, part + " işlem sırası")
+                cursor += length
+            require(payload[cursor:cursor + 4] == struct.pack("<I", 2), "Montaj geçmişi eksik")
+        if expected == "stock" and expected_revision is not None:
+            require(len(payload) >= 12 and stock_revision == struct.unpack_from("<q", payload, 4)[0],
+                    "Stok ile montaj farklı kayıtlara ait")
     require(pos == len(data) - 32, "Kayıt sonunda beklenmeyen veri")
     return hashlib.sha256(data).hexdigest()
 
@@ -144,7 +154,7 @@ def bench_aim(frame, target):
     return max(-1900, min(1900, x)), max(-490, min(490, y))
 
 
-def check_bench_prompts(evidence, resume_mount=False):
+def check_bench_prompts(evidence, resume_mount=False, resume_processor=False):
     """Compare visible prompts on the standard Turkish development HUD."""
     # Bounding widths are calibrated to the 1280 × 720 game view. Also compare
     # the glyph masks within this run to catch missing transitions or a lost key.
@@ -180,12 +190,24 @@ def check_bench_prompts(evidence, resume_mount=False):
     if resume_mount:
         require(matches(loose, prompt("loose-return", 379)), "Gevşek vida geri gelmedi")
         require(matches(tight, prompt("tight-return", 393)), "Sıkılı vida geri gelmedi")
+    if resume_processor:
+        prompt("cpufocus", 381)
+        held = prompt("cpuheld", 534)
+        prompt("cpualigned", 500)
+        seated = prompt("cpuseated", 482)
+        retained = prompt("cpuretained", 517)
+        require(matches(seated, prompt("open-return", 482)), "İşlemci açık mandalla yüklenmedi")
+        require(matches(retained, prompt("closed-return", 517)), "İşlemci kilitli yüklenmedi")
+        require(matches(retained, prompt("blocked", 517)), "İşlemci kilidi sökmeyi engellemedi")
+        require(matches(seated, prompt("unlatched", 482)), "İşlemci mandalı açılmadı")
+        require(matches(held, prompt("cpuremoved", 534)), "Aynı işlemci ele alınamadı")
+        return
     require(matches(tight, prompt("locked", 393)), "Vida sıkılıyken sökme engellenmedi")
     require(matches(loose, prompt("loosened", 379)), "Vida gevşemedi")
     require(matches(carrying, prompt("detached", 460)), "Anakart tekrar ele alınamadı")
 
 
-def drive(app, evidence, workbench=False, resume_mount=False):
+def drive(app, evidence, workbench=False, resume_mount=False, resume_processor=False):
     executable = app / "Contents" / "MacOS" / NAME
     assembly = app / "Contents/Resources/Data/Managed/PSE.Presentation.dll"
     require(executable.is_file() and assembly.is_file(), "Mac geliştirme uygulaması bulunamadı")
@@ -279,7 +301,23 @@ def drive(app, evidence, workbench=False, resume_mount=False):
         time.sleep(0.44)
         capture(name)
 
-    def save_board(phase, revision, prior):
+    def look(x, y):
+        control("look", x, y, 0)
+        time.sleep(0.44)
+
+    def seat_processor():
+        # From the fastener, look down at the small package in front of the black mat.
+        look(-517, 460)
+        look(0, 464)
+        capture("cpufocus")
+        act("e", "cpuheld")
+        look(517, -460)
+        look(0, -464)
+        look(45, 12)
+        act("click", "cpualigned")
+        act("g", "cpuseated")
+
+    def save_mount(phase, revision, prior):
         require(validate_save(files[0], revision - 1) == prior, "Kayıt erken değişti")
         act("esc", phase + "-menu")
         act("f5", phase + "-saved")
@@ -301,7 +339,7 @@ def drive(app, evidence, workbench=False, resume_mount=False):
             act("click", "aligned")
             act("g", "seated")
             if resume_mount:
-                fingerprint = save_board("loose", 1, fingerprint)
+                fingerprint = save_mount("loose", 1, fingerprint)
                 fingerprints.append(fingerprint)
             else:
                 act("click", "secured")
@@ -317,16 +355,40 @@ def drive(app, evidence, workbench=False, resume_mount=False):
                     capture(phase + "-return")
                     if phase == "loose":
                         act("click", "secured")
-                        fingerprint = save_board("tight", 2, fingerprint)
+                        fingerprint = save_mount("tight", 2, fingerprint)
+                        fingerprints.append(fingerprint)
+                    elif resume_processor:
+                        seat_processor()
+                        fingerprint = save_mount("open", 3, fingerprint)
                         fingerprints.append(fingerprint)
                     else:
                         remove_board()
-        check_bench_prompts(evidence, resume_mount)
+        if resume_processor:
+            for phase, state in (("open", "ProcessorSeatedOpen"), ("closed", "ProcessorRetained")):
+                with player(executable, token, evidence, phase) as proc:
+                    wait_for_view(phase + "-opening")
+                    log = (evidence / (phase + ".log")).read_text(errors="replace")
+                    require(all(label in log for label in (
+                        "processor-state=" + state, "assembly=ready", "processor-identity=stable",
+                        "processor-retention=ready", "motherboard-state=SeatedSecured")),
+                        "İşlemci veya mandal geri yüklenemedi")
+                    walk_to_bench(phase + "-")
+                    look(45, 12)
+                    capture(phase + "-return")
+                    if phase == "open":
+                        act("click", "cpuretained")
+                        fingerprint = save_mount("closed", 4, fingerprint)
+                        fingerprints.append(fingerprint)
+                    else:
+                        act("e", "blocked")
+                        act("click", "unlatched")
+                        act("e", "cpuremoved")
+        check_bench_prompts(evidence, resume_mount, resume_processor)
     require(list(slot.glob("*.pse-save")) == files and validate_save(files[0]) == fingerprint,
             "Yükleme kaydı değiştirdi")
     result = dict(human=False, input="macOS keyboard and mouse events", sections=SLOT_SECTIONS,
                   bench_prompts_checked=workbench, mounted_saves_checked=resume_mount,
-                  save_history_sha256=fingerprints,
+                  processor_saves_checked=resume_processor, save_history_sha256=fingerprints,
                   save_sha256=fingerprint, save_bytes=files[0].stat().st_size,
                   presentation_sha256=hashlib.sha256(player_data).hexdigest(),
                   screenshots={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -341,10 +403,13 @@ if __name__ == "__main__":
     parser.add_argument("--workbench", action="store_true", help="Yüklemeden sonra anakartı tak, sık, gevşet ve sök")
     parser.add_argument("--resume-mount", action="store_true",
                         help="Anakartı gevşek ve sıkılı kaydedip ayrı süreçlerde aç ve sök")
+    parser.add_argument("--resume-processor", action="store_true",
+                        help="İşlemciyi tak, açık ve kapalı mandalla ayrı kayıtlardan açıp sök")
     options = parser.parse_args()
     require(sys.platform == "darwin", "Bu araç macOS gerektirir")
     output = ROOT.parent / "TestResults"
     output.mkdir(exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="garage-window-", dir=output))
     print(directory, flush=True)
-    drive(options.app.resolve(), directory, options.workbench or options.resume_mount, options.resume_mount)
+    mount = options.resume_mount or options.resume_processor
+    drive(options.app.resolve(), directory, options.workbench or mount, mount, options.resume_processor)

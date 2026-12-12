@@ -46,7 +46,7 @@ namespace PCShopEmpire3D.Assembly
             }
         }
 
-        private const int ProcessorHistoryVersion = 2;
+        public const int ProcessorHistoryVersion = 2;
 
         public OperationResult<byte[]> CaptureProcessorAssemblyHistory() =>
             HasProcessorSocket ? CaptureAssemblyHistory(ProcessorHistoryVersion) :

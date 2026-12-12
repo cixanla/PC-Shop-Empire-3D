@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -199,7 +200,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay.Interaction
             Ok(loaded.PickupLooseMotherboardToHands());
             Assert.That(loaded.AttachMotherboard(Attach).IsSuccess, Is.True);
             Ok(slot.Write(loaded));
-            Assert.That(AssemblySection(ReadRaw().Snapshot).Schema.Version, Is.EqualTo(2));
+            Assert.That(AssemblySection(ReadRaw().Snapshot).Schema.Version, Is.EqualTo(3));
             Assert.That(File.ReadAllBytes(file + ".previous"), Is.EqualTo(original));
             Assert.That(new GarageSaveSlot(_directory).Read().Value.AssemblyBuild.Revision, Is.EqualTo(1));
         }
@@ -212,10 +213,10 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay.Interaction
             Ok(paid.PickupLooseMotherboardToHands());
             Assert.That(paid.AttachMotherboard(Attach).IsSuccess, Is.True);
             var seated = paid.CapturePaidGarage(1).Value;
-            var bytes = AssemblySection(seated).CopyPayload();
+            var bytes = BoardFrame(paid);
             Assert.That(GarageStockFlowSession.RestorePaidGarage(WithAssembly(empty, 2, bytes)).IsFailure, Is.True);
             Assert.That(GarageStockFlowSession.RestorePaidGarage(WithAssembly(seated, 2,
-                AssemblySection(empty).CopyPayload())).IsFailure, Is.True);
+                BoardFrame(PaidGarage()))).IsFailure, Is.True);
             var state = paid.AssemblyBuild.CaptureMotherboardSnapshot().Value;
             Assert.That(GarageStockFlowSession.RestorePaidGarage(WithAssembly(seated, 1, state)).IsFailure, Is.True);
             foreach (var broken in new[] {
@@ -231,28 +232,190 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay.Interaction
             Assert.That(GarageStockFlowSession.RestorePaidGarage(WithAssembly(secured, 2, mixed)).IsFailure, Is.True);
         }
 
-        [Test]
-        public void ProcessorHistoryCannotReplaceLastSupportedBoardSaveEvenAfterRemoval()
+        private static byte[] BoardFrame(GarageStockFlowSession session)
         {
-            var slot = EmptySlot();
+            var board = session.AssemblyBuild.CaptureMotherboardSnapshot().Value;
+            var size = new byte[sizeof(int)];
+            BinaryPrimitives.WriteInt32LittleEndian(size, board.Length);
+            return size.Concat(board).Concat(session.AssemblyBuild.CaptureMotherboardHistory().Value).ToArray();
+        }
+
+        private static GarageStockFlowSession SecuredBoard()
+        {
             var paid = PaidGarage();
             Ok(paid.PickupLooseMotherboardToHands());
             Assert.That(paid.AttachMotherboard(Attach).IsSuccess, Is.True);
             Assert.That(paid.SecureMotherboardFastener(Secure, Attach, 1).IsSuccess, Is.True);
+            return paid;
+        }
+
+        [Test]
+        public void ReadCompatibilityIsConsecutiveAndLimitedToOneSection()
+        {
+            var paid = PaidGarage().CapturePaidGarage(1).Value;
+            var schemas = new[] { new SaveSectionSchema("assembly", 3), new SaveSectionSchema("stock", 2) };
+            var board = new SaveSectionSchema("assembly", 2);
+            var first = new SaveSectionSchema("assembly", 1);
+            var stock = new SaveSectionSchema("stock", 1);
+            SaveContract Contract(SaveSectionSchema previous, params SaveSectionSchema[] earlier) =>
+                new SaveContract(1, paid.BuildFingerprint, paid.CatalogFingerprint, schemas, previous, earlier);
+            Assert.Throws<ArgumentException>(() => Contract(null, first));
+            Assert.Throws<ArgumentException>(() => Contract(first));
+            Assert.Throws<ArgumentException>(() => Contract(board, board));
+            Assert.Throws<ArgumentException>(() => Contract(board, stock));
+            var changed = new SaveSnapshot(paid.SlotId, Guid.NewGuid(), 1, paid.SchemaVersion,
+                paid.BuildFingerprint, paid.CatalogFingerprint, new[]
+                {
+                    new SaveSection("assembly", 2, new byte[] { 1 }),
+                    new SaveSection("stock", 1, new byte[] { 1 })
+                });
+            Assert.That(Contract(board, first).ValidateForRead(changed).IsFailure, Is.True);
+        }
+
+        [Test]
+        public void SecuredV2StaysByteIdenticalUntilExplicitUpgradeWithProcessor()
+        {
+            var paid = SecuredBoard();
+            var legacy = WithAssembly(paid.CapturePaidGarage(1).Value, 2, BoardFrame(paid));
+            var prior = new SaveContract(1, legacy.BuildFingerprint, legacy.CatalogFingerprint,
+                legacy.Sections.Select(part => part.Schema).ToArray());
+            Assert.That(new AtomicSaveStore(_directory, prior).Write(legacy, default).IsSuccess, Is.True);
+            string file = Directory.GetFiles(_directory, "*.pse-save").Single();
+            var original = File.ReadAllBytes(file);
+            var slot = new GarageSaveSlot(_directory);
+            var loaded = slot.Read().Value;
+            Assert.That(loaded.AssemblyBuild.ProcessorSocketState, Is.EqualTo(ProcessorSocketState.EmptyOpen));
+            Assert.That(loaded.AssemblyBuild.CaptureMotherboardHistory().Value,
+                Is.EqualTo(paid.AssemblyBuild.CaptureMotherboardHistory().Value));
+            Assert.That(File.ReadAllBytes(file), Is.EqualTo(original));
+            Assert.That(GarageStockFlowSession.GarageContract.Validate(legacy).IsFailure, Is.True);
+            Ok(loaded.PickupLooseProcessorToHands());
+            Assert.That(slot.Write(loaded).IsFailure, Is.True);
+            Assert.That(File.ReadAllBytes(file), Is.EqualTo(original));
+            Assert.That(loaded.SeatProcessor(Seat, Attach, Secure, 2).IsSuccess, Is.True);
+            Ok(slot.Write(loaded));
+            Assert.That(AssemblySection(ReadRaw().Snapshot).Schema.Version, Is.EqualTo(3));
+            Assert.That(File.ReadAllBytes(file + ".previous"), Is.EqualTo(original));
+            Assert.That(new GarageSaveSlot(_directory).Read().Value.AssemblyBuild.ProcessorItemId,
+                Is.EqualTo(paid.ProcessorItemId));
+        }
+
+        [Test]
+        public void SocketAndLeverResumeAcrossFastenerChangesRemovalAndReplay()
+        {
+            var slot = EmptySlot();
+            var paid = SecuredBoard();
             Ok(slot.Write(paid));
-            var original = ReadRaw().Revision.ContentHash;
+            var original = AssemblySection(ReadRaw().Snapshot).CopyPayload();
             Ok(paid.PickupLooseProcessorToHands());
             Assert.That(slot.Write(paid).IsFailure, Is.True);
-            var seat = Operation("seat");
-            Assert.That(paid.SeatProcessor(seat, Attach, Secure, 2).IsSuccess, Is.True);
+            Assert.That(paid.SeatProcessor(Seat, Attach, Secure, 2).IsSuccess, Is.True);
+            void RoundTrip(ProcessorSocketState expected)
+            {
+                var history = paid.AssemblyBuild.CaptureProcessorAssemblyHistory().Value;
+                var stock = paid.Inventory.CaptureSnapshot().Value.CopyBytes();
+                Ok(slot.Write(paid));
+                for (int i = 0; i < 2; i++)
+                {
+                    slot = new GarageSaveSlot(_directory);
+                    paid = slot.Read().Value;
+                    Assert.That(paid.AssemblyBuild.ProcessorSocketState, Is.EqualTo(expected));
+                    Assert.That(paid.AssemblyBuild.CaptureProcessorAssemblyHistory().Value, Is.EqualTo(history));
+                    Assert.That(paid.Inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(stock));
+                    Assert.That(paid.TryGetProcessorItem(out var item), Is.True);
+                    Assert.That(item.ContainerId, Is.EqualTo(expected == ProcessorSocketState.EmptyOpen
+                        ? paid.WorldFloorContainerId : paid.ProcessorSocketContainerId));
+                    Assert.That(paid.Inventory.SerializedItemCount, Is.EqualTo(10));
+                    Ok(paid.SettlePrototypeCashCheckout());
+                    Assert.That(paid.CheckoutSettlements.TransactionCount, Is.EqualTo(1));
+                    Ok(paid.ValidateInvariants());
+                }
+            }
+
+            RoundTrip(ProcessorSocketState.ProcessorSeatedOpen);
+            long revision = paid.Inventory.Revision;
+            Assert.That(paid.SeatProcessor(Seat, Attach, Secure, 2).IsSuccess, Is.True);
+            Assert.That(paid.Inventory.Revision, Is.EqualTo(revision));
+            Assert.That(paid.AssemblyBuild.ReceiptCount, Is.EqualTo(3));
+            Assert.That(paid.CloseProcessorRetention(Close, Seat, 3).IsSuccess, Is.True);
+            RoundTrip(ProcessorSocketState.ProcessorRetained);
+            Assert.That(paid.RemoveProcessor(Operation("blocked"), Seat, 4).IsFailure, Is.True);
+            Assert.That(paid.UnsecureMotherboardFastener(Loosen, Attach, Secure, 4).IsSuccess, Is.True);
+            RoundTrip(ProcessorSocketState.ProcessorRetained);
+            Assert.That(paid.OpenProcessorRetention(Operation("open"), Seat, Close, 5).IsSuccess, Is.True);
+            RoundTrip(ProcessorSocketState.ProcessorSeatedOpen);
+            Assert.That(paid.RemoveProcessor(Operation("remove"), Seat, 6).IsSuccess, Is.True);
             Assert.That(slot.Write(paid).IsFailure, Is.True);
-            Assert.That(paid.RemoveProcessor(Operation("remove"), seat, 3).IsSuccess, Is.True);
             Ok(paid.DropHeldProcessorToWorld());
+            RoundTrip(ProcessorSocketState.EmptyOpen);
+            Assert.That(paid.AssemblyBuild.ReceiptCount, Is.EqualTo(7));
+            var stale = WithAssembly(ReadRaw().Snapshot, 3, original);
+            Assert.That(GarageStockFlowSession.RestorePaidGarage(stale).IsFailure, Is.True);
+        }
+
+        [Test]
+        public void MemoryHistoryCannotReplaceLastSupportedSocketSaveEvenAfterRemoval()
+        {
+            var slot = EmptySlot();
+            var paid = SecuredBoard();
+            Ok(paid.PickupLooseProcessorToHands());
+            Assert.That(paid.SeatProcessor(Seat, Attach, Secure, 2).IsSuccess, Is.True);
+            Assert.That(paid.CloseProcessorRetention(Close, Seat, 3).IsSuccess, Is.True);
+            Ok(slot.Write(paid));
+            var original = ReadRaw().Revision.ContentHash;
+            Ok(paid.PickupLooseMemoryToHands());
+            var memory = Operation("memory");
+            Assert.That(paid.SeatMemoryModule(memory, DimmKeyOrientation.NotchAligned, Attach, Secure, 4)
+                .IsSuccess, Is.True);
+            Assert.That(slot.Write(paid).IsFailure, Is.True);
+            Assert.That(paid.RemoveMemoryModule(Operation("remove"), memory, 5).IsSuccess, Is.True);
+            Ok(paid.DropHeldMemoryToWorld());
             Assert.That(paid.CanSavePaidGarage(), Is.False);
             Assert.That(slot.Write(paid).IsFailure, Is.True);
             Assert.That(ReadRaw().Revision.ContentHash, Is.EqualTo(original));
         }
 
+        [Test]
+        public void SocketFrameRejectsStaleStockInvalidLengthsAndSplicedHistory()
+        {
+            var paid = SecuredBoard();
+            var source = paid.CapturePaidGarage(1).Value;
+            var bytes = AssemblySection(source).CopyPayload();
+            Assert.That(AssemblySection(source).Schema.Version, Is.EqualTo(3));
+            int socket = sizeof(long) + sizeof(int) + paid.AssemblyBuild.CaptureMotherboardSnapshot().Value.Length;
+            int history = socket + sizeof(int) + paid.AssemblyBuild.CaptureProcessorSocketSnapshot().Value.Length;
+            void Reject(byte[] data, int version = 3) =>
+                Assert.That(GarageStockFlowSession.RestorePaidGarage(WithAssembly(source, version, data))
+                    .IsFailure, Is.True, "Unexpected accepted length " + data.Length);
+
+            Reject(bytes, 4);
+            Reject(bytes, 2);
+            foreach (int start in new[] { sizeof(long), socket })
+                foreach (int length in new[] { -1, 0, int.MaxValue, bytes.Length - start - sizeof(int) })
+                {
+                    var copy = bytes.ToArray();
+                    BinaryPrimitives.WriteInt32LittleEndian(copy.AsSpan(start), length);
+                    Reject(copy);
+                }
+            foreach (int size in new[] { 1, sizeof(long), socket, history, bytes.Length - 1 })
+                Reject(bytes.Take(size).ToArray());
+            Reject(bytes.Concat(new byte[] { 1 }).ToArray());
+            Reject(bytes.Take(history).Concat(paid.AssemblyBuild.CaptureMotherboardHistory().Value).ToArray());
+            Ok(paid.PickupLooseProcessorToHands());
+            Assert.That(paid.SeatProcessor(Seat, Attach, Secure, 2).IsSuccess, Is.True);
+            var openHistory = paid.AssemblyBuild.CaptureProcessorAssemblyHistory().Value;
+            Reject(bytes.Take(history).Concat(paid.AssemblyBuild.CaptureProcessorAssemblyHistory().Value).ToArray());
+            Assert.That(paid.CloseProcessorRetention(Close, Seat, 3).IsSuccess, Is.True);
+            var closed = paid.CapturePaidGarage(1).Value;
+            source = closed;
+            int head = AssemblySection(closed).CopyPayload().Length -
+                paid.AssemblyBuild.CaptureProcessorAssemblyHistory().Value.Length;
+            Reject(AssemblySection(closed).CopyPayload().Take(head)
+                .Concat(openHistory).ToArray());
+        }
+
+        private static readonly StableId<AssemblyOperationIdScope> Seat = Operation("seat");
+        private static readonly StableId<AssemblyOperationIdScope> Close = Operation("close");
         private static readonly StableId<AssemblyOperationIdScope> Attach = Operation("attach");
         private static readonly StableId<AssemblyOperationIdScope> Secure = Operation("secure");
         private static readonly StableId<AssemblyOperationIdScope> Loosen = Operation("loosen");

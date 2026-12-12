@@ -19,6 +19,10 @@ def build_guide(directory):
         raise ValueError("Uygulama özeti geçersiz.")
     template = Path(__file__).with_name("garage-guide.template.html").read_text()
 
+    # Older board-only receipts keep their seven original views.
+    if not receipt.get("processor_saves_checked"):
+        template = re.sub(r"/\* processor-start \*/.*?/\* processor-end \*/", "", template, flags=re.S)
+
     def embed(match):
         key = match.group(1)
         if key == "version":

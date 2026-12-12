@@ -102,7 +102,7 @@ const data=[
     "Garajı kaydet",
     "Esc ile menüyü aç. “Garajı kaydet” düğmesine bas veya F5 kullan. “Kaydedildi” mesajından sonra ⌘ Q ile çıkıp uygulamayı yeniden aç. Son satış otomatik yüklenir.",
     ["Esc", "F5", "⌘ Q"],
-    "Anakartı takmadan önce de kaydedebilirsin. Diğer dokuz parça ilk yerlerinde kalmalı.",
+    "Anakart ve işlemci takılıyken de kaydedebilirsin. Kalan sekiz parçayı ilk konumlarında bırak.",
     "@@saved@@"
   ],
   [
@@ -121,6 +121,24 @@ const data=[
     "Esc ve F5 ile tekrar kaydet. Vida gevşek ya da sıkılı olabilir. Açılışta kart kasada kalır. Sökmek için sıkılı vidayı sol tıkla gevşet, ardından E tuşuna bas.",
     "@@secured@@"
   ]
+  /* processor-start */
+  ,[
+    "İşlemci",
+    "İşlemciyi sokete oturt",
+    "Vidayı sık. Tezgâhın ön kenarında, RAM’in solundaki küçük Northstar C-01’e bak. Adı görününce E ile al. Anakartın ortasındaki sokete bakıp sol tıkla hizala, G ile oturt.",
+    ["E", "Sol tık", "G"],
+    "Yön uyarısı görürsen R ile çevir. İşlemci yerine oturduktan sonra mandalı açık bıraksan bile Esc ve F5 ile kaydedebilirsin.",
+    "@@cpualigned@@"
+  ],
+  [
+    "Mandal",
+    "Mandalı kapat ve kaydet",
+    "İşlemciye bakarken sol tıkla kolu kapat. Kaydet ve uygulamayı yeniden aç. Mandal kapalıyken E ile işlemciyi çıkaramazsın.",
+    ["Sol tık", "Esc", "F5"],
+    "Sökmek için önce sokete bakıp sol tıkla mandalı aç. Sonra E ile işlemciyi al. Elinde parça varken kayıt kapalıdır.",
+    "@@cpuretained@@"
+  ]
+  /* processor-end */
 ];
 const $ = selector => document.querySelector(selector);
 const dialog = $("dialog");
