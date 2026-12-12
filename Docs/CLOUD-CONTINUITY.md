@@ -9,7 +9,7 @@ Kanonik çalışma hattı `Game` projesindeki ana görevdir. GitHub deposu `cixa
 ## Şu anda kurulmuş olan
 
 - Kaynak, asset, sahne, paket kilidi, proje ayarları ve sürümlenmiş tasarım/kanıt belgeleri Git'te bulunur. Gönderilmiş commit'ler bilgisayardan bağımsız erişilebilir. Commit edilmemiş dosyalar, dışarıdaki build/kanıt arşivleri ve ham sohbet geçmişi bunun kapsamına kendiliğinden girmez.
-- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; manifestteki en az 556 testin tamamı geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
+- `Portable Domain Tests` iş akışı, pull request değişiminde ve `main` push'unda GitHub'ın Ubuntu ve Windows işçilerinde çalışır. On bir Unity-bağımsız assembly gerçek kaynaklarıyla ayrı ayrı derlenir; depodaki güncel test listesinin asgari sayısına ulaşılmalı ve tüm testler geçmelidir. Unity yerine sahte sınıflar oluşturulmaz. Her işçi PR'ın exact head commit'ini kullanır. Issue #147 teknik source `2239b73` iki platformda 525/525 ve 182/182 kaynak SHA eşliğiyle doğrulandı. [Tam kanıt](Evidence/INVENTORY-SNAPSHOT-2026-12-11.md).
 - Koşu beş dakikayla; CI işi sekiz dakikayla sınırlıdır. Yeni koşu eski aynı-dal CI işini iptal eder. Kaynak SHA dökümü ve TRX çıktısı 30 gün CI artifact olarak saklanır. Kalıcı kabul kanıtı ayrıca sürümlenmiş belge ve yerel arşivde tutulmalıdır.
 - `Repository Guard` kaynak/legacy bütünlüğünü ayrıca denetler. Her iki kontrol de Mac kapandıktan sonra sunucuda tamamlanabilir.
 
@@ -96,3 +96,17 @@ Gönderimler arasındaki yerel değişiklikler bir sonraki başarılı gönderim
 Codex Cloud, `a9d5c1d` kaynağında boş, yerleştirilmiş ve vidalı anakart durumları için bir kayıt kesiti ve bir test geliştirdi. İstemcinin bağlantısı koptu. Aynı sunucu görevi yeniden açıldığında daha önce tamamlanmış olan 7.484 baytlık yama geri alındı. Ayrı bir sunucu işçisi yamayı taban sürüme uyguladı ve 560/560 testi geçti. Mac dönüş hizmeti paketi indirip `31db0a9b5cb9ca0d3a7244bc23d70a5fb090447e64f7ba9ba489f1675adb0077` özetiyle doğruladı. [Yamayı yeniden derleyen sunucu koşusu](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48898550535).
 
 12 Aralık yerel saatiyle yapılan kontrolde saatlik GitHub iş akışı etkindi. Koşu geçmişinde `schedule` olayı henüz görünmüyordu. Buradaki kesinti kanıtları elle başlatılan tatbikatlardan ve yeniden açılan sunucu görevinden alındı.
+
+## 12 Aralık — Anakart kaydıyla kesinti ve dönüş
+
+Mac hizmeti `8ba9a8d` sürümünde 1.432 dosya ile 51 Git dalı ve etiketini içeren şifreli paketi özel depoya gönderdi. Geri indirilen paketin SHA-256 değeri `a9440fb24f35fe518c21416f6ac8f0c4916effca1c9a38b6bcadafe770d67424`. [Özel kurtarma sürümü](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/releases/tag/source-20261212T000756Z-9fe5b30c9e).
+
+Saatlik işçinin mevcut anakart yükleyicisine özel iki sıradaki işi var. Önce geçmiş bölümünün, ardından anakart bölümünün bilinmeyen sürümünü sınayabiliyor. İlk tatbikatta ilk eksik örneği seçti. İlk gerçek öneride sürüm baytını değiştirdi. Kayıt reddedildi, aynı stok doğru kayıtla yeniden yüklenebildi. Kesinti tatbikatında bağımsız işçi 568/568 testi geçti. Mac, yamayı ve test sonuçlarını indirip doğruladı. [Sunucu koşusu](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48903958190).
+
+İşçi Mac sinyalini saatte bir inceler. Son sinyal en az 20 dakika önce geldiyse yayımlanmış kaynağı ve varsa bekleyen kodu sınar. Üretilen yamalar Mac açılınca özel gelen kutusuna alınır. Mac ana görevi bunları inceleyip güncel oyuna uygular. Saatlik işin kendiliğinden tetiklenmesi ile elle başlatılan bağlantı kesintisi tatbikatları ayrı izlenir.
+
+
+Aynı ürün koduna sahip iki anakartı ayırt eden ayrı bir regresyon Codex Cloud'da yazıldı. İlk kart sökülüp depoya taşındı, ikinci kart takıldı. Yüklemeden sonra eski işlemler tekrarlandığında ikinci kart kasada kaldı. Aynı yama bağımsız sunucuda 568/568 testten geçti. Mac gelen kutusuna dönen yama ile bulut görevinin verdiği 3.467 bayt birebir eşleşti. [Bağımsız doğrulama ve dönüş](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48904170753).
+
+
+İşçi, tek bir uzun kesinti sırasında aynı taban sürümde kalan kayıt testlerini birlikte üretecek şekilde güncellendi. Her yeni testin gerçekten çalıştığını isim ve sonuç üzerinden kontrol ediyor. İki farklı kayıt bölümünün sürümünü bozan iki yeni regresyon 569/569 testten geçti. Aynı çalıştırmada Codex Cloud'un seri numarası değiştirme yaması ayrıca 568/568 geçti. İki yama Mac'e ayrı ayrı indirildi ve doğrulandı. [Çoklu regresyon ve geri okuma](https://github.com/cixanla/PC-Shop-Empire-3D-Backup/actions/runs/48904644125).
