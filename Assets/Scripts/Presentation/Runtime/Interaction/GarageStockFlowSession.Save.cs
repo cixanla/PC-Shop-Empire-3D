@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -59,6 +60,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
         internal static readonly Guid GarageSlotId = new Guid("3e499706-139f-405f-b855-8857dcf2d753");
         internal static readonly Failure OutsideSaveStage = Failure.FromCode("garage.save-stage-unsupported");
 
+        private const int GarageAssemblyVersion = 2;
+
         private static readonly SaveSectionSchema[] GarageSections =
         {
             new SaveSectionSchema("stock", InventorySnapshot.SchemaVersion),
@@ -72,7 +75,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
             new SaveSectionSchema("quotes", CustomPcQuoteAuthority.SnapshotVersion),
             new SaveSectionSchema("work-orders", CustomPcWorkOrderAuthority.SnapshotVersion),
             new SaveSectionSchema("kit", CustomPcBuildKitAuthority.SnapshotVersion),
-            new SaveSectionSchema("assembly", AssemblyBuildAuthority.MotherboardSnapshotVersion)
+            new SaveSectionSchema("assembly", GarageAssemblyVersion)
         };
 
         internal static readonly SaveContract GarageContract = CreateGarageContract();
@@ -86,7 +89,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
             foreach (var part in StarterParts)
                 catalog.Append('|').Append(part.Item.Value).Append('|').Append(part.Product.Value)
                     .Append('|').Append(part.Cost.ToString(CultureInfo.InvariantCulture));
-            return new SaveContract(1, Hash("garage-first-retail-sale-v1"), Hash(catalog.ToString()), GarageSections);
+            return new SaveContract(1, Hash("garage-first-retail-sale-v1"), Hash(catalog.ToString()),
+                GarageSections, new SaveSectionSchema("assembly", 1));
         }
 
         private static string Hash(string value)
@@ -99,7 +103,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
         internal bool CanSavePaidGarage()
         {
             if (CustomPcBuildKit == null || CustomPcBuildKit.Revision != 0 ||
-                AssemblyBuild.Revision != 0 || CustomPcQuotes.RequestCount != 0 ||
+                AssemblyBuild == null || CustomPcQuotes.RequestCount != 0 ||
                 CustomPcQuotes.QuoteCount != 0 || CustomPcWorkOrders.WorkOrderCount != 0 ||
                 Orders.Count != 1 || !Orders.TryGetOrder(OrderId, out var order) ||
                 order.Status != PurchaseOrderStatus.Accepted || order.SupplierId.Value != SupplierIdValue ||
@@ -124,10 +128,23 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 Inventory.ReservationCount != 0)
                 return false;
 
+            bool mounted = AssemblyBuild.MotherboardSeatState != AssemblySeatState.Empty;
+            if (mounted)
+            {
+                if ((AssemblyBuild.MotherboardSeatState != AssemblySeatState.SeatedUnsecured &&
+                     AssemblyBuild.MotherboardSeatState != AssemblySeatState.SeatedSecured) ||
+                    AssemblyBuild.MotherboardItemId != MotherboardItemId ||
+                    AssemblyBuild.MotherboardProductId != MotherboardProductId ||
+                    !AssemblyBuild.HasOnlyMotherboardOperations())
+                    return false;
+            }
+            else if (AssemblyBuild.Revision != 0) return false;
+
             foreach (var part in StarterParts)
             {
+                var location = mounted && part.Item == MotherboardItemId ? WorkbenchContainerId : WorldFloorContainerId;
                 if (!Inventory.TryGetSerializedItem(part.Item, out var item) || item.ProductId != part.Product ||
-                    item.ContainerId != WorldFloorContainerId || item.Condition != InventoryCondition.New ||
+                    item.ContainerId != location || item.Condition != InventoryCondition.New ||
                     item.StateFlags != InventorySerializedItemStateFlags.None ||
                     item.UnitCost.MinorUnits != part.Cost || item.UnitCost.CurrencyCode != PrototypeCurrencyCode)
                     return false;
@@ -159,7 +176,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     "quotes" => CustomPcQuotes.CaptureSnapshot(),
                     "work-orders" => CustomPcWorkOrders.CaptureSnapshot(),
                     "kit" => CustomPcBuildKit.CaptureSnapshot(),
-                    "assembly" => AssemblyBuild.CaptureMotherboardSnapshot(),
+                    "assembly" => CaptureGarageAssembly(),
                     _ => OperationResult<byte[]>.Fail(SaveFailures.SectionMismatch)
                 };
                 if (result.IsFailure) return OperationResult<SaveSnapshot>.Fail(result.Error);
@@ -171,9 +188,45 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 GarageContract.BuildFingerprint, GarageContract.CatalogFingerprint, sections));
         }
 
+        // v2 contains a length-prefixed projection followed by the entire receipt journal.
+        // Neither the projection nor the journal alone can authorize an installed item.
+        private OperationResult<byte[]> CaptureGarageAssembly()
+        {
+            var state = AssemblyBuild.CaptureMotherboardSnapshot();
+            if (state.IsFailure) return state;
+            var history = AssemblyBuild.CaptureMotherboardHistory();
+            if (history.IsFailure) return history;
+            int length = sizeof(int) + state.Value.Length + history.Value.Length;
+            if (length > SaveSnapshotCodec.MaximumSectionBytes)
+                return OperationResult<byte[]>.Fail(SaveFailures.LimitExceeded);
+
+            var frame = new byte[length];
+            BinaryPrimitives.WriteInt32LittleEndian(frame, state.Value.Length);
+            state.Value.CopyTo(frame, sizeof(int));
+            history.Value.CopyTo(frame, sizeof(int) + state.Value.Length);
+            return OperationResult<byte[]>.Success(frame);
+        }
+
+        private static OperationResult<AssemblyBuildAuthority> RestoreGarageAssembly(
+            AssemblyBuildAuthority bench, InventoryAuthority inventory, SaveSection section)
+        {
+            var frame = section.CopyPayload();
+            // The original garage only admitted a pristine bench. No receipts may be inferred.
+            if (section.Schema.Version == 1)
+                return bench.RestoreMotherboardSnapshot(inventory, frame, null);
+
+            if (section.Schema.Version != GarageAssemblyVersion || frame.Length <= sizeof(int))
+                return OperationResult<AssemblyBuildAuthority>.Fail(SaveFailures.Corrupt);
+            int length = BinaryPrimitives.ReadInt32LittleEndian(frame);
+            if (length <= 0 || length >= frame.Length - sizeof(int))
+                return OperationResult<AssemblyBuildAuthority>.Fail(SaveFailures.Corrupt);
+            return bench.RestoreMotherboardSnapshot(inventory,
+                frame.AsSpan(sizeof(int), length).ToArray(), frame.AsSpan(sizeof(int) + length).ToArray());
+        }
+
         internal static OperationResult<GarageStockFlowSession> RestorePaidGarage(SaveSnapshot snapshot)
         {
-            var validated = GarageContract.Validate(snapshot);
+            var validated = GarageContract.ValidateForRead(snapshot);
             if (validated.IsFailure) return OperationResult<GarageStockFlowSession>.Fail(validated.Error);
             if (snapshot.SlotId != GarageSlotId)
                 return OperationResult<GarageStockFlowSession>.Fail(SaveFailures.Conflict);
@@ -185,8 +238,12 @@ namespace PCShopEmpire3D.Presentation.Interaction
             InventoryAuthority layout, AssemblyBuildAuthority emptyBench, CustomerRetailIdentityBinding binding)
         {
             var bytes = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            SaveSection board = null;
             foreach (var section in snapshot.Sections)
-                bytes.Add(section.Schema.Id, section.CopyPayload());
+            {
+                if (section.Schema.Id == "assembly") board = section;
+                else bytes.Add(section.Schema.Id, section.CopyPayload());
+            }
 
             var invalid = OperationResult<GarageStockFlowSession>.Fail(SaveFailures.ContentMismatch);
             if (!InventoryAuthority.RestoreSnapshot(catalog, new InventorySnapshot(bytes["stock"]))
@@ -212,8 +269,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     .TryGetValue(out var benches) ||
                 !benches.TryGetValue(emptyBench.WorkbenchContainerId, out var bench) ||
                 !RestoreBuildKit(bench.Authority, bytes["kit"]).TryGetValue(out var kit) ||
-                !emptyBench.RestoreMotherboardSnapshot(inventory, bytes["assembly"], null)
-                    .TryGetValue(out var assembly))
+                board == null || !RestoreGarageAssembly(emptyBench, inventory, board).TryGetValue(out var assembly))
                 return invalid;
 
             var session = new GarageStockFlowSession(catalog, components, inventory, assembly,

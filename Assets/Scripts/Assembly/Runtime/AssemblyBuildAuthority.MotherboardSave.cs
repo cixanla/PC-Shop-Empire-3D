@@ -12,6 +12,17 @@ namespace PCShopEmpire3D.Assembly
     {
         private const int MotherboardHistoryVersion = 1;
 
+        // Used by the pause menu without serializing or sorting the complete receipt journal.
+        public bool HasOnlyMotherboardOperations()
+        {
+            foreach (var receipt in _receipts.Values)
+                if (receipt.OperationKind < AssemblyOperationKind.AttachMotherboard ||
+                    receipt.OperationKind > AssemblyOperationKind.UnsecureMotherboardFastener)
+                    return false;
+            return _atx24PowerCableReceipts.Count == 0 && _eps12vPowerCableReceipts.Count == 0 &&
+                   _pcieGpuPowerCableReceipts.Count == 0;
+        }
+
         public OperationResult<byte[]> CaptureMotherboardHistory() => CaptureAssemblyHistory(MotherboardHistoryVersion);
 
         private OperationResult<byte[]> CaptureAssemblyHistory(int version)

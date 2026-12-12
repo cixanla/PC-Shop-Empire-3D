@@ -149,7 +149,8 @@ namespace PCShopEmpire3D.Save
 
         public OperationResult Validate(SaveSnapshot snapshot) => Validate(snapshot, false);
 
-        internal OperationResult ValidateForRead(SaveSnapshot snapshot) => Validate(snapshot, true);
+        /// <summary>Allow the declared predecessor on input only. Publication still requires Validate.</summary>
+        public OperationResult ValidateForRead(SaveSnapshot snapshot) => Validate(snapshot, true);
 
         private OperationResult Validate(SaveSnapshot snapshot, bool reading)
         {

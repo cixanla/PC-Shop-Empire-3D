@@ -3705,11 +3705,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
             motherboardFastener?.ResetFeedback();
         }
 
-        private void CompleteHeldItemRelease()
+        internal void SyncAssemblyProjections()
         {
-            HeldItem = null;
-            _heldItemId = string.Empty;
-            ResetPlacementState();
             atx24PowerCableBinding?.SyncProjectionToAuthority();
             eps12vPowerCableBinding?.SyncProjectionToAuthority();
             pcieGpuPowerCableBinding?.SyncProjectionToAuthority();
@@ -3719,6 +3716,14 @@ namespace PCShopEmpire3D.Presentation.Interaction
             graphicsCardBinding?.SyncProjectionToAuthority();
             processorCoolerBinding?.SyncProjectionToAuthority();
             m2StorageAssemblyBinding?.SyncProjectionToAuthority();
+        }
+
+        private void CompleteHeldItemRelease()
+        {
+            HeldItem = null;
+            _heldItemId = string.Empty;
+            ResetPlacementState();
+            SyncAssemblyProjections();
             motor?.ClearCarryProfile();
             LastFailureCode = string.Empty;
             SetHandsState(VisibleHandsState.Empty);

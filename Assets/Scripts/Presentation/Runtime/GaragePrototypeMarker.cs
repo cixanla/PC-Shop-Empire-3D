@@ -713,6 +713,9 @@ namespace PCShopEmpire3D.Presentation
                 customPcWorkTicketStation.StationIdValue ==
                     CustomPcWorkTicketStationProjection.PrototypeStationIdValue;
             GarageStockFlowSession assemblySession = stockFlow?.Session;
+            var initialBoard = assemblySession?.AssemblyBuild?.MotherboardSeatState ?? AssemblySeatState.Empty;
+            bool resumedBoard = continued && initialBoard != AssemblySeatState.Empty;
+            if (resumedBoard) playerCarry?.SyncAssemblyProjections();
             bool hasMotherboardSeat = motherboardSeat != null &&
                                       motherboardSeat.IsConfigured;
             bool hasMotherboardFastener = motherboardFastener != null &&
@@ -721,8 +724,7 @@ namespace PCShopEmpire3D.Presentation
                                               GarageStockFlowSession.MotherboardFastenerIdValue &&
                                           motherboardFastener.Screwdriver != null &&
                                           motherboardFastener.StatusText != null &&
-                                          motherboardFastener.MatchesAuthorityState(
-                                              AssemblySeatState.Empty);
+                                          motherboardFastener.MatchesAuthorityState(initialBoard);
             bool hasMotherboardIdentity = assemblySession != null &&
                                           motherboardBinding != null &&
                                           motherboardBinding.PhysicalItem != null &&
@@ -736,8 +738,9 @@ namespace PCShopEmpire3D.Presentation
                                           motherboardItem.Id == assemblySession.MotherboardItemId &&
                                           motherboardItem.ProductId ==
                                               assemblySession.MotherboardProductId &&
-                                          motherboardItem.ContainerId ==
-                                              assemblySession.WorldFloorContainerId &&
+                                          motherboardItem.ContainerId == (resumedBoard
+                                              ? assemblySession.WorkbenchContainerId
+                                              : assemblySession.WorldFloorContainerId) &&
                                           CountCanonicalMotherboardProjections(
                                               assemblySession.MotherboardItemId.Value) == 1 &&
                                           motherboardBinding.ValidateProjectionInvariant().IsSuccess;
@@ -751,10 +754,11 @@ namespace PCShopEmpire3D.Presentation
                                           motherboardBinding.PhysicalItem.CarryProfile ==
                                               PhysicalCarryProfile.PcComponent &&
                                           assemblySession != null &&
-                                          assemblySession.AssemblyBuild.MotherboardSeatState ==
-                                              AssemblySeatState.Empty &&
-                                          assemblySession.AssemblyBuild.Revision == 0 &&
-                                          assemblySession.AssemblyBuild.ReceiptCount == 0 &&
+                                          (resumedBoard
+                                              ? assemblySession.CanSavePaidGarage()
+                                              : initialBoard == AssemblySeatState.Empty &&
+                                                assemblySession.AssemblyBuild.Revision == 0 &&
+                                                assemblySession.AssemblyBuild.ReceiptCount == 0) &&
                                           assemblySession.AssemblyBuild.ValidateInvariants().IsSuccess &&
                                           hasMotherboardIdentity;
             bool hasProcessorSocket = processorSocket != null &&
@@ -764,7 +768,7 @@ namespace PCShopEmpire3D.Presentation
                                       processorSocket.RetentionIdValue ==
                                           GarageStockFlowSession.ProcessorRetentionIdValue &&
                                       processorSocket.MatchesAuthorityState(
-                                          AssemblySeatState.Empty,
+                                          initialBoard,
                                           ProcessorSocketState.EmptyOpen);
             bool hasProcessorIdentity = assemblySession != null &&
                                         processorBinding != null &&
@@ -970,7 +974,7 @@ namespace PCShopEmpire3D.Presentation
                                            GarageStockFlowSession
                                                .GraphicsCardBracketFastenerIdValue &&
                                        graphicsCardSlot.MatchesLogicalAuthorityState(
-                                           false,
+                                           initialBoard == AssemblySeatState.SeatedSecured,
                                            GraphicsCardSlotProjectionState.EmptyOpen);
             bool hasGraphicsCardIdentity = assemblySession != null &&
                                            graphicsCardBinding != null &&
@@ -1297,6 +1301,7 @@ namespace PCShopEmpire3D.Presentation
                 $"customer-navmesh={(hasCustomerNavigation ? "ready" : "missing")} " +
                 $"checkout-station={(hasPhysicalCheckoutStation ? "ready" : "missing")} " +
                 $"assembly={(hasMotherboardAssembly && hasProcessorAssembly && hasMemoryAssembly && hasStorageAssembly && hasProcessorCoolerAssembly && hasGraphicsCardAssembly && hasPowerSupplyAssembly && hasAtx24PowerCableAssembly && hasEps12vPowerCableAssembly && hasPcieGpuPowerCableAssembly ? "ready" : "missing")} " +
+                $"motherboard-state={initialBoard} " +
                 $"motherboard-seat={(hasMotherboardSeat ? "ready" : "missing")} " +
                 $"motherboard-fastener={(hasMotherboardFastener ? "ready" : "missing")} " +
                 $"screwdriver={(hasMotherboardFastener ? "ready" : "missing")} " +

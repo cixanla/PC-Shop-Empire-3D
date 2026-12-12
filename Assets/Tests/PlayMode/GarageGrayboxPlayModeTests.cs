@@ -4099,6 +4099,123 @@ namespace PCShopEmpire3D.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SavedMotherboardReopensLooseThenSecuredWithOnePaymentAndWorkingFastener()
+        {
+            string path = System.IO.Path.Combine(Application.temporaryCachePath,
+                "pse-board-" + System.Guid.NewGuid().ToString("N"));
+            GarageStockFlowRuntime.TestSaveDirectory = path;
+            string startup = null;
+            void ObserveStartup(string text, string trace, LogType type)
+            {
+                if (text.StartsWith("GARAGE_GRAYBOX_RUNTIME_READY ")) startup = text;
+            }
+            Application.logMessageReceived += ObserveStartup;
+            try
+            {
+                yield return KeyboardMouseCompletesPhysicalFlowAndSettlesExactCash();
+                var marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                marker.PlayerMotor.SetPaused(false);
+                SeatMotherboardForFastener(marker, marker.MotherboardBinding.PhysicalItem);
+                long inventoryRevision = marker.StockFlow.Session.Inventory.Revision;
+                var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    bool secured = pass == 1;
+                    marker.PlayerMotor.SetPaused(true);
+                    var hud = Object.FindFirstObjectByType<GaragePrototypeHud>();
+                    var other = marker.ProcessorBinding.PhysicalItem.transform;
+                    var origin = other.position;
+                    other.position += Vector3.forward * 0.1f;
+                    Assert.That(marker.StockFlow.CanSave, Is.False);
+                    other.position = origin;
+                    Assert.That(marker.StockFlow.CanSave, Is.True, hud.PauseHint(false));
+                    hud.SaveFromMenu();
+                    string screw = secured ? "sıkılı" : "gevşek";
+                    Assert.That(marker.StockFlow.SaveMessage, Does.Contain("Kaydedildi").And.Contain(screw));
+                    startup = null;
+                    yield return SceneManager.LoadSceneAsync("GarageGraybox", LoadSceneMode.Single);
+                    yield return new WaitForFixedUpdate();
+                    yield return null;
+                    marker = Object.FindFirstObjectByType<GaragePrototypeMarker>();
+                    var stock = marker.StockFlow;
+                    var session = stock.Session;
+                    Assert.That(stock.ResumedPaidGarage, Is.True, stock.SaveMessage);
+                    Assert.That(stock.SaveMessage, Does.Contain(screw));
+                    Assert.That(startup, Does.Contain("assembly=ready").And.Contain("motherboard-identity=stable"),
+                        startup);
+                    Assert.That(stock.CanSave, Is.True);
+                    Assert.That(session.CheckoutSettlements.TransactionCount, Is.EqualTo(1));
+                    Assert.That(session.Inventory.SerializedItemCount, Is.EqualTo(10));
+                    Assert.That(session.Inventory.Revision, Is.EqualTo(inventoryRevision));
+                    Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(pass + 1));
+                    Assert.That(session.AssemblyBuild.ReceiptCount, Is.EqualTo(pass + 1));
+                    Assert.That(session.TryGetMotherboardItem(out var record), Is.True);
+                    Assert.That(record.ContainerId, Is.EqualTo(session.WorkbenchContainerId));
+                    var board = FindPhysicalItem(MotherboardPhysicalItemId);
+                    Assert.That(board, Is.SameAs(marker.MotherboardBinding.PhysicalItem));
+                    AssertMotherboardAtSeat(marker, board, screw);
+                    Assert.That(Vector3.Distance(board.LastSafePosition, marker.MotherboardSeat.SnapPose.position),
+                        Is.LessThan(0.0001f));
+                    Assert.That(marker.MotherboardBinding.ValidateProjectionInvariant().IsSuccess, Is.True);
+                    Assert.That(marker.MotherboardFastener.IsShowingSecured, Is.EqualTo(secured));
+                    string file = System.IO.Directory.GetFiles(path, "*.pse-save").Single();
+                    var before = System.IO.File.ReadAllBytes(file);
+                    var duplicate = Object.Instantiate(board.gameObject);
+                    duplicate.SetActive(false);
+                    Assert.That(stock.SavePaidGarage(), Is.False);
+                    Object.DestroyImmediate(duplicate);
+                    var screwHead = marker.MotherboardFastener.ScrewHead;
+                    var screwPose = screwHead.localPosition;
+                    screwHead.localPosition += Vector3.forward * 0.02f;
+                    Assert.That(stock.SavePaidGarage(), Is.False);
+                    screwHead.localPosition = screwPose;
+                    Assert.That(System.IO.File.ReadAllBytes(file), Is.EqualTo(before));
+                    Assert.That(stock.CanSave, Is.True);
+                    marker.PlayerMotor.SetPaused(false);
+                    MovePlayerToMotherboardFastener(marker);
+                    marker.PlayerCarry.ProcessInputFrame();
+                    if (secured)
+                    {
+                        PressBoardInteract(marker);
+                        Assert.That(marker.PlayerCarry.LastFailureCode, Is.EqualTo(AssemblyFailures.ComponentSecured.Code));
+                        Assert.That(marker.PlayerCarry.HeldItem, Is.Null);
+                        Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(2));
+                    }
+                    InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
+                    InputSystem.Update();
+                    marker.PlayerCarry.ProcessInputFrame();
+                    InputSystem.QueueStateEvent(mouse, new MouseState());
+                    InputSystem.Update();
+                    Assert.That(marker.MotherboardFastener.IsShowingSecured, Is.EqualTo(!secured));
+                    Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(pass + 2));
+                    Assert.That(session.Inventory.Revision, Is.EqualTo(inventoryRevision));
+                    if (!secured) continue;
+                    PressBoardInteract(marker);
+                    Assert.That(marker.PlayerCarry.HeldItem, Is.SameAs(board));
+                    Assert.That(marker.MotherboardBinding.IsAuthorityInHands, Is.True);
+                    Assert.That(session.AssemblyBuild.Revision, Is.EqualTo(4));
+                    Assert.That(stock.CanSave, Is.False);
+                    Assert.That(session.ValidateInvariants().IsSuccess, Is.True);
+                }
+            }
+            finally
+            {
+                Application.logMessageReceived -= ObserveStartup;
+                GarageStockFlowRuntime.TestSaveDirectory = null;
+                if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true);
+            }
+        }
+
+        private static void PressBoardInteract(GaragePrototypeMarker marker)
+        {
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.E));
+            InputSystem.Update();
+            marker.PlayerCarry.ProcessInputFrame();
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+            InputSystem.Update();
+        }
+
+        [UnityTest]
         public IEnumerator GamepadCompletesPhysicalFlowAndSettlesExactCash()
         {
             Gamepad gamepad = InputSystem.AddDevice<Gamepad>();

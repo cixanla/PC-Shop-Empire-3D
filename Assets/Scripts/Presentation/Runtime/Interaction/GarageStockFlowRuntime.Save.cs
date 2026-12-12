@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using PCShopEmpire3D.Assembly;
 using PCShopEmpire3D.Core.Primitives;
 using PCShopEmpire3D.Save;
 using PCShopEmpire3D.World.Interaction;
@@ -12,7 +13,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
     public sealed partial class GarageStockFlowRuntime
     {
         private GarageSaveSlot _slot;
-        private readonly Dictionary<PhysicalItemProjection, Pose> _looseParts = new();
+        private readonly Dictionary<PhysicalItemProjection, (string Id, Pose Pose)> _startingParts = new();
+        private MotherboardAssemblyItemBinding _board;
         private static string _freshFromHash;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -28,7 +30,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
         public string SaveMessage { get; private set; }
         internal bool SaveLocked => _slot != null ? !_slot.CanWrite : SaveMessage != null;
         internal bool CanSave => _saveAvailable && _slot != null && _slot.CanWrite &&
-            Session.CanSavePaidGarage() && HasOriginalLayout();
+            Session.CanSavePaidGarage() && HasSupportedLayout();
 
         private static string SaveDirectory()
         {
@@ -56,7 +58,8 @@ namespace PCShopEmpire3D.Presentation.Interaction
         private void ResetSaveState()
         {
             _slot = null;
-            _looseParts.Clear();
+            _startingParts.Clear();
+            _board = null;
             ResumedPaidGarage = false;
             _saveAvailable = false;
             SaveMessage = null;
@@ -84,7 +87,7 @@ namespace PCShopEmpire3D.Presentation.Interaction
                     {
                         SaveMessage = _slot.Recovered
                             ? "Önceki sağlam kayıt açıldı. Dosyalar korumaya alındı."
-                            : "Garaj yüklendi. Son satışın korundu.";
+                            : BoardMessage("Garaj yüklendi.", "Son satışın korundu.");
                         return;
                     }
                     SaveMessage = "Garaj düzeni kayıtla uyuşmuyor. Kayıt korundu.";
@@ -99,40 +102,81 @@ namespace PCShopEmpire3D.Presentation.Interaction
             _saveAvailable = _slot != null && CaptureLayout(Session);
         }
 
-        // This save stage only admits the scene-authored positions. A player who moved
-        // a part must not be told it was saved and then see it jump back on reload.
-        private bool CaptureLayout(GarageStockFlowSession session)
+        private string BoardMessage(string prefix, string fallback)
         {
-            _looseParts.Clear();
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var item in session.Inventory.GetSerializedItems())
-                if (item.ContainerId == session.WorldFloorContainerId)
-                    ids.Add(item.Id.Value);
-            foreach (var projection in FindObjectsByType<PhysicalItemProjection>(FindObjectsSortMode.None))
+            string detail = Session.AssemblyBuild.MotherboardSeatState switch
             {
-                if (projection.gameObject.scene != gameObject.scene || !ids.Contains(projection.ItemIdValue))
-                    continue;
-                var t = projection.transform;
-                _looseParts.Add(projection, new Pose(t.position, t.rotation));
-            }
-            foreach (var part in _looseParts.Keys)
-                if (!ids.Remove(part.ItemIdValue)) return false;
-            return ids.Count == 0;
+                AssemblySeatState.SeatedSecured => "Anakart kasada, vidası sıkılı.",
+                AssemblySeatState.SeatedUnsecured => "Anakart kasada, vidası gevşek.",
+                _ => fallback
+            };
+            return prefix + " " + detail;
         }
 
-        private bool HasOriginalLayout()
+        // Retain every authored pose, including the board's loose pose when reopening a mount.
+        private bool CaptureLayout(GarageStockFlowSession session)
+        {
+            _startingParts.Clear();
+            _board = null;
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var item in session.Inventory.GetSerializedItems())
+                if (item.ContainerId == session.WorldFloorContainerId || item.Id == session.MotherboardItemId)
+                    ids.Add(item.Id.Value);
+            foreach (var projection in FindObjectsByType<PhysicalItemProjection>(
+                         FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                string id = projection.ItemIdValue;
+                if (projection.gameObject.scene != gameObject.scene || !ids.Contains(id)) continue;
+                if (!projection.gameObject.activeInHierarchy || projection.Ownership != PhysicalItemOwnership.World)
+                    return false;
+                var t = projection.transform;
+                _startingParts.Add(projection, (id, new Pose(t.position, t.rotation)));
+                if (id == session.MotherboardItemId.Value)
+                {
+                    _board = projection.GetComponent<MotherboardAssemblyItemBinding>();
+                    if (_board == null || _board.Runtime != this || _board.PhysicalItem != projection ||
+                        _board.InventoryItemIdValue != id || _board.Seat == null || !_board.Seat.IsConfigured ||
+                        _board.Fastener == null || !_board.Fastener.IsConfigured ||
+                        _board.Fastener.FastenerIdValue != session.MotherboardFastenerId.Value)
+                        return false;
+                }
+            }
+            foreach (var part in _startingParts.Values)
+                if (!ids.Remove(part.Id)) return false;
+            return _board != null && ids.Count == 0;
+        }
+
+        private bool HasSupportedLayout()
         {
             if (itemBinding == null || itemBinding.Projection == null ||
                 itemBinding.Projection.gameObject.activeSelf || itemBinding.HasPreparedTransfer ||
-                Parcel == null || !Parcel.IsOpened) return false;
-            foreach (var pair in _looseParts)
+                Parcel == null || !Parcel.IsOpened || _board == null || _board.PhysicalItem == null ||
+                _board.Runtime != this || _board.Seat == null || _board.Fastener == null) return false;
+            var state = Session.AssemblyBuild.MotherboardSeatState;
+            if (!_board.Fastener.MatchesAuthorityState(state)) return false;
+            foreach (var pair in _startingParts)
             {
                 var item = pair.Key;
-                if (item == null || !item.gameObject.activeInHierarchy ||
-                    item.Ownership != PhysicalItemOwnership.World ||
-                    item.transform.position != pair.Value.position ||
-                    item.transform.rotation != pair.Value.rotation)
+                if (item == null || item.ItemIdValue != pair.Value.Id || !item.gameObject.activeInHierarchy ||
+                    item.gameObject.scene != gameObject.scene || item.Ownership != PhysicalItemOwnership.World)
                     return false;
+                bool mounted = item == _board.PhysicalItem && state != AssemblySeatState.Empty;
+                Pose pose = mounted ? _board.Seat.SnapPose : pair.Value.Pose;
+                if ((mounted && !item.IsStablePlacement) || item.transform.position != pose.position ||
+                    item.transform.rotation != pose.rotation) return false;
+            }
+            return true;
+        }
+
+        // A second projection created after scene initialization must not disappear on load.
+        private bool HasUniqueParts()
+        {
+            foreach (var item in FindObjectsByType<PhysicalItemProjection>(
+                         FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (item.gameObject.scene != gameObject.scene || _startingParts.ContainsKey(item)) continue;
+                foreach (var part in _startingParts.Values)
+                    if (part.Id == item.ItemIdValue) return false;
             }
             return true;
         }
@@ -146,9 +190,23 @@ namespace PCShopEmpire3D.Presentation.Interaction
                 Parcel.ItemProjection != itemBinding.Projection || !CaptureLayout(candidate))
                 return false;
 
-            // Opening the shell is a visual operation. The sale and the intake already happened.
-            if (Parcel.TryOpen().IsFailure) return false;
+            var state = candidate.AssemblyBuild.MotherboardSeatState;
+            var board = _board.PhysicalItem;
+            if (state != AssemblySeatState.Empty &&
+                board.SynchronizeStableWorldPose(_board.Seat.SnapPose).IsFailure) return false;
+
+            // Binding validation consults EnsureInitialized. Publish the candidate only to this
+            // synchronous check, and roll the pose back before falling back to a fresh garage.
             Session = candidate;
+            _board.Fastener.ApplyAuthoritativeState(state);
+            if (_board.ValidateProjectionInvariant().IsFailure || Parcel.TryOpen().IsFailure)
+            {
+                Session = null;
+                if (state != AssemblySeatState.Empty)
+                    board.SynchronizeStableWorldPose(_startingParts[board].Pose);
+                _board.Fastener.ApplyAuthoritativeState(AssemblySeatState.Empty);
+                return false;
+            }
             ResumedPaidGarage = true;
             _saveAvailable = true;
             itemBinding.Projection.gameObject.SetActive(false);
@@ -159,9 +217,14 @@ namespace PCShopEmpire3D.Presentation.Interaction
         internal bool SavePaidGarage()
         {
             if (!CanSave) return false;
+            if (!HasUniqueParts() || _board.ValidateProjectionInvariant().IsFailure)
+            {
+                SaveMessage = "Parça düzeni doğrulanamadı. Mevcut kayıt korundu.";
+                return false;
+            }
             OperationResult write = _slot.Write(Session);
             SaveMessage = write.IsSuccess
-                ? "Kaydedildi. Sonraki açılışta bu garajdan devam edeceksin."
+                ? BoardMessage("Kaydedildi.", "Sonraki açılışta bu garajdan devam edeceksin.")
                 : "Kayıt doğrulanamadı. Garaj açık kaldı.";
             return write.IsSuccess;
         }
