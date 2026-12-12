@@ -34,6 +34,8 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
         private const string InteractableLayerName = "Interactable";
         private const string HeldItemLayerName = "HeldItem";
         private const string ViewModelLayerName = "ViewModel";
+        private static readonly Vector3 MotherboardSeatPosition = new Vector3(-0.75f, 1.30f, 4.35f);
+        private static readonly Vector3 BenchLampPosition = new Vector3(-0.75f, 2.01f, 3f);
 
         private enum SurfacePattern
         {
@@ -1332,18 +1334,22 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
                 rubber,
                 false);
 
+            // Bring the emitter in front of the upper case rail on a pegboard arm.
+            Vector3 beam = (MotherboardSeatPosition - BenchLampPosition).normalized;
+            Vector3 diffuser = BenchLampPosition - beam * 0.052f;
+            Vector3 mount = new Vector3(diffuser.x, 2.43f, 4.75f);
             CreateDetailCube(
                 "WorkbenchLightHousing",
                 workshop,
-                new Vector3(0f, 2.43f, 4.63f),
-                new Vector3(1.95f, 0.10f, 0.18f),
-                brushedSteel);
+                (mount + diffuser) * 0.5f,
+                new Vector3(0.10f, 0.06f, Vector3.Distance(mount, diffuser)),
+                brushedSteel).transform.localRotation = Quaternion.LookRotation(mount - diffuser);
             CreateDetailCube(
                 "WorkbenchLightDiffuser",
                 workshop,
-                new Vector3(0f, 2.375f, 4.56f),
-                new Vector3(1.72f, 0.025f, 0.08f),
-                lightDiffuser);
+                diffuser,
+                new Vector3(0.56f, 0.036f, 0.09f),
+                lightDiffuser).transform.localRotation = Quaternion.FromToRotation(Vector3.down, beam);
 
             BuildAssemblyWorkbenchHeroReadability(
                 workshop,
@@ -1554,7 +1560,7 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             seatRoot.SetParent(chassis, false);
             Transform snapAnchor = new GameObject("MotherboardSnapAnchor").transform;
             snapAnchor.SetParent(seatRoot, false);
-            snapAnchor.localPosition = new Vector3(-0.75f, 1.30f, 4.350f);
+            snapAnchor.localPosition = MotherboardSeatPosition;
             snapAnchor.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
             GameObject statusPlate = CreateBeveledCube(
@@ -2561,12 +2567,12 @@ namespace PCShopEmpire3D.Editor.GaragePrototype
             CreateSpotLight(
                 parent,
                 "WorkbenchTaskLight",
-                new Vector3(0.35f, 2.34f, 4.44f),
-                new Vector3(-0.68f, 1.30f, 4.28f),
+                BenchLampPosition,
+                MotherboardSeatPosition,
                 new Color(1f, 0.88f, 0.76f),
-                0.4f,
+                6f,
                 2.8f,
-                62f);
+                32f);
 
             GameObject reflectionObject = new GameObject("GarageReflectionProbe");
             reflectionObject.transform.SetParent(parent, false);

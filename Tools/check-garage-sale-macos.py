@@ -152,23 +152,37 @@ def check_bench_prompts(evidence, resume_mount=False):
         with Image.open(evidence / (name + ".png")) as image:
             require(image.size == (1280, 776), "Tezgâh görüntüsü değişti")
             pixels = image.load()
-            mask = {(x, y) for x in range(143, 1152) for y in range(711, 744)
-                    if min(pixels[x, y][:3]) > 178}
-        require(len(mask) > 1000, "Eylem metni yok " + name)
-        xs = [x for x, _ in mask]
+            mask = {}
+            for x in range(143, 1152):
+                for y in range(711, 744):
+                    level = min(pixels[x, y][:3])
+                    if level >= 178:
+                        mask[x, y] = level
+        text = {p for p, v in mask.items() if v > 178}
+        require(len(text) > 1000, "Eylem metni yok " + name)
+        xs = [x for x, _ in text]
         require(abs(max(xs) - min(xs) + 1 - width) <= 4, "Beklenmeyen eylem " + name)
-        return mask
+        return text, mask
+
+    def matches(expected, actual):
+        # A one-level rounding difference at an antialiased edge can cross 178.
+        # Require the same glyphs and reject even one missing solid text pixel.
+        a, levels_a = expected
+        b, levels_b = actual
+        edges = a ^ b
+        return len(edges) <= 2 and all(
+            abs(levels_a.get(p, 0) - levels_b.get(p, 0)) == 1 for p in edges)
 
     carrying = prompt("held", 460)
     prompt("aligned", 365)
     loose = prompt("seated", 379)
     tight = prompt("secured", 393)
     if resume_mount:
-        require(loose == prompt("loose-return", 379), "Gevşek vida geri gelmedi")
-        require(tight == prompt("tight-return", 393), "Sıkılı vida geri gelmedi")
-    require(tight == prompt("locked", 393), "Vida sıkılıyken sökme engellenmedi")
-    require(loose == prompt("loosened", 379), "Vida gevşemedi")
-    require(carrying == prompt("detached", 460), "Anakart tekrar ele alınamadı")
+        require(matches(loose, prompt("loose-return", 379)), "Gevşek vida geri gelmedi")
+        require(matches(tight, prompt("tight-return", 393)), "Sıkılı vida geri gelmedi")
+    require(matches(tight, prompt("locked", 393)), "Vida sıkılıyken sökme engellenmedi")
+    require(matches(loose, prompt("loosened", 379)), "Vida gevşemedi")
+    require(matches(carrying, prompt("detached", 460)), "Anakart tekrar ele alınamadı")
 
 
 def drive(app, evidence, workbench=False, resume_mount=False):

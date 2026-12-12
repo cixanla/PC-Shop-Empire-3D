@@ -159,10 +159,10 @@ namespace PCShopEmpire3D.Tests.PlayMode
                     FindObjectsSortMode.None)
                 .Single(light => light.name == "WorkbenchTaskLight");
             Assert.That(taskLight.type, Is.EqualTo(LightType.Spot));
-            Assert.That(taskLight.intensity, Is.EqualTo(0.4f).Within(0.0001f));
+            Assert.That(taskLight.intensity, Is.EqualTo(6f).Within(0.0001f));
             Assert.That(taskLight.range, Is.EqualTo(2.8f).Within(0.0001f));
-            Assert.That(taskLight.spotAngle, Is.EqualTo(62f).Within(0.0001f));
-            Assert.That(taskLight.innerSpotAngle, Is.EqualTo(38.44f).Within(0.001f));
+            Assert.That(taskLight.spotAngle, Is.EqualTo(32f).Within(0.0001f));
+            Assert.That(taskLight.innerSpotAngle, Is.EqualTo(19.84f).Within(0.001f));
             Assert.That(taskLight.shadows, Is.EqualTo(LightShadows.Soft));
             Assert.That(
                 GaragePrototypeMarker

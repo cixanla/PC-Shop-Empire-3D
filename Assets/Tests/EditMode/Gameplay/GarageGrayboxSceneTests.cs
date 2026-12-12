@@ -2287,22 +2287,49 @@ namespace PCShopEmpire3D.Tests.EditMode.Gameplay
                 Light taskLight = sceneLights.Single(light =>
                     light.name == "WorkbenchTaskLight");
                 Assert.That(taskLight.type, Is.EqualTo(LightType.Spot));
-                Assert.That(taskLight.intensity, Is.EqualTo(0.4f).Within(0.0001f));
+                Assert.That(taskLight.intensity, Is.EqualTo(6f).Within(0.0001f));
                 Assert.That(taskLight.range, Is.EqualTo(2.8f).Within(0.0001f));
-                Assert.That(taskLight.spotAngle, Is.EqualTo(62f).Within(0.0001f));
+                Assert.That(taskLight.spotAngle, Is.EqualTo(32f).Within(0.0001f));
                 Assert.That(taskLight.innerSpotAngle,
-                    Is.EqualTo(38.44f).Within(0.001f));
+                    Is.EqualTo(19.84f).Within(0.001f));
                 Assert.That(taskLight.shadows, Is.EqualTo(LightShadows.Soft));
                 Assert.That(taskLight.shadowStrength,
                     Is.EqualTo(0.68f).Within(0.0001f));
-                Assert.That(Vector3.Distance(
-                    taskLight.transform.localPosition,
-                    new Vector3(0.35f, 2.34f, 4.44f)), Is.LessThan(0.0001f));
-                Assert.That(Quaternion.Angle(
-                    taskLight.transform.localRotation,
-                    Quaternion.LookRotation(
-                        new Vector3(-0.68f, 1.30f, 4.28f) -
-                        new Vector3(0.35f, 2.34f, 4.44f))), Is.LessThan(0.01f));
+                Transform seat = transforms.Single(t => t.name == "MotherboardSnapAnchor");
+                Transform diffuser = transforms.Single(t => t.name == "WorkbenchLightDiffuser");
+                Vector3 toLamp = taskLight.transform.position - seat.position;
+                Assert.That(Vector3.Dot(seat.forward, toLamp.normalized),
+                    Is.GreaterThan(0.8f), "The lamp must face the component side of the board.");
+                Assert.That(toLamp.magnitude, Is.LessThan(taskLight.range));
+                Assert.That(Vector3.Angle(taskLight.transform.forward, -toLamp),
+                    Is.LessThan(0.1f));
+                Vector3 emitter = diffuser.InverseTransformPoint(taskLight.transform.position);
+                Assert.That(emitter.y, Is.LessThan(-0.5f));
+                Assert.That(Vector3.Distance(taskLight.transform.position, diffuser.position),
+                    Is.LessThan(0.06f));
+                Assert.That(Vector3.Angle(-diffuser.up, taskLight.transform.forward),
+                    Is.LessThan(0.1f));
+                Transform arm = transforms.Single(t => t.name == "WorkbenchLightHousing");
+                Assert.That(pegboard.bounds.Contains(arm.TransformPoint(Vector3.forward * 0.5f)),
+                    Is.True);
+                Assert.That(diffuser.GetComponent<Renderer>().bounds.Contains(
+                    arm.TransformPoint(Vector3.back * 0.5f)), Is.True);
+
+                // The combined mesh holds eight vertices for each of the six standoff boxes.
+                Transform marks = transforms.Single(t => t.name == "StandoffMarkArray");
+                Vector3[] vertices = marks.GetComponent<MeshFilter>().sharedMesh.vertices;
+                Assert.That(vertices.Length, Is.EqualTo(6 * 8));
+                for (int i = 0; i < vertices.Length; i += 8)
+                {
+                    Vector3 point = marks.TransformPoint((vertices[i] + vertices[i + 6]) * 0.5f);
+                    Vector3 offset = taskLight.transform.position - point;
+                    Assert.That(Vector3.Angle(taskLight.transform.forward, -offset),
+                        Is.LessThan(taskLight.innerSpotAngle * 0.5f));
+                    var ray = new Ray(point, offset);
+                    Assert.That(chassisTopRail.bounds.IntersectRay(ray, out float distance)
+                        && distance < offset.magnitude, Is.False,
+                        "The case roof must not shadow the motherboard mounting points.");
+                }
             }
             finally
             {

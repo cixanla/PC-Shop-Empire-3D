@@ -139,9 +139,9 @@ namespace PCShopEmpire3D.Presentation
                     graphicsCardRearBracket.sharedMaterial) ||
                 !IsGlareSafeHardware(
                     graphicsCardIoBracket.sharedMaterial) ||
-                !Mathf.Approximately(taskLight.intensity, 0.4f) ||
+                !Mathf.Approximately(taskLight.intensity, 6f) ||
                 !Mathf.Approximately(taskLight.range, 2.8f) ||
-                !Mathf.Approximately(taskLight.spotAngle, 62f) ||
+                !Mathf.Approximately(taskLight.spotAngle, 32f) ||
                 totalMeshRendererCount != 499 ||
                 lightCount != 4 ||
                 cameraCount != 1)
