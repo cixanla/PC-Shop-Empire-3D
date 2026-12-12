@@ -1326,10 +1326,18 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
         }
 
         [Test]
+        public void ProcessorSocketSnapshotRequiresSupportedLayout()
+        {
+            Assert.That(Fixture.Create().Authority.CaptureProcessorSocketSnapshot().Error,
+                Is.EqualTo(AssemblyFailures.ProcessorSocketUnavailable));
+        }
+
+        [Test]
         public void ProcessorSeatRetentionAndRemovalPreserveExactCustodyAndReplay()
         {
             ProcessorFixture fixture = ProcessorFixture.Create();
             fixture.AttachAndSecureMotherboard();
+            CheckSnapshot(ProcessorSocketState.EmptyOpen, "", "");
             long inventoryBeforeSeat = fixture.Inventory.Revision;
             StableId<AssemblyOperationIdScope> seatId =
                 OperationId("operation.processor-seat");
@@ -1366,6 +1374,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
             Assert.That(fixture.Authority.EvaluateBenchmarkReadiness().Error,
                 Is.EqualTo(AssemblyFailures.ProcessorUnretained));
 
+            CheckSnapshot(ProcessorSocketState.ProcessorSeatedOpen, seatId.Value, "");
             long inventoryBeforeRetention = fixture.Inventory.Revision;
             StableId<AssemblyOperationIdScope> retainId =
                 OperationId("operation.processor-retain");
@@ -1394,6 +1403,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
             Assert.That(fixture.Authority.EvaluateBenchmarkReadiness().Error,
                 Is.EqualTo(AssemblyFailures.BuildIncomplete));
 
+            CheckSnapshot(ProcessorSocketState.ProcessorRetained, seatId.Value, retainId.Value);
             StableId<AssemblyOperationIdScope> openId =
                 OperationId("operation.processor-open");
             Assert.That(fixture.Authority.OpenProcessorRetention(
@@ -1404,6 +1414,7 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                 seatId,
                 retainId,
                 4).IsSuccess, Is.True);
+            CheckSnapshot(ProcessorSocketState.ProcessorSeatedOpen, seatId.Value, "");
             long inventoryBeforeRemove = fixture.Inventory.Revision;
             StableId<AssemblyOperationIdScope> removeId =
                 OperationId("operation.processor-remove");
@@ -1431,6 +1442,46 @@ namespace PCShopEmpire3D.Tests.EditMode.Assembly
                 out InventoryItemRecord returned), Is.True);
             Assert.That(returned.ContainerId, Is.EqualTo(fixture.HandsId));
             Assert.That(fixture.Authority.ValidateInvariants().IsSuccess, Is.True);
+            CheckSnapshot(ProcessorSocketState.EmptyOpen, "", "");
+
+            void CheckSnapshot(ProcessorSocketState state, string seatedBy, string retainedBy)
+            {
+                var build = fixture.Authority;
+                long revision = build.Revision;
+                int receipts = build.ReceiptCount;
+                byte[] inventory = fixture.Inventory.CaptureSnapshot().Value.CopyBytes();
+                byte[] bytes = build.CaptureProcessorSocketSnapshot().Value;
+                Assert.That(build.CaptureProcessorSocketSnapshot().Value, Is.EqualTo(bytes));
+                Assert.That(build.Revision, Is.EqualTo(revision));
+                Assert.That(build.ReceiptCount, Is.EqualTo(receipts));
+                Assert.That(build.ProcessorSocketState, Is.EqualTo(state));
+                Assert.That(fixture.Inventory.CaptureSnapshot().Value.CopyBytes(), Is.EqualTo(inventory));
+                Assert.That(build.ValidateInvariants().IsSuccess, Is.True);
+
+                using (var reader = new BinaryReader(new MemoryStream(bytes)))
+                {
+                    string Id() => Encoding.ASCII.GetString(reader.ReadBytes(reader.ReadInt32()));
+                    Assert.That(reader.ReadInt32(), Is.EqualTo(1));
+                    Assert.That(reader.ReadInt64(), Is.EqualTo(revision));
+                    Assert.That(Id(), Is.EqualTo(fixture.BuildId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.ChassisId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.MotherboardItemId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.MotherboardProductId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.AttachId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.SecureId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.ProcessorSlotId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.RetentionId.Value));
+                    Assert.That(Id(), Is.EqualTo(fixture.ProcessorSocketContainerId.Value));
+                    Assert.That(reader.ReadInt32(), Is.EqualTo((int)CpuSocketFamily.Lga1700));
+                    Assert.That(reader.ReadInt32(), Is.EqualTo((int)state));
+                    bool empty = state == ProcessorSocketState.EmptyOpen;
+                    Assert.That(Id(), Is.EqualTo(empty ? "" : fixture.ProcessorItemId.Value));
+                    Assert.That(Id(), Is.EqualTo(empty ? "" : fixture.ProcessorProductId.Value));
+                    Assert.That(Id(), Is.EqualTo(seatedBy));
+                    Assert.That(Id(), Is.EqualTo(retainedBy));
+                    Assert.That(reader.BaseStream.Position, Is.EqualTo(bytes.Length));
+                }
+            }
         }
 
         [Test]

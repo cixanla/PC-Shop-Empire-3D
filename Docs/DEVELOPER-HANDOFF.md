@@ -6,7 +6,7 @@ Issue #155 ile gerçek dosyadan iş fişine bağlı montaj kiti geri getiriliyor
 
 #157 ile kasadaki anakart ve vida durumu diskten geri yükleniyor. Boş, takılı, vidalı, gevşetilmiş, sökülmüş ve yeniden takılmış durumlar aynı seri parçayla doğrulandı. Çalışan örnek ve kabul sınırları için [anakart kayıt kararı](ADR-0083-MOTHERBOARD-ASSEMBLY-RESTORE.md).
 
-#159 işlemci yuvasının ve mandalının kaydı için açıldı. Codex Cloud ilk yazıcıyı ve testini hazırladı. Önerinin tabanı `8ba9a8d`, boyutu 8.982 bayt ve Mac’te doğrulanan SHA-256 değeri `7b4af9950efb58774a5019187ec30346e302898c5443d12d10f3665d5e4374e3`. Öneri özel kurtarma deposunda `proposals/issue159-processor-socket-8ba9a8d.patch` yolundadır. Bu kayıttaki aday işlemciyi yazıyor. Yükleyici ve gerçek diskten dönüş #159 kapsamında açık. [İşlemci kaydı](https://github.com/cixanla/PC-Shop-Empire-3D/issues/159).
+#159 işlemci yuvasının ve mandalının kaydı için açıldı. Codex Cloud ilk yazıcıyı ve testini hazırladı. Önerinin tabanı `8ba9a8d`, boyutu 8.982 bayt ve Mac’te doğrulanan SHA-256 değeri `7b4af9950efb58774a5019187ec30346e302898c5443d12d10f3665d5e4374e3`. Öneri özel kurtarma deposunda `proposals/issue159-processor-socket-8ba9a8d.patch` yolundadır. İlk kayıt yazıcısı #159 dalına alındı. Desteklenmeyen yuva reddediliyor. Yükleyici ve gerçek diskten dönüş #159 kapsamında açık. [İşlemci kaydı](https://github.com/cixanla/PC-Shop-Empire-3D/issues/159).
 
 ## 1. Önce okuyun
 

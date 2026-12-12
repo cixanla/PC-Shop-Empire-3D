@@ -5,9 +5,13 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 570 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 571 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
 
-## Güncel geliştirme — Issue #157 kasadaki anakartın kaydı
+## Issue #159 — İşlemci yuvasının kaydı
+
+İlk kayıt bölümü, seri işlemciyi, anakartı ve yuvayı birbiriyle ilişkilendiriyor. İşlemci oturtma, mandalı kapatma, yeniden açma ve sökme ayrı durumlar olarak sınanıyor. [İşlemci yuvası ve yükleme kapsamı](https://github.com/cixanla/PC-Shop-Empire-3D/issues/159).
+
+## Issue #157 — Kasadaki anakartın kaydı
 
 Altı montaj anı gerçek kayıt dosyasıyla sınandı. Eski bir takma veya sökme isteği yüklendiğinde aynı işlem makbuzunu döndürüyor. İş fişine ayrılmış parçanın stok hareketiyle uyuşmayan montaj geçmişi reddediliyor. Oyuncu menüsünden tüm garajın yüklenmesi ayrı bir entegrasyon adımı. [Kayıt kararı ve test kapsamı](Docs/ADR-0083-MOTHERBOARD-ASSEMBLY-RESTORE.md).
 
