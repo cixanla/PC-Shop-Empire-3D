@@ -150,3 +150,5 @@ Mac ana görevi iki yamayı birlikte aldı. Hedefli 40 Unity testi ve 595 taşı
 [İşlemci ve mandal kaydı](Evidence/GARAGE-PROCESSOR-RESUME-2026-12-12.md) için `f50ced6` şifreli kaynak yedeği 1.485 dosya ile 53 Git referansını içerir. [Windows ve Ubuntu testleri](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48951460540) ile Mac koşusunun her biri 616 test geçti. 202 taşınabilir kaynak özeti aynı. Gerçek Windows oyun testi ve insan kabulü açık.
 
 [RAM ve çift mandal](Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) için `98a6a24` şifreli kaynak yedeği 1.486 dosya ve 53 Git referansıyla geri okundu. [GitHub Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48960406134) ile Mac’te 616 test geçti. 202 taşınabilir kaynak özeti aynı. Windows oyun derlemesi, ekran kartı ve insan denemesi açık.
+
+[M.2 montaj geçmişi](Evidence/M2-STORAGE-HISTORY-2026-12-12.md) `645350e` sürümünde 619 taşınabilir testle doğrulandı. [Windows ve Ubuntu](https://github.com/cixanla/PC-Shop-Empire-3D/actions/runs/48964801170) ile Mac’te 203 girdi özeti eşleşti. Şifreli kaynak yedeği 1.489 dosya ve 53 Git referansıyla geri okundu.

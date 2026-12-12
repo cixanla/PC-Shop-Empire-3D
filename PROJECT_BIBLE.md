@@ -5,9 +5,11 @@
 **Authoritative ayrıntılar:** [`Docs/ProjectBible/`](Docs/ProjectBible/) ve tarihli ADR'ler.  
 **Güncelleme kuralı:** Her GitHub checkpoint/pull request, etkilediği durum ve sıradaki işi bu belgede güncellemek zorundadır.
 
-Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 616 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
+Tam güncel [Steam 1.0 hedefi](Docs/GOAL-OBJECTIVE.md) ve [bilgisayardan bağımsız devam sözleşmesi](Docs/CLOUD-CONTINUITY.md) depoda saklanır. Taşınabilir oyun mantığı paketi Mac’te 619 test içeriyor. GitHub işçileri aynı paketi Ubuntu ve Windows üzerinde çalıştırıyor.
 
 ## Garaj kaydı ve montaja devam
+
+[M.2 işlem geçmişi](Docs/ADR-0088-M2-STORAGE-RESTORE.md) bağımsız olarak yüklenebiliyor. [Mac sınamaları](Docs/Evidence/M2-STORAGE-HISTORY-2026-12-12.md) sahne açıldığında yerinden kayan tutucu vidanın düzeltmesini de kapsıyor. Garaj menüsü RAM’e kadar kayıt alıyor.
 
 RAM yuvası ve mandallar diskten yüklenebiliyor. Garaj siparişi yerleştirmeden fiziksel teslime kadar beş aşamada aynı kimlik ve geçmişle devam edebiliyor. Tüketilmiş parça stokta yeniden oluşmuyor. Raf etiketi ve fiyatın hangi sürümde olduğu kayıtla korunuyor. Aynı fiyata geri dönülse bile önceki müşteri kararı geçerli hale gelmiyor. Açık sepet yüklenince aynı ürün yeniden ayrılmıyor. İlk satışın kasa fişi ve dört muhasebe hareketi diskten dönüyor. İlk satıştan sonra müşteri ayrıldığında oyuncu duraklatma menüsünden garajını kaydedebilir. Kayıt, sonraki açılışta aynı siparişi, kasa fişini, müşteriyi ve on montaj parçasını geri getirir. Anakartın vidası, işlemci mandalı ve A2 yuvasındaki RAM’in iki mandalı aynı garaj kaydında korunur. Diğer yedi parça başlangıç yerlerinde kalmalıdır. [`98a6a24` sürümünde RAM kaydı](Docs/Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) dokuz ayrı Mac açılışında denendi. [Kayıt sınırları ve hata yönetimi](Docs/ADR-0086-GARAGE-FIRST-SALE-CONTINUE.md). [RAM kararı](Docs/ADR-0085-DIMM-ASSEMBLY-RESTORE.md). [Garaj kaydı #162](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162).
 

@@ -4,6 +4,11 @@ Bu dosya teknik ve proje yönetimi checkpointlerini izler. Ayrıntılı oyun kar
 
 ## Unreleased
 
+### M.2 SSD vidası
+
+- Garaj açıldığında SSD vidasının bağlantı noktasından kayması düzeltildi. Vidayı gevşettiğinde ilk konumuna geri döner.
+- [M.2 montaj geçmişi](Docs/Evidence/M2-STORAGE-HISTORY-2026-12-12.md) bağımsız olarak diskten okunabiliyor. Garaj menüsünden devam etmek için SSD’yi takmadan önce kaydet.
+
 ### Garajda RAM ve iki mandalla devam
 
 - İlk satıştan sonra A2 yuvasındaki belleği mandalları açık veya kapalı kaydedebilirsin. Garajı açınca mandallar bıraktığın konumda kalır. Mandallar hareket ederken kayıt alınamaz.

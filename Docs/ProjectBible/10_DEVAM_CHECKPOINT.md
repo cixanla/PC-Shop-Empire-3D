@@ -4,6 +4,10 @@
 
 Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-purchases` dalıdır. Bu dal `codex/issue159-processor-save` tabanına bağlıdır. [Steam 1.0 hedefi](../GOAL-OBJECTIVE.md) ve [bulutta devam](../CLOUD-CONTINUITY.md) geçerlidir.
 
+## M.2 SSD ve vida konumu · 645350e
+
+[Montaj kararı](../ADR-0088-M2-STORAGE-RESTORE.md) ve [doğrulama](../Evidence/M2-STORAGE-HISTORY-2026-12-12.md) bağımsız M.2 yükleyicisini ve sahneye dönüşte vida konumunu kapsar. `../Builds/Local/Garage-645350e/` altındaki Mac uygulamasında garaj menüsü RAM’e kadar kayıt alır. [Önceki USB yedeği](https://github.com/cixanla/PC-Shop-Empire-3D/issues/162#issuecomment-7649941438) `12178a7` için 1.645 yol ve 244.327.281 bayt iki kez doğrulandı.
+
 ## Takılı RAM ile devam · 98a6a24
 
 [Mac uygulaması ve testler](../Evidence/GARAGE-MEMORY-RESUME-2026-12-12.md) 1.059 EditMode ve 202 farklı PlayMode testini kapsar. `../Builds/Local/Garage-98a6a24/` altında Mac paketini ve 11 adımlık rehberi bulabilirsiniz. İlk satış, anakart, vida, işlemci ve RAM dokuz açılışta aynı kayıttan sürdü. Elde tutulan RAM yatay görünür. SSD’ye doğrudan bakınca E ile takılı RAM yerine SSD alınır. v1, v2 ve v3 F5 öncesinde değişmedi. M.2 ve sonraki işlemler bu kayda henüz alınmaz.
@@ -12,7 +16,7 @@ Tek yazma hattı Mac üzerindeki `Game` deposunun `codex/garage-save-memory-and-
 
 ## Sonraki çalışma
 
-1. M.2 için uyumlu model ve yönü, takma ve tutucu vida işlemlerinin bağlantılarını, seri parça hareketini ve stok revizyonunu birlikte doğrulayın. Sabit SSD’yi sökme ve değiştirilmiş işlem kimliklerini reddedin. Sökülüp geri gelen aynı SSD’nin geçmişini koruyun.
+1. Garaj montaj bölümünü v5 ile genişletin. Stok revizyonu, anakart, işlemci, RAM, M.2 durumu v1 ve ortak geçmiş v4 birlikte doğrulanmalı. Yuva boşken de sökülmüş diskin geçmişi korunmalı. İşlemci soğutucusu ve daha sonraki adımlarda desteklenmeyen yazmayı engelleyin.
 2. Dört eski kaydı değiştirmeden açın. Takılı SSD’yi `SeatedPose` konumuna geri yerleştirin. Gevşek ve sıkılı vidanın konumunu, açısını ve işlem kimliğini ayrı ayrı sınayın. Başlangıç ve kalan stok kontrolü takılı SSD’yi serbest saymamalı.
 
 ## Kayıtlı işlemciyle devam · f50ced6
